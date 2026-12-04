@@ -13,6 +13,7 @@ import studioSettings from "@glide-dev/flash/examples/studio-settings.glide?raw"
 import referenceHome from "@glide-dev/flash/examples/reference-home.glide?raw";
 import twoScreens from "@glide-dev/flash/examples/two-screens.glide?raw";
 import motion from "@glide-dev/flash/examples/motion.glide?raw";
+import gem from "@glide-dev/flash/examples/gem.glide?raw";
 
 export const samples: Record<string, string> = {
   Home: studioHome,
@@ -21,9 +22,10 @@ export const samples: Record<string, string> = {
   Counter: counter,
   "Three screens": twoScreens,
   Motion: motion,
+  "3D": gem,
 };
 
-const SAVE_KEY = "glide-studio-code-v3"; // new key each time the samples change shape
+const SAVE_KEY = "glide-studio-code-v4"; // new key each time the samples change shape
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
 export function mountCode() {

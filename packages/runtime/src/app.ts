@@ -1,7 +1,7 @@
 // ◈ The runtime that Flash's generated code calls. Each function builds real DOM
 // once, and signals update just the parts that change.
 
-import { signal, effect, root, untrack, type Signal } from "./signals";
+import { signal, effect, root, untrack, onCleanup, type Signal } from "./signals";
 import { iconFor } from "./icons";
 
 export type Get<T> = () => T;
@@ -150,6 +150,37 @@ export function Image(src: Get<unknown>, about: Get<unknown> | undefined, lazy: 
   if (lazy) e.loading = "lazy";
   effect(() => { e.src = str(src()); });
   effect(() => { e.alt = str(about?.()); });
+  return e;
+}
+/** Can this device draw 3D? (Test runners and some very old phones can't.) */
+const can3D = () => {
+  if (typeof WebGLRenderingContext === "undefined") return false;
+  try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") ?? c.getContext("webgl")); } catch { return false; }
+};
+/** Model("models/gem.glb", about: "…") {spin}: a 3D model you can turn with a finger.
+ *  The about: words show first, and stay if the device can't draw 3D. three.js loads only now, when a Model appears. */
+export function Model(src: Get<unknown>, about: Get<unknown> | undefined, spin: boolean, o: Opts) {
+  const e = el("figure", "g-model", o);
+  e.setAttribute("role", "img");
+  const words = () => str(about?.()) || "A 3D model";
+  effect(() => e.setAttribute("aria-label", words()));
+  const note = e.appendChild(document.createElement("figcaption"));
+  note.className = "g-model-note";
+  const flat = (text: string) => { e.classList.remove("g-model-loading"); e.classList.add("g-model-flat"); note.textContent = text; };
+  if (!can3D()) { effect(() => flat(words())); return e; }
+  const spinner = document.createElement("span");
+  spinner.className = "g-loader-spin"; spinner.setAttribute("aria-hidden", "true");
+  let stop = () => {}, turn = 0;
+  onCleanup(() => { turn++; stop(); });
+  effect(() => {
+    const url = str(src()), mine = ++turn;
+    stop(); stop = () => {};
+    e.classList.remove("g-model-flat"); e.classList.add("g-model-loading"); note.replaceChildren(spinner);
+    import("@glide-dev/3d").then((three) => {
+      if (mine !== turn) return; // the screen changed while three.js was on its way
+      stop = three.show(e, url, { spin, calm: calm(), done: (problem) => problem ? flat(problem) : (e.classList.remove("g-model-loading"), note.replaceChildren()) });
+    }, () => { if (mine === turn) flat(`${words()} (3D couldn't start here)`); });
+  });
   return e;
 }
 export function Input(value: Signal<unknown>, hint: Get<unknown> | undefined, o: Opts) {

@@ -1,7 +1,7 @@
 // A Glide project on disk: app.glide plus one file per screen in screens/.
 // Flash reads them as one piece of code; mistakes are reported with their own file and line.
 
-import { readFileSync, readdirSync, existsSync } from "node:fs";
+import { readFileSync, readdirSync, existsSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { compile, type Problem } from "@glide-dev/flash";
 
@@ -53,5 +53,32 @@ export function buildProject(dir: string, dev = false): Built {
   const font = settings.font;
   if (font && !/^https?:/.test(font) && /\.(woff2?|ttf|otf)(\?.*)?$/i.test(font) && !existsSync(join(dir, "public", font.split("?")[0]!)))
     problems.push({ level: "warning", message: `app.glide: I can't find public/${font}. Put your font file there; until then your app uses the phone's own font.` });
+  for (const m of models(r.program)) {
+    const at = `${where(m.line)}:`;
+    const file = join(dir, "public", m.src.split("?")[0]!);
+    if (!existsSync(file)) problems.push({ level: "warning", message: `${at} I can't find public/${m.src}. Put the 3D file there; until then the Model shows its about: words.` });
+    else if (statSync(file).size > BIG_MODEL)
+      problems.push({ level: "warning", message: `${at} public/${m.src} is ${(statSync(file).size / 1e6).toFixed(1)} MB. Big models load slowly on phones; try to keep them under 2 MB (most 3D apps can shrink a .glb when they save it).` });
+  }
   return { code: r.code, problems, settings, files };
+}
+
+const BIG_MODEL = 2_000_000;
+
+/** Every Model("…glb") in the code whose file lives in the project (not on the web). */
+function models(program: unknown): { src: string; line: number }[] {
+  const found: { src: string; line: number }[] = [];
+  const walk = (n: unknown): void => {
+    if (Array.isArray(n)) return n.forEach(walk);
+    if (!n || typeof n !== "object") return;
+    const o = n as { kind?: string; name?: string; line?: number; args?: { kind: string; value?: unknown }[] };
+    if (o.kind === "Call" && o.name === "Model") {
+      const src = o.args?.find((a) => a.kind !== "NamedArg");
+      if (src?.kind === "Text" && typeof src.value === "string" && /\.(glb|gltf)(\?.*)?$/i.test(src.value) && !/^https?:/.test(src.value))
+        found.push({ src: src.value, line: o.line ?? 1 });
+    }
+    Object.values(o).forEach(walk);
+  };
+  walk(program);
+  return found;
 }

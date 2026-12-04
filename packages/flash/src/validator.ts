@@ -18,7 +18,8 @@ export const SIZES = ["small", "normal", "large", "huge", "giant"];
 export const COLORS = ["teal", "amber", "red", "blue", "purple", "coral", "green", "pink", "gray", "white", "black"];
 /** 3D-looking motion, CSS only: lean toward the finger, turn over, float while scrolling. */
 export const MOTION_WORDS = ["tilt", "flip", "depth"];
-export const STYLE_WORDS = [...SIZES, ...COLORS, "bold", "ghost", ...MOTION_WORDS];
+export const MODEL_WORDS = ["spin"];
+export const STYLE_WORDS = [...SIZES, ...COLORS, "bold", "ghost", ...MOTION_WORDS, ...MODEL_WORDS];
 export const ANIMATIONS = ["fade", "slide-up", "pop"];
 /** The word: settings inside { }, and the words each one takes. */
 export const MOTIONS: Record<string, string[]> = { animate: ANIMATIONS, hover: ["lift", "glow", "none"], tap: ["press", "none"], on: ["scroll"] };
@@ -26,7 +27,7 @@ export const SETTINGS = ["name", "theme", "font", "install"];
 const THEMES = ["dark", "light", "auto"];
 const INSTALLS = ["auto", "off"];
 /** The word: settings each component understands inside ( ). */
-export const NAMED: Record<string, string[]> = { Screen: ["fallback"], Input: ["hint"], Image: ["about", "fallback"] };
+export const NAMED: Record<string, string[]> = { Screen: ["fallback"], Input: ["hint"], Image: ["about", "fallback"], Model: ["about"] };
 /** Plain words a component takes as an option, not a value. */
 const OPTIONS: Record<string, string[]> = { Nav: ["bottom", "top"], Image: ["lazy"], List: ["swipe"] };
 /** Components whose plain name argument is the value they change by themselves. */
@@ -146,6 +147,7 @@ export function validate(program: A.Program): CheckReport {
         const word = s.path.join(".");
         if (STYLE_WORDS.includes(word)) {
           if (word === "ghost" && c.name !== "Button") report("warning", s, `ghost only changes how a Button looks, so it does nothing on ${c.name}.`);
+          if (word === "spin" && c.name !== "Model") report("warning", s, `spin turns a 3D Model, so it does nothing on ${c.name}.`);
           if (word === "flip" && c.name !== "Card") report("warning", s, `flip turns a Card over, so it does nothing on ${c.name}. Put it on a Card that holds two Cards: the front, then the back.`);
           if (word === "flip" && c.name === "Card" && c.args.filter((a) => a.kind === "Call" && a.name === "Card").length !== 2)
             report("warning", s, `A Card with {flip} needs two Cards inside it: the front first, then the back.`);
@@ -216,6 +218,13 @@ export function validate(program: A.Program): CheckReport {
       if (c.name === "Screen" && i === 0 && a.kind === "Ref") return; // Screen(Home): its name
       value(a, scope);
     });
+    if (c.name === "Model") {
+      const src = c.args.find((a) => a.kind !== "NamedArg");
+      if (!src) report("error", nameOnly, `Model needs a 3D file, like Model("models/shoe.glb", about: "A red running shoe").`);
+      else if (src.kind === "Text" && !/\.(glb|gltf)(\?.*)?$/i.test(src.value))
+        report("error", src, `Model shows 3D files ending in .glb or .gltf, and "${src.value}" isn't one. Most 3D apps can save as .glb.`);
+      if (!described) report("warning", nameOnly, `This Model has no description for people who can't see it. Add about: "…", like Model("models/shoe.glb", about: "A red running shoe").`);
+    }
     if (c.name === "Image" && !described)
       report("warning", nameOnly, `This Image has no description for people who can't see it. Add about: "…", like Image(app.cover, about: "The app's cover").`);
     for (const s of c.styles ?? []) style(c, s, scope);

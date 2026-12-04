@@ -19,10 +19,10 @@ export interface ParseResult {
 
 const CLOSE: Record<string, string> = { "(": ")", "{": "}", "[": "]" };
 
-/** The 15 components (plus Data). Written alone, like `Card` or `Divider`, they still mean the component. */
+/** The 15 components, plus Model (Glide 3D) and Data. Written alone, like `Card` or `Divider`, they still mean the component. */
 export const COMPONENTS = new Set([
   "Screen", "Nav", "Card", "Title", "Text", "Button", "Image", "Badge", "Input",
-  "List", "Toggle", "Divider", "Loader", "Toast", "Sheet", "Data",
+  "List", "Toggle", "Divider", "Loader", "Toast", "Sheet", "Model", "Data",
 ]);
 
 /** A component line plus the lines indented under it. */

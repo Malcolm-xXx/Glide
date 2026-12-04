@@ -5,6 +5,7 @@ import studioHome from "../examples/studio-home.glide?raw";
 import studioSettings from "../examples/studio-settings.glide?raw";
 import counter from "../examples/counter.glide?raw";
 import twoScreens from "../examples/two-screens.glide?raw";
+import gem from "../examples/gem.glide?raw";
 
 const all = (src: string) => check(src).problems.map((p) => `${p.level}: ${p.message}`);
 const one = (src: string) => {
@@ -19,6 +20,7 @@ describe("Validator: the real screens are clean", () => {
   it("the Settings sample has no problems (Toggle sets up its own value)", () => expect(all(studioSettings)).toEqual([]));
   it("the Counter sample has no problems", () => expect(all(counter)).toEqual([]));
   it("the Three screens sample has no problems", () => expect(all(twoScreens)).toEqual([]));
+  it("the 3D sample has no problems", () => expect(all(gem)).toEqual([]));
   it("the old bracket-style screen has only the install note", () =>
     expect(all(referenceHome)).toEqual([expect.stringContaining("install[…] arrives with Drop Store")]));
 });
@@ -82,6 +84,17 @@ describe("Validator: the word: settings", () => {
     expect(one('font: "fonts/Brand.png"')).toBe('error: Line 1: font: needs a font file ending in .woff2, .woff, .ttf or .otf, like font: "fonts/MyBrand.woff2".');
   });
   it("name: needs quotes", () => expect(one("name: Pulse")).toContain('name: needs text in quotes'));
+});
+
+describe("Validator: Glide 3D", () => {
+  it("a Model shows .glb or .gltf files", () =>
+    expect(one('Model("shoe.png", about: "A shoe")')).toBe('error: Line 1: Model shows 3D files ending in .glb or .gltf, and "shoe.png" isn\'t one. Most 3D apps can save as .glb.'));
+  it("a Model needs a file", () => expect(one('Model(about: "A shoe")')).toContain("Model needs a 3D file"));
+  it("a Model without about: gets the same kind note as an Image", () =>
+    expect(one('Model("shoe.glb")')).toBe('warning: Line 1: This Model has no description for people who can\'t see it. Add about: "…", like Model("models/shoe.glb", about: "A red running shoe").'));
+  it("the file can come from a value", () => expect(all('shoe is "models/shoe.glb"\nModel(shoe, about: "A shoe") {spin, huge}')).toEqual([]));
+  it("spin only turns a Model", () => expect(one('Card {spin}')).toBe("warning: Line 1: spin turns a 3D Model, so it does nothing on Card."));
+  it("a typo of spin", () => expect(one('Model("a.glb", about: "x") {spn}')).toContain("Did you mean spin?"));
 });
 
 describe("Validator: friendly warnings", () => {

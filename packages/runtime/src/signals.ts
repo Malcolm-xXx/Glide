@@ -64,6 +64,9 @@ export function effect(fn: () => void): () => void {
   return stop;
 }
 
+/** Run fn when the screen (or the part of it) this was made in goes away. */
+export function onCleanup(fn: () => void) { owner?.push(fn); }
+
 /** Build something whose effects can all be stopped at once (a screen, a Sheet). */
 export function root<T>(fn: (dispose: () => void) => T): T {
   const mine: (() => void)[] = [];

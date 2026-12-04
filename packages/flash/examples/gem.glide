@@ -1,0 +1,10 @@
+-- Glide 3D: one line puts a 3D model on the screen.
+Screen(Gem)
+  Title("Glide 3D") {huge}
+  Text("Drag the gem to turn it. Pinch or scroll to zoom.") {gray}
+
+  Model("models/gem.glb", about: "The Glide gem, a teal cut stone") {spin, large}
+
+  Card
+    Title("Just one line")
+    Text("Model shows any .glb file, and spin turns it by itself. It stops spinning if your phone asks for less motion.") {gray}

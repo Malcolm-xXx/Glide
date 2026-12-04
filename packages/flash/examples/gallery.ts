@@ -30,3 +30,8 @@ export const motions: Tile[] = [
   { name: "on: scroll", tall: true, code: `Text("Scroll down inside this box.") {gray}\nDivider\nText("…") {gray}\nText("…") {gray}\nText("…") {gray}\nText("…") {gray}\nCard {animate: slide-up, on: scroll}\n  Title("Hello down here")\n  Text("I slid in when you reached me.") {gray}` },
   { name: "depth", tall: true, code: `Text("Scroll inside this box.") {gray}\nCard {depth}\n  Title("Floating")\n  Text("Drifts above the page as you scroll.") {gray}\nText("…") {gray}\nText("…") {gray}\nText("…") {gray}` },
 ];
+
+export const threeD: Tile[] = [
+  { name: "Model {spin}", tall: true, code: `Model("models/gem.glb", about: "The Glide gem") {spin, large}` },
+  { name: "Model in a Card", tall: true, code: `Card\n  Model("models/gem.glb", about: "The Glide gem")\n  Title("Drag me")\n  Text("Turn it with a finger. Pinch to zoom.") {gray}` },
+];

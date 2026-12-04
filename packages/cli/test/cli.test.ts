@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll } from "vitest";
-import { mkdtempSync, readFileSync, existsSync, writeFileSync, mkdirSync } from "node:fs";
+import { mkdtempSync, readFileSync, existsSync, writeFileSync, mkdirSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { inflateSync } from "node:zlib";
@@ -26,6 +26,30 @@ describe("font:", () => {
     await quiet(() => create("a", dir));
     writeFileSync(join(dir, "a", "app.glide"), 'font: "https://example.com/Brand.woff2"\n' + readFileSync(join(dir, "a", "app.glide"), "utf8"));
     expect(buildProject(join(dir, "a")).problems).toEqual([]);
+  });
+});
+
+describe("Model files", () => {
+  const app = async (code: string) => {
+    const dir = tmp();
+    await quiet(() => create("a", dir));
+    writeFileSync(join(dir, "a", "screens", "Home.glide"), code);
+    return join(dir, "a");
+  };
+  it("a model file that isn't in public/ gets a friendly note with its file and line", async () => {
+    const dir = await app('Screen(Home)\n  Model("models/shoe.glb", about: "A shoe")\n');
+    expect(buildProject(dir).problems.map((p) => p.message)).toEqual([
+      "screens/Home.glide, line 2: I can't find public/models/shoe.glb. Put the 3D file there; until then the Model shows its about: words."]);
+  });
+  it("a model over 2 MB gets a note about phones", async () => {
+    const dir = await app('Model("big.glb", about: "A big thing")\n');
+    writeFileSync(join(dir, "public", "big.glb"), Buffer.alloc(2_500_000));
+    expect(buildProject(dir).problems[0]!.message).toContain("public/big.glb is 2.5 MB. Big models load slowly on phones");
+  });
+  it("a model that's there and small is fine", async () => {
+    const dir = await app('Model("gem.glb", about: "A gem")\n');
+    writeFileSync(join(dir, "public", "gem.glb"), "pretend model");
+    expect(buildProject(dir).problems).toEqual([]);
   });
 });
 
@@ -161,6 +185,8 @@ describe("glide build (the real thing)", () => {
     const app = join(dir, "app");
     writeFileSync(join(app, "app.glide"), 'font: "fonts/My Brand.woff2"\n' + readFileSync(join(app, "app.glide"), "utf8"));
     mkdirSync(join(app, "public", "fonts")); writeFileSync(join(app, "public", "fonts", "My Brand.woff2"), "pretend font");
+    writeFileSync(join(app, "screens", "Gem.glide"), 'Screen(Gem)\n  Model("models/gem.glb", about: "The Glide gem") {spin}\n');
+    mkdirSync(join(app, "public", "models")); writeFileSync(join(app, "public", "models", "gem.glb"), "pretend model");
     expect(await quiet(() => build(app))).toBe(0);
     dist = join(dir, "app", "dist");
   }, 60_000);
@@ -186,6 +212,15 @@ describe("glide build (the real thing)", () => {
     expect(js).toContain("fonts/My Brand.woff2");
     expect(readFileSync(join(dist, "sw.js"), "utf8")).toContain("./fonts/My Brand.woff2");
   });
+  it("three.js is a separate file, so it only downloads when a Model appears", () => {
+    const html = readFileSync(join(dist, "index.html"), "utf8");
+    const main = readFileSync(join(dist, html.match(/assets\/[^"]+\.js/)![0]), "utf8");
+    expect(main).not.toContain("WebGLRenderer");
+    const chunks = readdirSync(join(dist, "assets")).filter((f: string) => f.endsWith(".js"));
+    expect(chunks.some((f: string) => readFileSync(join(dist, "assets", f), "utf8").includes("WebGLRenderer"))).toBe(true);
+  });
+  it("model files are kept for offline", () =>
+    expect(readFileSync(join(dist, "sw.js"), "utf8")).toContain("./models/gem.glb"));
   it("the finished app offers to install itself", () => {
     const js = readFileSync(join(dist, readFileSync(join(dist, "index.html"), "utf8").match(/assets\/[^"]+\.js/)![0]), "utf8");
     expect(js).toContain("beforeinstallprompt");

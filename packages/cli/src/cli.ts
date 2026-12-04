@@ -110,8 +110,9 @@ function viteConfig(dir: string, dev: boolean) {
       resolve: { alias: [
         { find: /^@glide-dev\/runtime$/, replacement: join(PACKAGES, "runtime", "src", "index.ts") },
         { find: /^@glide-dev\/runtime\/(.*)$/, replacement: join(PACKAGES, "runtime", "$1") },
+        { find: /^@glide-dev\/3d$/, replacement: join(PACKAGES, "3d", "src", "index.ts") }, // loaded only by screens with a Model
       ] },
-      server: { fs: { allow: [PACKAGES, dir] }, hmr: { overlay: false } },
+      server: { fs: { allow: [PACKAGES, join(PACKAGES, "..", "node_modules"), dir] }, hmr: { overlay: false } },
     },
   };
 }
@@ -142,7 +143,11 @@ export async function build(dir: string): Promise<number> {
   if (problems.some((p) => p.level === "error")) { say(red("Fix the mistakes above, then build again.")); return 1; }
   const { build: viteBuild } = await import("vite");
   const dist = join(dir, "dist");
-  await viteBuild({ ...config, build: { outDir: dist, emptyOutDir: true, reportCompressedSize: false } });
+  await viteBuild({ ...config, build: {
+    outDir: dist, emptyOutDir: true, reportCompressedSize: false,
+    chunkSizeWarningLimit: 700, // three.js is big on purpose, and only loads for screens with a Model
+    rollupOptions: { output: { manualChunks: (id: string) => /[\\/](three|3d)[\\/]/.test(id) ? "glide-3d" : undefined } },
+  } });
   addPwa(dist, settings);
   say(`${teal("◈")} Built ${settings.name || "your app"} in dist/. It can be installed, and it works offline.`);
   return 0;

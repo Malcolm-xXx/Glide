@@ -100,6 +100,7 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
         else if (w === "bold") cls.push("g-bold");
         else if (w === "ghost") cls.push("g-ghost");
         else if (MOTION_WORDS.includes(w)) cls.push(`g-${w}`);
+        else if (w === "spin") { /* Model reads it itself */ }
         else if (w === "gray" && c.name !== "Button") cls.push("g-gray");
         else if (w === "teal" && c.name === "Button") { /* teal is already the Button's color */ }
         else paint(`var(--g-${w})`);
@@ -173,6 +174,10 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
       case "Image": {
         const src = pos.find((a) => !isOption(a, ["lazy"]));
         return `$.Image(${getter(src)}, ${getter(named(c, "about"))}, ${pos.some((a) => isOption(a, ["lazy"]))}, ${opts(c)})`;
+      }
+      case "Model": {
+        const spin = (c.styles ?? []).some((x) => x.kind === "Ref" && x.path.join(".") === "spin");
+        return `$.Model(${getter(pos[0])}, ${getter(named(c, "about"))}, ${spin}, ${opts(c)})`;
       }
       case "Input": {
         const v = pos.find((a) => a.kind === "Ref") as A.Ref | undefined;
