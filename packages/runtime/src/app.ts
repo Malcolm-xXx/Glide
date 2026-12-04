@@ -425,6 +425,38 @@ export function Nav(position: string, items: { label: string; path: string; line
     try { keep?.setItem("glide-nav-small", on ? "1" : "0"); } catch { /* private mode: just this visit */ }
   });
   nav.append(size);
+  // Or drag the sidebar's edge: anywhere from narrow to wide, and past narrow it folds to icons. Remembered too.
+  const grip = el("div", "g-nav-grip");
+  grip.setAttribute("role", "separator");
+  grip.setAttribute("aria-orientation", "vertical");
+  grip.setAttribute("aria-label", "Drag to make the menu wider or narrower");
+  grip.tabIndex = 0;
+  const MIN = 160, MAX = 320;
+  const widthTo = (w: number) => {
+    if (w < 110) { small(true); keepSize("1"); return; }
+    small(false); keepSize("0");
+    const px = Math.round(Math.max(MIN, Math.min(MAX, w)));
+    document.documentElement.style.setProperty("--g-nav-w", `${px}px`);
+    try { keep?.setItem("glide-nav-width", String(px)); } catch { /* just this visit */ }
+  };
+  const keepSize = (v: string) => { try { keep?.setItem("glide-nav-small", v); } catch { /* just this visit */ } };
+  const saved = Number(keep?.getItem("glide-nav-width"));
+  if (saved) document.documentElement.style.setProperty("--g-nav-w", `${saved}px`);
+  grip.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    grip.setPointerCapture(e.pointerId);
+    nav.classList.add("g-nav-dragging");
+    const move = (m: PointerEvent) => widthTo(m.clientX - nav.getBoundingClientRect().left);
+    const up = () => { nav.classList.remove("g-nav-dragging"); grip.removeEventListener("pointermove", move); grip.removeEventListener("pointerup", up); };
+    grip.addEventListener("pointermove", move);
+    grip.addEventListener("pointerup", up);
+  });
+  grip.addEventListener("keydown", (e) => {
+    const now = nav.classList.contains("g-nav-small") ? 68 : nav.getBoundingClientRect().width;
+    if (e.key === "ArrowLeft") { e.preventDefault(); widthTo(now <= MIN ? 0 : now - 24); }
+    if (e.key === "ArrowRight") { e.preventDefault(); widthTo(now <= 68 ? MIN : now + 24); }
+  });
+  nav.append(grip);
   for (const it of items) {
     const a = el("a", "", { line: it.line, tap: () => go(it.path, undefined, me) });
     a.href = "#";

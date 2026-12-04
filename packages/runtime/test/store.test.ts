@@ -200,4 +200,14 @@ Text(installed " installed")`);
     expect(a!.parentElement!.className).toBe("g-col");
     expect(b!.querySelector<HTMLElement>(".g-stars-fill")!.style.width).toBe("100%");
   });
+  it("dragging the sidebar's edge or pressing arrows on it changes its width, and far enough folds it to icons", () => {
+    const { phone } = run('Nav\n  Home → /\nScreen(Home)\n  Text("hi")');
+    const nav = phone.querySelector(".g-nav")!, grip = phone.querySelector<HTMLElement>(".g-nav-grip")!;
+    expect(grip.getAttribute("role")).toBe("separator");
+    grip.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true })); // jsdom: width 0, so it folds
+    expect(nav.classList.contains("g-nav-small")).toBe(true);
+    grip.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    expect(nav.classList.contains("g-nav-small")).toBe(false);
+    expect(document.documentElement.style.getPropertyValue("--g-nav-w")).toBe("160px");
+  });
 });

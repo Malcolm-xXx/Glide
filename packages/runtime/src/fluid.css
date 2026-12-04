@@ -313,10 +313,10 @@
    like a Mac app's: full height, see-through so the screen's glow runs under it, words beside the icons,
    and the tab you're on is a soft tint rather than a solid button. The screen keeps a comfortable reading width.
    Only the app's own page (#app) changes: Studio's phone previews stay phones. ── */
-.g-nav-label, .g-nav-size { display: none; }
+.g-nav-label, .g-nav-size, .g-nav-grip { display: none; }
 @media (min-width: 900px) {
   #app > .g-nav:not(.g-nav-top) {
-    left: 0; top: 0; bottom: 0; transform: none; width: 196px; box-sizing: border-box;
+    left: 0; top: 0; bottom: 0; transform: none; width: var(--g-nav-w, 196px); box-sizing: border-box;
     flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 2px;
     padding: 16px 12px; transition: width var(--g-slow) var(--g-ease), padding var(--g-slow) var(--g-ease); border: 0; border-radius: 0; box-shadow: none;
     border-right: 1px solid color-mix(in srgb, var(--g-glass-line) 50%, transparent);
@@ -334,8 +334,15 @@
   /* the button that makes the sidebar a slim strip of icons, and back */
   #app > .g-nav:not(.g-nav-top) .g-nav-size {
     display: grid; place-items: center; align-self: flex-start; width: 40px; height: 40px; margin: 0 0 10px 2px;
-    appearance: none; border: 0; border-radius: 10px; background: none; color: var(--g-subtle); cursor: pointer;
+    appearance: none; border: 0; border-radius: 10px; background: var(--g-glass); color: var(--g-muted); cursor: pointer;
+    box-shadow: inset 0 0 0 1px var(--g-glass-line);
   }
+  /* the sidebar's right edge: drag it to make the menu wider or narrower */
+  #app > .g-nav:not(.g-nav-top) .g-nav-grip { display: block; position: absolute; top: 0; bottom: 0; right: -4px; width: 8px; cursor: col-resize; touch-action: none; }
+  #app > .g-nav:not(.g-nav-top) .g-nav-grip::after { content: ""; position: absolute; top: 50%; left: 3px; width: 2px; height: 40px; margin-top: -20px; border-radius: 1px; background: var(--g-glass-line); transition: background var(--g-fast), height var(--g-fast); }
+  #app > .g-nav:not(.g-nav-top) .g-nav-grip:hover::after, #app > .g-nav.g-nav-dragging .g-nav-grip::after, #app > .g-nav:not(.g-nav-top) .g-nav-grip:focus-visible::after { background: var(--g-accent); height: 64px; margin-top: -32px; }
+  #app > .g-nav:not(.g-nav-top) .g-nav-grip:focus-visible { outline: none; }
+  #app > .g-nav.g-nav-dragging, #app:has(> .g-nav.g-nav-dragging) .g-screen { transition: none; }
   #app > .g-nav:not(.g-nav-top) .g-nav-size:hover { background: var(--g-glass); color: var(--g-text); }
   #app > .g-nav:not(.g-nav-top) .g-nav-size:focus-visible { outline: none; box-shadow: var(--g-focus); }
   #app > .g-nav:not(.g-nav-top) .g-nav-size svg { width: 20px; height: 20px; }
@@ -344,7 +351,7 @@
   #app > .g-nav.g-nav-small:not(.g-nav-top) .g-nav-label { display: none; }
   #app > .g-nav.g-nav-small:not(.g-nav-top) .g-nav-size { align-self: center; margin-left: 0; }
   #app:has(> .g-nav:not(.g-nav-top)) .g-screen {
-    --g-side: 196px;
+    --g-side: var(--g-nav-w, 196px);
     padding-top: 28px;
     padding-left: calc(var(--g-side) + max(var(--g-space-6), (100% - var(--g-side) - 820px) / 2));
     padding-right: max(var(--g-space-6), (100% - var(--g-side) - 820px) / 2);
