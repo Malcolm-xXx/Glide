@@ -207,8 +207,9 @@ export async function addRow(base: string, key: string, name: string, row: Recor
       body: JSON.stringify(row),
     });
   } catch (e) {
-    const { status, code } = said(e);
+    const { status, code, text } = said(e);
     if (status === 0) throw new Error("I couldn't send that. Check your connection and try again.");
+    if (code === "P0001" && text) throw new Error(text); // the table's own rule explains itself (raise exception '…')
     if ((status === 401 || status === 403 || code === "42501") && !t) throw new Error("Sign in first, then try again.");
     if (status === 401 || status === 403 || code === "42501") throw new Error(`The ${name} table doesn't let you add to it. Its rules in Supabase decide who can.`);
     if (code === "23514" || code === "23502" || code === "22P02") throw new Error("Something here doesn't fit what's allowed. Check each part and try again.");

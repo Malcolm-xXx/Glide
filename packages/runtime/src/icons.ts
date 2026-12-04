@@ -21,6 +21,9 @@ export const icons: Record<string, string> = {
   compass: svg('<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>'),
   menu: svg('<path d="M4 7h16M4 12h16M4 17h16"/>'),
   fold: svg('<path d="m15 6-6 6 6 6"/>'),
+  clock: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+  people: svg('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-5.5 6.5-5.5s6.5 2 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14.5c2.6 0 4.5 1.6 4.5 4.5"/>'),
+  check: svg('<path d="M9 6h11M9 12h11M9 18h11"/><path d="m3 6 1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/>'),
   calendar: svg('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'),
 };
 
@@ -41,6 +44,9 @@ const words: Record<string, string> = {
   top: "star", featured: "star",
   new: "plus", add: "plus", create: "plus",
   calendar: "calendar", events: "calendar", schedule: "calendar",
+  history: "clock", recent: "clock", activity: "clock",
+  team: "people", people: "people", members: "people", friends: "people", contacts: "people",
+  queue: "check", review: "check", tasks: "check", "to do": "check", todo: "check",
 };
 
 /** Pick an icon for a Nav word. Returns SVG markup, or the first letter if nothing matches. */

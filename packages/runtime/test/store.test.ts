@@ -255,6 +255,8 @@ Text(installed " installed")`);
     expect(asked[0]).toEqual({ url: "https://abc.supabase.co/functions/v1/read-manifest", body: { link: "https://garden.example" } });
     expect(phone.querySelector(".g-text")!.textContent).toBe("Focus Garden");
     await expect($.ask("https://abc.supabase.co", "k", "read-manifest", { link: "https://bad.example" })).rejects.toThrow("I couldn't find your app's details at that link.");
+    $.setFetch(async () => { throw new $.Refused(400, { code: "P0001", message: "Someone already decided this one." }); });
+    await expect($.addRow("https://abc.supabase.co", "k", "decisions", { verdict: "live" })).rejects.toThrow("Someone already decided this one.");
     const head = 'supabase: "https://a.supabase.co"\nsupabaseKey: "sb_publishable_x"\nsite is ""\n';
     expect(problems(head + 'Screen(Home)\n  Text(Ask("x"))')).toEqual([expect.stringContaining("so it goes after →")]);
     expect(problems(head + 'Screen(Home)\n  Button("a") → site is Ask(fn)')).toEqual([expect.stringContaining("Ask needs your function's name first")]);

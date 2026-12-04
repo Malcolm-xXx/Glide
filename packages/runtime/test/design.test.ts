@@ -29,6 +29,7 @@ describe("Nav picks icons from words", () => {
   it("Home gets a house", () => expect(iconFor("Home").kind).toBe("icon"));
   it("Profile gets a person", () => expect(iconFor("Profile").html).toContain("circle"));
   it("Apps gets a grid", () => expect(iconFor("Apps").html).toContain("rect"));
+  it("Queue, History and Team get icons, not letters", () => expect(["Queue", "History", "Team"].map((w) => iconFor(w).kind)).toEqual(["icon", "icon", "icon"]));
   it("an unknown word falls back to its first letter", () => {
     const r = iconFor("Zebra");
     expect(r.kind).toBe("letter");
