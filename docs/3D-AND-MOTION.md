@@ -113,3 +113,8 @@ Scene(about: "Earth and its Moon") {large}
 Models stand side by side in the order written, each scaled to the same size first, then by its size word (small ½, large 1½, huge 2, giant 3). `{spin}` on a Model turns it in place; on the Camera it circles the Scene. `Light`: `sun` or `soft` (the default), with an optional color. `Camera`: `orbit` (the default) or `still` (the page scrolls past it). The Scene's `about:` describes everything in it; without one, the Models' own are joined. Only Models, a Light and a Camera go in a Scene. Sample models (gem, planet, moon) come from `packages/3d/scripts/make-models.mjs`.
 
 Not yet: placing models anywhere other than side by side (`at:`), shadows, model animations.
+
+## Parked: coming back to these (Dec 4)
+We left Glide 3D here to start Drop Store. Come back for:
+- **3D-3 "View in your room" (AR):** a Model can be placed on the floor through the phone's camera.
+- **More 3D:** placing models with `at:`, shadows, a model's own animations.
