@@ -1,0 +1,8 @@
+-- A tiny counter. Try breaking it!
+count is 0
+
+Screen(Counter)
+  Title("You tapped " count " times") {huge}
+  Button("Add one") {teal} -> count is count + 1
+  Button("Reset") {ghost} → count is 0
+    if not count is 0

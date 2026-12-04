@@ -174,3 +174,11 @@ li.pass b { color: var(--syn-comp); } li.fail b { color: var(--syn-err); } li.fa
 main.page[hidden] { display: none; }
 .g-syn-note { color: var(--g-subtle); font-style: italic; }
 .errors[hidden] { display: none; }
+
+/* ── Tree lines in the editor (drawn over the indentation) ──── */
+.editor .cm-line { position: relative; }
+.cm-tree { position: static; }
+.cm-tree > span { position: absolute; pointer-events: none; left: calc(6px + (var(--x) + 0.5) * 1ch); opacity: .8; }
+.cm-tree-pipe, .cm-tree-tee { top: 0; bottom: 0; border-left: 1.5px solid var(--c); }
+.cm-tree-arm { top: .82em; width: calc(var(--w) * 1ch); border-top: 1.5px solid var(--c); }
+.cm-tree-end { top: 0; height: .82em; width: calc(var(--w) * 1ch); border-left: 1.5px solid var(--c); border-bottom: 1.5px solid var(--c); border-bottom-left-radius: 6px; }

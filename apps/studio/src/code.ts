@@ -5,6 +5,8 @@ import { EditorState } from "@codemirror/state";
 import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
 import { outline, type Outline, type ParseResult } from "@glide-dev/flash";
 import { glide } from "./glide-mode";
+import { treeLines, keepIndent } from "./tree-guides";
+import counter from "@glide-dev/flash/examples/counter.glide?raw";
 import studioHome from "@glide-dev/flash/examples/studio-home.glide?raw";
 import studioSettings from "@glide-dev/flash/examples/studio-settings.glide?raw";
 import referenceHome from "@glide-dev/flash/examples/reference-home.glide?raw";
@@ -12,11 +14,11 @@ import referenceHome from "@glide-dev/flash/examples/reference-home.glide?raw";
 export const samples: Record<string, string> = {
   Home: studioHome,
   Settings: studioSettings,
-  "Map reference": referenceHome,
-  Counter: `-- A tiny counter. Try breaking it!\ncount is 0\n\nScreen(Counter)\n  Title("You tapped " count " times"){huge}\n  Button("Add one"){teal} -> count is count + 1\n  Button("Reset"){ghost} → count is 0 if not count is 0\n`,
+  "Old bracket style": referenceHome,
+  Counter: counter,
 };
 
-const SAVE_KEY = "glide-studio-code";
+const SAVE_KEY = "glide-studio-code-tree"; // new key: older saved code used the bracket style
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
 export function mountCode() {
@@ -72,10 +74,11 @@ export function mountCode() {
       doc: saved ?? samples.Home!,
       extensions: [
         lineNumbers(), history(), drawSelection(), highlightActiveLine(),
-        keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
+        keymap.of([{ key: "Enter", run: keepIndent }, ...defaultKeymap, ...historyKeymap, indentWithTab]),
         EditorView.lineWrapping,
         EditorView.contentAttributes.of({ "aria-label": "Glide code", spellcheck: "false" }),
         glide(onParse),
+        treeLines,
       ],
     }),
   });

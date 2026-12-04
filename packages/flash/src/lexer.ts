@@ -27,6 +27,8 @@ export interface Token {
   end: number;
   /** True when this is the first token on its line. */
   newline: boolean;
+  /** First token on a line only: how many spaces (or tabs) come before it. */
+  indent?: number;
   /** Numbers only. */
   num?: number;
   unit?: string;
@@ -64,6 +66,8 @@ export function lex(source: string, options: { comments?: boolean } = {}): LexRe
   let line = 1;
   let col = 1;
   let lineHasToken = false;
+  let lineStart = 0; // offset where the current line begins
+  let indentChar: string | null = null; // the first indented line decides: tabs or spaces
 
   // Read one full character (a whole emoji, not half of one).
   const at = (k: number) => {
@@ -74,13 +78,30 @@ export function lex(source: string, options: { comments?: boolean } = {}): LexRe
     const c = at(i);
     i += c.length;
     if (c === "\n") {
+      lineStart = i;
       line++;
       col = 1;
       lineHasToken = false;
     } else col++;
     return c;
   };
+  const checkIndent = (start: number, sLine: number) => {
+    const ws = source.slice(lineStart, start);
+    const hasTab = ws.includes("\t"), hasSpace = /[^\t]/.test(ws);
+    if (hasTab && hasSpace) {
+      errors.push({ message: `Line ${sLine}: The space at the start of this line mixes tabs and spaces. Use one or the other.`, line: sLine, col: 1, start: lineStart, end: start });
+    } else if (ws.length) {
+      const ch = hasTab ? "\t" : " ";
+      if (indentChar === null) indentChar = ch;
+      else if (ch !== indentChar) {
+        const [used, other] = indentChar === "\t" ? ["tabs", "spaces"] : ["spaces", "tabs"];
+        errors.push({ message: `Line ${sLine}: This line is indented with ${other}, but earlier lines use ${used}. Use ${used} here too.`, line: sLine, col: 1, start: lineStart, end: start });
+      }
+    }
+    return ws.length;
+  };
   const push = (type: TokenType, value: string, start: number, sLine: number, sCol: number, extra: Partial<Token> = {}) => {
+    if (!lineHasToken) extra = { ...extra, indent: checkIndent(start, sLine) };
     tokens.push({ type, value, line: sLine, col: sCol, start, end: i, newline: !lineHasToken, ...extra });
     lineHasToken = true;
   };

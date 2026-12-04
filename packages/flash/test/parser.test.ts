@@ -117,7 +117,58 @@ describe("Parser: positions", () => {
     }
   });
   it("Title on line 4 says line 4, column 5", () => {
-    const card = ok('count is 0\nScreen(Home)\n  Card(\n    Title("Hi"),\n  )').body[2] as Call;
+    const card = (ok('count is 0\nScreen(Home)\n  Card(\n    Title("Hi"),\n  )').body[1] as Call).args[1] as Call;
     expect(card.args[0]).toMatchObject({ line: 4, col: 5 });
+  });
+});
+
+describe("Parser: the tree (indented lines go inside)", () => {
+  const screen = (src: string) => call(src);
+  it("a line indented under a component goes inside it", () =>
+    expect(screen('Screen(Home)\n  Title("Hi")').args).toMatchObject([{ path: ["Home"] }, { kind: "Call", name: "Title" }]));
+  it("lines at the same indent are siblings", () =>
+    expect(screen('Card\n  Title("A")\n  Text("B")\n  Button("C")').args.map((a) => (a as Call).name)).toEqual(["Title", "Text", "Button"]));
+  it("deeper indentation nests deeper", () => {
+    const s = screen('Screen(Home)\n  Card\n    Title("Hi")');
+    expect(s.args[1]).toMatchObject({ name: "Card", args: [{ name: "Title" }] });
+  });
+  it("lining back up leaves the inner component", () => {
+    const s = screen('Screen(Home)\n  Card\n    Title("In")\n  Text("Out")');
+    expect((s.args[1] as Call).args).toHaveLength(1);
+    expect(s.args[2]).toMatchObject({ name: "Text" });
+  });
+  it("a component can be written alone: Card, Divider", () =>
+    expect(screen("Card\n  Divider")).toMatchObject({ name: "Card", args: [{ kind: "Call", name: "Divider", args: [] }] }));
+  it("a lone component can still have a look: Card {animate: fade}", () =>
+    expect(screen("Card {animate: fade}")).toMatchObject({ name: "Card", styles: [{ kind: "NamedArg", name: "animate" }] }));
+  it("→ and if on the lines below belong to the line above", () => {
+    const b = screen('Button("Install") {teal}\n  → install[app]\n  if not app.installed');
+    expect(b.action).toMatchObject({ kind: "Do", name: "install" });
+    expect(b.condition).toMatchObject({ kind: "Not" });
+    expect(b.args).toHaveLength(1);
+  });
+  it("→ Sheet takes the indented lines below it", () => {
+    const b = screen('Button("More") → Sheet\n  Title("Hi")');
+    expect(b.args).toHaveLength(1);
+    expect(b.action).toMatchObject({ kind: "Call", name: "Sheet", args: [{ name: "Title" }] });
+  });
+  it("blank lines and comments don't break the tree", () =>
+    expect(screen('Card\n  Title("A")\n\n  -- a note\n  Text("B")').args).toHaveLength(2));
+  it("tabs work too", () => expect(screen('Card\n\tTitle("A")\n\tText("B")').args).toHaveLength(2));
+  it("List(each app in apps) with the card indented below", () =>
+    expect(screen("List(each app in apps)\n  Card\n    Title(app.name)")).toMatchObject({
+      each: { item: "app" }, args: [{ name: "Card", args: [{ name: "Title" }] }],
+    }));
+  it("names with → become items inside a List", () =>
+    expect(screen("List\n  Account → /account\n  Saved apps → /saved").args).toMatchObject([
+      { kind: "Item", action: { path: "/account" } }, { kind: "Item", value: { kind: "Join" } },
+    ]));
+  it("inside ( ) the spacing doesn't matter", () =>
+    expect(screen('Card(\n      Title("A"),\n  Text("B"),\n)').args).toHaveLength(2));
+  it("the tree style and the bracket style read the same", () => {
+    const tree = parse('Card {gray}\n  Title("A")\n  Button("B") → /b').program!;
+    const brackets = parse('Card(Title("A"), Button("B") → /b){gray}').program!;
+    const strip = (v: unknown): unknown => JSON.parse(JSON.stringify(v, (k, x) => (["line", "col", "start", "end"].includes(k) ? undefined : x)));
+    expect(strip(tree)).toEqual(strip(brackets));
   });
 });

@@ -19,6 +19,15 @@ export interface ParseResult {
 
 const CLOSE: Record<string, string> = { "(": ")", "{": "}", "[": "]" };
 
+/** The 15 components (plus Data). Written alone, like `Card` or `Divider`, they still mean the component. */
+export const COMPONENTS = new Set([
+  "Screen", "Nav", "Card", "Title", "Text", "Button", "Image", "Badge", "Input",
+  "List", "Toggle", "Divider", "Loader", "Toast", "Sheet", "Data",
+]);
+
+/** A component line plus the lines indented under it. */
+interface Block { indent: number; owner?: A.Call; line: number }
+
 /** How a token reads in an error message. */
 function show(t: Token | undefined): string {
   if (!t) return "the end of the file";
@@ -77,20 +86,75 @@ class Parser {
   }
 
   // ── File ─────────────────────────────────────────────────
+  /** Bare components written without ( ), like `Card` or `→ Sheet`. */
+  private bare = new WeakSet<A.Call>();
+  /** The components whose indented lines we're inside, outermost first. */
+  private open: Block[] = [];
+  /** The block that just ended, so a badly lined-up line after it can be explained. */
+  private closed: Block | undefined;
+
   program(): A.Program {
+    const indent = this.peek()?.indent ?? 0;
+    this.open.push({ indent, line: 1 });
+    const body = this.block(indent);
+    return { kind: "Program", body, line: 1, col: 1, start: 0, end: this.source.length };
+  }
+
+  /**
+   * Lines that line up at the same indent are siblings. A line indented further
+   * than the one above goes inside it. This is how Glide code becomes a tree.
+   */
+  private block(indent: number): A.Statement[] {
     const body: A.Statement[] = [];
-    const first = this.peek();
     while (!this.eof()) {
       if (this.sym(",")) { this.next(); continue; }
-      body.push(this.statement());
-      const t = this.peek();
-      if (t && !t.newline && !(t.type === "symbol" && t.value === ",")) {
-        if (t.type === "symbol" && (t.value === ")" || t.value === "}" || t.value === "]"))
-          this.fail(`There's an extra ${t.value} here with nothing to close.`, t);
-        this.fail(`I didn't expect ${show(t)} here. Start it on a new line, or put a comma before it.`, t);
+      const t = this.peek()!;
+      const at = t.newline ? t.indent ?? 0 : indent;
+      if (at < indent) break; // back out to the parent
+      if (at > indent) this.misaligned(t, indent);
+      this.closed = undefined;
+      const stmt = this.statement();
+      body.push(stmt);
+      const nx = this.peek();
+      if (nx && !nx.newline && !(nx.type === "symbol" && nx.value === ",")) {
+        if (nx.type === "symbol" && (nx.value === ")" || nx.value === "}" || nx.value === "]"))
+          this.fail(`There's an extra ${nx.value} here with nothing to close.`, nx);
+        this.fail(`I didn't expect ${show(nx)} here. Start it on a new line, or put a comma before it.`, nx);
+      }
+      // lines indented under this one go inside it
+      if (nx && nx.newline && (nx.indent ?? 0) > indent) {
+        const owner = this.childOwner(stmt);
+        if (!owner) {
+          const what = stmt.kind === "State" || stmt.kind === "Setting" ? `"${stmt.name}"` : `line ${t.line}`;
+          this.fail(`Line ${nx.line} is indented, but ${what} isn't a component, so nothing can go inside it. Move line ${nx.line} back to line up with line ${t.line}.`, nx);
+        }
+        this.open.push({ indent: nx.indent!, owner, line: t.line });
+        owner.args.push(...(this.block(nx.indent!) as A.Arg[]));
+        this.closed = this.open.pop();
+        owner.end = Math.max(owner.end, this.tokens[this.i - 1]!.end);
+        if (owner !== stmt) stmt.end = Math.max(stmt.end, owner.end);
       }
     }
-    return { kind: "Program", body, line: 1, col: 1, start: first ? 0 : 0, end: this.source.length };
+    return body;
+  }
+
+  /** Which component do indented lines belong to? `Button("x") → Sheet` gives them to the Sheet. */
+  private childOwner(s: A.Statement): A.Call | null {
+    if (s.kind !== "Call") return null;
+    const a = s.action?.kind === "Chain" ? s.action.steps[s.action.steps.length - 1] : s.action;
+    if (a?.kind === "Call" && this.bare.has(a)) return a;
+    return s;
+  }
+
+  /** A line whose spacing matches none of the lines above it. */
+  private misaligned(t: Token, indent: number): never {
+    const at = t.indent ?? 0;
+    const inner = this.closed; // the block we just left, which this line falls short of
+    if (inner?.owner && inner.indent > at) {
+      const unit = (n: number) => `${n} space${n === 1 ? "" : "s"}`;
+      this.fail(`This line's spacing doesn't line up with the lines above. Use ${unit(inner.indent)} to put it inside ${inner.owner.name} (line ${inner.line}), or ${unit(indent)} to put it next to ${inner.owner.name}.`, t);
+    }
+    this.fail(`This line is indented more than the line above it, but it doesn't go inside anything. Line it up with the line above.`, t);
   }
 
   private statement(): A.Statement {
@@ -206,6 +270,7 @@ class Parser {
       case "hex": this.next(); return { kind: "Color", value: t.value, ...this.pos(t) };
       case "component":
         if (this.sym("(", 1)) return this.call();
+        if (COMPONENTS.has(t.value)) return this.bareCall();
         return this.ref();
       case "word": return this.ref();
       case "symbol":
@@ -265,6 +330,15 @@ class Parser {
       if (!this.sym(")")) this.expectClose(open, "(", name.value);
     }
     this.next(); // )
+    if (this.sym("{")) node.styles = this.styles();
+    return this.finish(node);
+  }
+
+  /** `Card` or `Divider` written without ( ): the same component, with nothing in brackets. */
+  private bareCall(): A.Call {
+    const name = this.next();
+    const node: A.Call = { kind: "Call", name: name.value, args: [], ...this.pos(name) };
+    this.bare.add(node);
     if (this.sym("{")) node.styles = this.styles();
     return this.finish(node);
   }
@@ -365,6 +439,7 @@ class Parser {
     if (this.is("word", "back") && !this.sym("[", 1)) { this.next(); return { kind: "Back", ...this.pos(t) }; }
     // → Toast("Saved"), Sheet(…)
     if (t.type === "component" && this.sym("(", 1)) return this.call();
+    if (t.type === "component" && COMPONENTS.has(t.value)) return this.bareCall();
     // → install[app], → save
     if (t.type === "word") {
       const r = this.ref();

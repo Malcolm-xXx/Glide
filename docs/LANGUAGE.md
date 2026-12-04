@@ -4,7 +4,7 @@
 
 This is the rulebook Flash (the Glide compiler) follows. Every rule must pass the mantra test: **read it out loud and it makes a sentence.**
 
-Status: **v0, approved Dec 4 2026.** This is the rulebook for batch 2 onward.
+Status: **v0, approved Dec 4 2026.** Updated Dec 4 2026: code is laid out as a tree (section 3).
 
 ---
 
@@ -38,7 +38,7 @@ signedIn is false
 
 | Symbol | Say it as | Example |
 |---|---|---|
-| `( )` | contains | `Card( Title("Hi") )` (a card that contains a title) |
+| `( )` | contains | `Title("Hi")` (a title that contains the words Hi) |
 | `{ }` | looks like | `Title("Hi"){large, bold}` |
 | `[ ]` | with this value | `→ /detail[app]` (go to detail with this app) |
 | `→` | goes to / does | `Button("Go") → /apps` |
@@ -53,19 +53,42 @@ signedIn is false
 
 ---
 
-## 3. Components
+## 3. Components, laid out as a tree
 
-A component is a capitalized word followed by `( )`:
+A component is a capitalized word. Its own values go in `( )`, and everything **inside** it goes on the lines below, indented:
 
 ```
-Name( what it contains ){ how it looks } → what it does  if when
+Name(its values) {how it looks} → what it does  if when
+  what goes inside
+  what goes inside
 ```
 
-Only the name and `( )` are required. Everything else is optional, in this order.
+Only the name is required. `Card` and `Divider()` both work.
+
+**Indenting is how you say "inside".** Lines that line up are side by side; a line indented further goes inside the line above. Read it like an outline:
+
+```
+Screen(Home)
+  Title("Today") {huge}
+  Card {animate: slide-up}
+    Image(app.cover | placeholder.png)
+    Title(app.name) {bold, large}
+    Button("Install") {teal}
+      → install[app]
+      if not app.installed
+```
+
+*A Home screen, with a huge title and a card that slides up. Inside the card: an image, the app's name, and a teal Install button that installs the app, only if it isn't installed.*
+
+- Use spaces or tabs, but not both in one file. Two spaces is the usual step.
+- A long line can continue below: lines that start with `→`, `if` or `then:` belong to the line above.
+- `Button("More") → Sheet` gives the indented lines below it to the Sheet.
+- Short things can still sit on one line with `( )` and commas: `Card( Title("Hi"), Text("there") )`. Inside `( )`, spacing doesn't matter.
+- If the spacing doesn't line up, Flash says so: *Line 9: This line's spacing doesn't line up with the lines above. Use 4 spaces to put it inside Card (line 5), or 2 spaces to put it next to Card.*
 
 The 15 components: **Screen · Nav · Card · Title · Text · Button · Image · Badge · Input · List · Toggle · Divider · Loader · Toast · Sheet**
 
-Trailing commas are fine. Line breaks and indentation are just for reading, so Flash doesn't care about them.
+Trailing commas are fine.
 
 ---
 
@@ -125,9 +148,10 @@ While it loads, a `Loader` shows by itself. If it fails, the `|` fallback is use
 ## 7. Lists
 
 ```
-List(each app in apps,
-  Card( Title(app.name), Text(app.tagline){gray} ) → /detail[app]
-)
+List(each app in apps)
+  Card → /detail[app]
+    Title(app.name)
+    Text(app.tagline) {gray}
 ```
 
 Read it as: *a list of each app in apps, each one a card…*
@@ -176,3 +200,4 @@ Line 9: Sizes don't use px. Write {24} or {large}.
 2. **Typing the arrow.** `→` is hard to type on most keyboards. **Decided:** `->` is also accepted, and Studio turns it into `→` as you type.
 3. **Text joining.** In `Text("You tapped " count " times")`, words sit side by side with no `+`. **Decided:** no symbol needed.
 4. **Built-in actions in Milestone 1 (decided):** go to a screen, `back`, change a value, `Toast`, `Sheet`. `install[app]` comes with Drop Store.
+5. **Code is a tree (decided Dec 4, your feedback).** What's inside a component goes on the indented lines below it, not inside `( )`. `( )` keeps a component's own values. The old one-line `( )` style still works for short things.

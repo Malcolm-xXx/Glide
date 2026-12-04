@@ -43,6 +43,8 @@ describe("Lexer: comments, lines and columns", () => {
     const t = lex('count is 0\n  Title("Hi")').tokens;
     expect(t.map((x) => [x.line, x.col])).toEqual([[1, 1], [1, 7], [1, 10], [2, 3], [2, 8], [2, 9], [2, 13]]);
   });
+  it("remembers how far each line is indented", () =>
+    expect(lex('Card\n  Title("A")\n    x').tokens.filter((t) => t.newline).map((t) => t.indent)).toEqual([0, 2, 4]));
   it("marks the first token on each line", () => {
     const t = lex("a b\nc").tokens;
     expect(t.map((x) => x.newline)).toEqual([true, false, true]);

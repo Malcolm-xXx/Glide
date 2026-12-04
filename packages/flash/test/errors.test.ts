@@ -25,8 +25,15 @@ describe("Parse errors are plain English with the line number", () => {
   it("an unclosed { }", () => expect(err('Title("A"){large')).toContain("Line 1: This { on line 1 is never closed"));
   it("two commas in a row", () => expect(err('Card(Title("A"),, Text("B"))')).toBe("Line 1: There are two commas in a row here. Remove one."));
   it("lexer mistakes come through too", () => expect(err("count = 0")).toBe("Line 1: Glide uses the word is instead of =. Write count is 0."));
+  it("a line indented under something that isn't a component", () =>
+    expect(err('count is 0\n  Title("A")')).toBe('Line 2: Line 2 is indented, but "count" isn\'t a component, so nothing can go inside it. Move line 2 back to line up with line 1.'));
+  it("a line whose spacing lines up with nothing above it", () =>
+    expect(err('Screen(Home)\n  Card\n    Title("A")\n   Text("B")')).toBe(
+      "Line 4: This line's spacing doesn't line up with the lines above. Use 4 spaces to put it inside Card (line 2), or 2 spaces to put it next to Card."));
+  it("mixing tabs and spaces", () =>
+    expect(err('Card\n  Title("A")\n\tText("B")')).toBe("Line 3: This line is indented with tabs, but earlier lines use spaces. Use spaces here too."));
   it("never throws, even on nonsense", () => {
-    for (const junk of ["(((", ")}]", "→ → →", "if if", "Card({)", ",,,", "x is is", "-", "then:"])
+    for (const junk of ["(((", ")}]", "→ → →", "if if", "Card({)", ",,,", "x is is", "-", "then:", "  a\n b\n   c", "Card\n  \n\t x"])
       expect(() => parse(junk)).not.toThrow();
   });
   it("the error has a line and column to point at", () => {
