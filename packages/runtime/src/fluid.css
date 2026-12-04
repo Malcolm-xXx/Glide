@@ -106,7 +106,7 @@
 
 /* Toast: pop-up message */
 .g-toast {
-  position: absolute; left: var(--g-space-4); right: var(--g-space-4); top: var(--g-space-4); z-index: 20;
+  position: fixed; left: var(--g-space-4); right: var(--g-space-4); top: var(--g-space-4); z-index: 20;
   display: flex; align-items: center; gap: var(--g-space-3);
   padding: var(--g-space-3) var(--g-space-4); border-radius: var(--g-radius-control);
   background: var(--g-glass); color: var(--g-text); border: 1px solid var(--g-glass-line);
@@ -116,7 +116,7 @@
 }
 
 /* Sheet: bottom drawer */
-.g-sheet-backdrop { position: absolute; inset: 0; background: rgba(0,0,0,.30); z-index: 30; display: flex; align-items: flex-end; }
+.g-sheet-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.30); z-index: 30; display: flex; align-items: flex-end; }
 .g-sheet {
   width: 100%; background: color-mix(in srgb, var(--g-surface) 75%, transparent); color: var(--g-text);
   -webkit-backdrop-filter: blur(var(--g-blur)) saturate(160%); backdrop-filter: blur(var(--g-blur)) saturate(160%);
@@ -130,7 +130,7 @@
 
 /* Nav: floating pill, icon-only */
 .g-nav {
-  position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 10;
+  position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 10;
   display: flex; align-items: center; gap: var(--g-space-1); padding: 6px;
   background: var(--g-nav); border: 1px solid var(--g-glass-line);
   -webkit-backdrop-filter: blur(var(--g-blur)) saturate(160%); backdrop-filter: blur(var(--g-blur)) saturate(160%);
