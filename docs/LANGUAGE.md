@@ -179,6 +179,27 @@ star is Data("apps", where: featured, one)    -- where: a yes/no column; one: ju
 
 A plain word is a table; anything with `/`, `.` or `:` is a file or a web address. What people may read is decided by the table's rules in Supabase, not by the app. Flash refuses a secret key, because anyone who opens the app could read it.
 
+**Signing in.** With the same two settings, people can sign in with a code sent to their email. There's no password, and the first time makes their account:
+
+```
+Input(email, hint: "Your email")
+Button("Email me a code") → sendCode[email] then: codeSent is true
+Input(code, hint: "The code from the email") if codeSent
+Button("Sign in") → signIn[code]
+Text("Signed in as " me.email) if signedIn
+Button("Sign out") → signOut if signedIn
+```
+
+`signedIn` and `me` (`me.email`, `me.id`) are kept for you, and people stay signed in on that phone. In Supabase, the email has to show the code: under Authentication → Emails, put `{{ .Token }}` in the Confirm sign up and Magic link or OTP emails (Supabase lets you change them once your own mail service is set up under SMTP Settings). Without that, the email has a sign-in link instead, and opening it signs people in too. Tables read again by themselves when someone signs in or out.
+
+**Adding a row.** `Add` puts a new row in a table, as whoever is signed in:
+
+```
+Button("Send") → Add("submissions", name: appName, link: link) then: Toast("Sent")
+```
+
+Each `column: value` fills one column. Who may add is decided by the table's rules in Supabase. If it fails, a Toast says why in plain words, unless you say what to do with `catch:`. Tables using it read again by themselves afterwards.
+
 ---
 
 ## 7. Lists
@@ -209,6 +230,10 @@ Add `swipe` for slides you swipe through, or `tiles` for small tiles side by sid
 | `→ install[app]` | add the app to `installed`; its icon flies to the My Apps tab |
 | `→ open[app]` | open the app's own site (`app.url`), where it installs itself |
 | `→ remove[app]` | take it out of `installed` |
+| `→ sendCode[email]` | email a sign-in code (needs `supabase:`) |
+| `→ signIn[code]` | check the code and sign in |
+| `→ signOut` | sign out on this phone |
+| `→ Add("notes", text: note)` | add a row to a table |
 
 After an action you can chain more with `then:`, and handle failure with `catch:`:
 

@@ -178,6 +178,77 @@ Text(installed " installed")`);
     expect(problems('supabase: "https://a.supabase.co"\nsupabaseKey: "sb_secret_abc"\nScreen(Home)\n  Text("a")')).toEqual([expect.stringContaining("Never put it in an app")]);
     expect(problems('x is Data("data/a.json", sort: name)\nScreen(Home)\n  Text("a")')).toEqual([expect.stringContaining("only works on a table")]);
   });
+  it("signs in with an emailed code, then Add(…) sends a row as that person; failures are said in plain words", async () => {
+    const asked: { url: string; body: unknown; auth?: string }[] = [];
+    let codeOk = false;
+    $.setFetch(async (url, init) => {
+      const h = (init?.headers ?? {}) as Record<string, string>;
+      asked.push({ url, body: init?.body ? JSON.parse(String(init.body)) : undefined, auth: h.Authorization });
+      if (url.endsWith("/auth/v1/verify")) {
+        if (!codeOk) throw new $.Refused(403, { error_code: "otp_expired" });
+        return { access_token: "tok", refresh_token: "r", expires_at: Date.now() / 1000 + 3600, user: { id: "u1", email: "sam@example.com" } };
+      }
+      if (url.includes("/rest/v1/notes") && init?.method === "POST") return null;
+      return [];
+    });
+    const tick = () => new Promise((r) => setTimeout(r, 0));
+    const head = 'supabase: "https://abc.supabase.co"\nsupabaseKey: "sb_publishable_x"\nsent is false\n';
+    const { phone } = run(head + `Screen(Home)
+  Text("Hi " me.email) if signedIn
+  Input(email, hint: "Email")
+  Input(code, hint: "Code")
+  Button("Code") → sendCode[email] then: Toast("Code sent")
+  Button("In") → signIn[code] catch: Toast("Nope")
+  Button("Send") → Add("notes", text: email, kind: "Tools") then: sent is true
+  Button("Out") → signOut
+  Text("sent") if sent`);
+    const [codeBtn, inBtn, sendBtn, outBtn] = [...phone.querySelectorAll<HTMLElement>(".g-button")];
+    const [emailIn, codeIn] = [...phone.querySelectorAll<HTMLInputElement>("input")];
+    emailIn!.value = "not an email"; emailIn!.dispatchEvent(new Event("input"));
+    codeBtn!.click(); await tick();
+    expect(document.querySelector(".g-toast:last-child")!.textContent).toContain("doesn't look like an email");
+    emailIn!.value = "Sam@Example.com "; emailIn!.dispatchEvent(new Event("input"));
+    codeBtn!.click(); await tick();
+    expect(asked.find((a) => a.url.includes("/auth/v1/otp"))).toMatchObject({ body: { email: "sam@example.com", create_user: true } });
+    expect([...document.querySelectorAll(".g-toast")].at(-1)!.textContent).toBe("Code sent");
+    codeIn!.value = "123456"; codeIn!.dispatchEvent(new Event("input"));
+    inBtn!.click(); await tick();
+    expect([...document.querySelectorAll(".g-toast")].at(-1)!.textContent).toBe("Nope"); // catch: says what the app wants
+    codeOk = true;
+    inBtn!.click(); await tick(); await tick();
+    expect(asked.find((a) => a.url.endsWith("/verify"))!.body).toEqual({ type: "email", email: "sam@example.com", token: "123456" });
+    expect(phone.querySelector(".g-text")!.textContent).toBe("Hi sam@example.com");
+    sendBtn!.click(); await tick(); await tick();
+    expect(asked.find((a) => a.url === "https://abc.supabase.co/rest/v1/notes")).toMatchObject({ body: { text: "Sam@Example.com ", kind: "Tools" }, auth: "Bearer tok" });
+    expect([...phone.querySelectorAll(".g-text")].some((t) => t.textContent === "sent")).toBe(true);
+    outBtn!.click(); await tick();
+    expect(asked.some((a) => a.url === "https://abc.supabase.co/auth/v1/logout" && a.auth === "Bearer tok")).toBe(true);
+    expect([...phone.querySelectorAll(".g-text")].some((t) => t.textContent?.startsWith("Hi"))).toBe(false);
+  });
+  it("opening the email's sign-in link signs in, tidies the address, and a rejected sign-in signs out quietly", async () => {
+    $.setFetch(async (url) => (url.endsWith("/auth/v1/user") ? { id: "u2", email: "kim@example.com" } : []));
+    const host = document.createElement("div"); host.id = "app";
+    document.body.replaceChildren(host);
+    history.replaceState(null, "", "/#access_token=abc&refresh_token=r&expires_in=3600&type=magiclink");
+    const code = compile('supabase: "https://abc.supabase.co"\nsupabaseKey: "sb_publishable_x"\nScreen(Home)\n  Text("Hi " me.email) if signedIn\n  Text("out") if not signedIn').code!;
+    const app = $.start(host, new Function("$", code)($));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(location.hash).toBe("");
+    expect(host.querySelector(".g-text")!.textContent).toBe("Hi kim@example.com");
+    $.setFetch(async () => { throw new $.Refused(401); });
+    await $.signOut("https://abc.supabase.co", "k");
+    expect(host.querySelector(".g-text")!.textContent).toBe("out");
+    app.stop();
+  });
+  it("Add and sign-in are checked: they need supabase:, a table name and column: values, and only go after →", () => {
+    expect(problems('Screen(Home)\n  Button("a") → sendCode[email]')).toEqual(expect.arrayContaining([expect.stringContaining("signs people in through Supabase")]));
+    const head = 'supabase: "https://a.supabase.co"\nsupabaseKey: "sb_publishable_x"\n';
+    expect(problems(head + 'Screen(Home)\n  Button("a") → signIn')).toEqual([expect.stringContaining("signIn needs the code")]);
+    expect(problems(head + 'Screen(Home)\n  Button("a") → Add("notes")')).toEqual([expect.stringContaining("at least one column")]);
+    expect(problems(head + 'Screen(Home)\n  Button("a") → Add(note, text: "x")')).toEqual([expect.stringContaining("the table's name first")]);
+    expect(problems(head + 'Screen(Home)\n  Add("notes", text: "x")')).toEqual([expect.stringContaining("goes after →")]);
+    expect(problems(head + 'Screen(Home)\n  Button("a") → Add("notes", text: "x") then: signOut\n  Text(me.email) if signedIn')).toEqual([]);
+  });
   it("the dock folds into one menu icon and unfolds again (a top Nav has no fold button)", () => {
     const { phone } = run('Nav\n  Home → /\nScreen(Home)\n  Text("hi")');
     const nav = phone.querySelector(".g-nav")!, fold = nav.querySelector<HTMLButtonElement>(".g-nav-fold")!;

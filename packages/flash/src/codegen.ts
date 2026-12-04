@@ -4,7 +4,7 @@
 
 import type * as A from "./ast";
 import { COMPONENTS } from "./parser";
-import { SIZES, MOTION_WORDS, LAYOUT_WORDS, BUILT_IN, DOINGS, isTable } from "./validator";
+import { SIZES, MOTION_WORDS, LAYOUT_WORDS, BUILT_IN, DOINGS, ACCOUNT, isTable } from "./validator";
 
 export interface CodegenOptions {
   /** "function": a function body taking the runtime as `$` (Studio runs this). "module": an ES module (the CLI writes this). */
@@ -84,23 +84,36 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
   };
 
   // ── Actions (after →) ─────────────────────────────────────
-  const action = (a: A.Action): string => {
+  // Sending a code, signing in and Add(…) wait for the internet, so their whole chain waits too.
+  const where = () => `${q(conf.supabase ?? "")}, ${q(conf.supabaseKey ?? "")}`;
+  const waits = (a: A.SingleAction) => (a.kind === "Do" && ACCOUNT.includes(a.name)) || (a.kind === "Call" && a.name === "Add");
+  const step = (a: A.SingleAction): string => {
     switch (a.kind) {
       case "Route": return `$.go(${q(a.path)}${a.with ? `, ${value(a.with)}` : ""})`;
       case "Back": return "$.back()";
       case "Set": return `${ident(a.target[0]!)}.set(${value(a.value)})`;
-      case "Do": return DOINGS.includes(a.name) && a.with
-        ? `$.${a.name === "open" ? "openApp" : a.name === "remove" ? "uninstall" : "install"}(${value(a.with)})`
-        : `$.toast(${q(`"${a.name}" isn't something Glide can do yet.`)})`;
+      case "Do":
+        if (ACCOUNT.includes(a.name)) return `await $.${a.name}(${where()}${a.with ? `, ${value(a.with)}` : ""})`;
+        return DOINGS.includes(a.name) && a.with
+          ? `$.${a.name === "open" ? "openApp" : a.name === "remove" ? "uninstall" : "install"}(${value(a.with)})`
+          : `$.toast(${q(`"${a.name}" isn't something Glide can do yet.`)})`;
       case "Call":
         if (a.name === "Toast") return `$.toast($.str(${a.args[0] && a.args[0].kind !== "NamedArg" ? value(a.args[0]) : '""'}))`;
         if (a.name === "Sheet") return `$.sheet(() => [${kids(a.args, 3).join(", ")}])`;
+        if (a.name === "Add") {
+          const name = a.args[0]?.kind === "Text" ? a.args[0].value : "";
+          const row = a.args.filter((x): x is A.NamedArg => x.kind === "NamedArg").map((x) => `${q(x.name)}: ${value(x.value)}`);
+          return `await $.addRow(${where()}, ${q(name)}, { ${row.join(", ")} })`;
+        }
         return "";
-      case "Chain": {
-        const steps = a.steps.map(action).join("; ");
-        return a.catch ? `try { ${steps} } catch { ${action(a.catch)} }` : steps;
-      }
     }
+  };
+  const action = (a: A.Action): string => {
+    const steps = a.kind === "Chain" ? a.steps : [a];
+    const caught = a.kind === "Chain" ? a.catch : undefined;
+    if (steps.some(waits)) return `$.attempt(async () => { ${steps.map(step).join("; ")} }${caught ? `, () => { ${step(caught).replace(/^await /, "")} }` : ""})`;
+    const body = steps.map(step).join("; ");
+    return caught ? `try { ${body} } catch { ${step(caught)} }` : body;
   };
 
   // ── Looks ({ }) ───────────────────────────────────────────

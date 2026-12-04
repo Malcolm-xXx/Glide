@@ -48,10 +48,15 @@ export function math(op: string, a: unknown, b: unknown) {
 
 // ── Data from the internet ───────────────────────────────────
 export interface DataSignal<T = unknown> extends Get<T | undefined> { loading: Get<boolean>; failed: Get<string | null> }
+/** A failed request: its status and what the server said, so Glide can explain it in plain words. */
+export class Refused extends Error { constructor(public status: number, public body: unknown = null) { super(`${status}`); } }
 let fetcher: (url: string, init?: RequestInit) => Promise<unknown> = async (url, init) => {
   const r = await fetch(url, init);
-  if (!r.ok) throw new Error(`${r.status}`);
-  return r.json();
+  const text = await r.text();
+  let body: unknown = null;
+  try { body = text ? JSON.parse(text) : null; } catch { body = text; }
+  if (!r.ok) throw new Refused(r.status, body);
+  return body;
 };
 /** Studio (and tests) can pretend to be the internet. */
 export function setFetch(fn: (url: string, init?: RequestInit) => Promise<unknown>) { fetcher = fn; }
@@ -74,10 +79,147 @@ export function table<T = unknown>(base: string, key: string, name: string, ask:
   if (ask.where) q.set(ask.where, "is.true");
   if (ask.sort) q.set("order", `${ask.sort}.${ask.desc ? "desc" : "asc"}.nullslast`);
   if (ask.one) q.set("limit", "1");
-  const url = `${base.replace(/\/+$/, "")}/rest/v1/${encodeURIComponent(name)}?${q}`;
-  return load<T>(url, { headers: { apikey: key, Accept: "application/json" } },
-    `I couldn't load the ${name} table. Check that it exists, that people are allowed to read it, or your connection.`,
-    (v) => ask.one ? (Array.isArray(v) ? v[0] : v) : v);
+  const url = `${rest(base)}/rest/v1/${encodeURIComponent(name)}?${q}`;
+  const value = signal<T | undefined>(undefined), loading = signal(true), failed = signal<string | null>(null);
+  let asked = 0;
+  // Read again when someone signs in or out (the table's rules may show them different rows), and after Add(…).
+  effect(() => {
+    session(); changes();
+    const mine = ++asked;
+    untrack(() => {
+      loading.set(true);
+      let token: string | undefined;
+      ticket(base, key).then((t) => { token = t; return fetcher(url, { headers: { apikey: key, Accept: "application/json", ...(t ? { Authorization: `Bearer ${t}` } : {}) } }); }).then(
+        (v) => { if (mine !== asked) return; value.set((ask.one ? (Array.isArray(v) ? v[0] : v) : v) as T); failed.set(null); loading.set(false); },
+        (e) => {
+          if (mine !== asked) return;
+          // A sign-in the server no longer accepts: sign out here and read again, rather than fail the whole screen.
+          if (token && e instanceof Refused && e.status === 401) return holdSession(null);
+          failed.set(`I couldn't load the ${name} table. Check that it exists, that people are allowed to read it, or your connection.`); loading.set(false); });
+    });
+  });
+  return Object.assign(() => value(), { loading: () => loading(), failed: () => failed() });
+}
+const changes = signal(0);
+const rest = (base: string) => base.replace(/\/+$/, "");
+
+// ── Sign-in by email code (Supabase Auth) ────────────────────
+// → sendCode[email] emails a 6-digit code; → signIn[code] checks it. The first time, that makes the account.
+// The session is kept on the phone, so people stay signed in. Glide never sees or stores a password.
+interface Session { access_token: string; refresh_token: string; expires_at: number; user: { id: string; email?: string } }
+const SESSION = "glide-session";
+const keptSession = (): Session | null => {
+  try { const v = JSON.parse(keep?.getItem(SESSION) ?? "null"); return v && typeof v.access_token === "string" ? v : null; } catch { return null; }
+};
+const session = signal<Session | null>(null);
+const holdSession = (s: Session | null) => {
+  session.set(s);
+  try { s ? keep?.setItem(SESSION, JSON.stringify(s)) : keep?.removeItem(SESSION); } catch { /* private mode: signed in until the page closes */ }
+};
+/** signedIn: true once someone has signed in with their code. */
+export const signedIn = () => !!session();
+/** me: who is signed in: me.email, me.id. */
+export const me = () => { const u = session()?.user; return u ? { id: u.id, email: u.email ?? "" } : undefined; };
+let codeFor = ""; // the email the last code went to
+const said = (e: unknown) => {
+  const b = (e instanceof Refused ? e.body : null) as { error_code?: string; code?: string; msg?: string; message?: string } | null;
+  return { status: e instanceof Refused ? e.status : 0, code: String(b?.error_code ?? b?.code ?? ""), text: String(b?.msg ?? b?.message ?? "") };
+};
+const auth = (base: string, key: string, path: string, body: unknown, token?: string) =>
+  fetcher(`${rest(base)}/auth/v1/${path}`, {
+    method: "POST",
+    headers: { apikey: key, "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    body: JSON.stringify(body),
+  });
+const looksLikeEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+
+export async function sendCode(base: string, key: string, email: unknown) {
+  const to = str(email).trim().toLowerCase();
+  if (!looksLikeEmail(to)) throw new Error("That doesn't look like an email address. Check it and try again.");
+  // The email's link (if it has one) brings people back to this page, signed in.
+  const back = typeof location === "object" && /^https?:/.test(location.protocol) ? `?redirect_to=${encodeURIComponent(location.origin + location.pathname)}` : "";
+  try { await auth(base, key, `otp${back}`, { email: to, create_user: true }); }
+  catch (e) {
+    const { status, code } = said(e);
+    if (status === 429 || /rate_limit/.test(code)) throw new Error("Too many codes were sent just now. Wait a minute, then try again.");
+    if (status === 0) throw new Error("I couldn't send the code. Check your connection and try again.");
+    throw new Error("I couldn't send a code to that email. Check it and try again.");
+  }
+  codeFor = to;
+}
+
+export async function signIn(base: string, key: string, code: unknown) {
+  const token = str(code).replace(/\s+/g, "");
+  if (!codeFor) throw new Error("Ask for a code first: type your email and tap to get one.");
+  if (!/^\d{6,10}$/.test(token)) throw new Error("The code is the number in the email. Type it as it is.");
+  let s: Session;
+  try { s = await auth(base, key, "verify", { type: "email", email: codeFor, token }) as Session; }
+  catch (e) {
+    const { status } = said(e);
+    if (status === 0) throw new Error("I couldn't check the code. Check your connection and try again.");
+    throw new Error("That code didn't work. It may have expired. Ask for a new one.");
+  }
+  holdSession({ ...s, expires_at: s.expires_at ?? Math.floor(Date.now() / 1000) + 3600 });
+}
+
+/** Opened from the sign-in link in the email: Supabase puts the sign-in after # in the address. Take it, and tidy the address. */
+function arrived(base: string, key: string) {
+  const hash = new URLSearchParams(location.hash.slice(1));
+  if (!hash.has("access_token") && !hash.has("error_code")) return;
+  history.replaceState(history.state, "", location.pathname + location.search);
+  if (hash.has("error_code")) {
+    setTimeout(() => toast(hash.get("error_code") === "otp_expired" ? "That sign-in link has run out. Ask for a new one." : "That sign-in link didn't work. Ask for a new one."));
+    return;
+  }
+  const access_token = hash.get("access_token")!;
+  const expires_at = Number(hash.get("expires_at")) || Math.floor(Date.now() / 1000) + (Number(hash.get("expires_in")) || 3600);
+  holdSession({ access_token, refresh_token: hash.get("refresh_token") ?? "", expires_at, user: { id: "" } });
+  fetcher(`${rest(base)}/auth/v1/user`, { headers: { apikey: key, Authorization: `Bearer ${access_token}` } })
+    .then((u) => { const s = session.peek(); if (s?.access_token === access_token) holdSession({ ...s, user: u as Session["user"] }); },
+      () => { holdSession(null); toast("That sign-in link didn't work. Ask for a new one."); });
+}
+
+export async function signOut(base: string, key: string) {
+  const s = session.peek();
+  holdSession(null);
+  if (s) auth(base, key, "logout", {}, s.access_token).catch(() => { /* signed out here either way */ });
+}
+
+/** A fresh sign-in token, renewed when the old one has run out. */
+async function ticket(base: string, key: string): Promise<string | undefined> {
+  const s = session.peek();
+  if (!s) return undefined;
+  if (s.expires_at - 60 > Date.now() / 1000) return s.access_token;
+  try {
+    const next = await auth(base, key, "token?grant_type=refresh_token", { refresh_token: s.refresh_token }) as Session;
+    holdSession(next);
+    return next.access_token;
+  } catch { holdSession(null); return undefined; }
+}
+
+// ── → Add("table", column: value): a new row ─────────────────
+export async function addRow(base: string, key: string, name: string, row: Record<string, unknown>) {
+  const t = await ticket(base, key);
+  try {
+    await fetcher(`${rest(base)}/rest/v1/${encodeURIComponent(name)}`, {
+      method: "POST",
+      headers: { apikey: key, Authorization: `Bearer ${t ?? key}`, "Content-Type": "application/json", Prefer: "return=minimal" },
+      body: JSON.stringify(row),
+    });
+  } catch (e) {
+    const { status, code } = said(e);
+    if (status === 0) throw new Error("I couldn't send that. Check your connection and try again.");
+    if ((status === 401 || status === 403 || code === "42501") && !t) throw new Error("Sign in first, then try again.");
+    if (status === 401 || status === 403 || code === "42501") throw new Error(`The ${name} table doesn't let you add to it. Its rules in Supabase decide who can.`);
+    if (code === "23514" || code === "23502" || code === "22P02") throw new Error("Something here doesn't fit what's allowed. Check each part and try again.");
+    if (code === "23505") throw new Error("This is already there.");
+    throw new Error("I couldn't send that. Try again in a moment.");
+  }
+  changes.set(changes.peek() + 1);
+}
+/** Run an action that waits (sending, signing in). If it fails, say why in a Toast, unless the app says what to do with catch:. */
+export function attempt(work: () => Promise<void>, failed?: (e: unknown) => void) {
+  work().catch((e) => (failed ? failed(e) : toast(e instanceof Error && !(e instanceof Refused) ? e.message : "Something went wrong. Try again.")));
 }
 const isData = (v: unknown): v is DataSignal => typeof v === "function" && "loading" in v;
 
@@ -479,6 +621,7 @@ export interface App { stop(): void; go(path: string): void; screen(): string }
 export function start(target: HTMLElement, app: { screens: Record<string, () => Node>; shared?: () => Node[]; first?: string; given?: string[]; settings?: Record<string, string> }): App {
   const url = target.id === "app" && typeof history !== "undefined" && typeof location !== "undefined";
   const me: Run = { host: target, route: signal<Route>({ name: "" }), history: [], screens: app.screens, url };
+  if (url && app.settings?.supabase && app.settings.supabaseKey) arrived(app.settings.supabase, app.settings.supabaseKey);
   // welcome: Welcome — shown instead of the first screen until someone leaves it once; the phone remembers.
   const welcome = app.settings?.welcome && app.screens[app.settings.welcome] ? app.settings.welcome : undefined;
   let greeting = !!welcome && keep?.getItem(WELCOMED) !== "1";
@@ -572,6 +715,7 @@ function kept(): unknown[] {
   try { const v = JSON.parse(keep?.getItem(KEPT) ?? "[]"); return Array.isArray(v) ? v : []; } catch { return []; }
 }
 const installedList = signal<unknown[]>(kept());
+session.set(keptSession());
 /** The apps install[…] has added, newest first. */
 export const installed = () => installedList();
 const save = (list: unknown[]) => { installedList.set(list); try { keep?.setItem(KEPT, JSON.stringify(list)); } catch { /* private mode: kept until the page closes */ } };
