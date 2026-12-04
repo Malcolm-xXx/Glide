@@ -8,7 +8,7 @@ import { COMPONENTS } from "./parser";
 
 export interface Problem extends FlashError { level: "error" | "warning" }
 /** Where a value is set up: `count is 0`, `each app in apps`, or `Input(name)`. */
-export interface Decl { name: string; line: number; start: number; end: number; how: "state" | "each" | "input" }
+export interface Decl { name: string; line: number; start: number; end: number; how: "state" | "each" | "input" | "passed" }
 /** One place a value is used, and where it was set up (for hover in Studio). */
 export interface Use { name: string; start: number; end: number; decl: Decl }
 export interface CheckReport { problems: Problem[]; uses: Use[]; decls: Decl[] }
@@ -19,7 +19,9 @@ export const COLORS = ["teal", "amber", "red", "blue", "purple", "coral", "green
 /** 3D-looking motion, CSS only: lean toward the finger, turn over, float while scrolling. */
 export const MOTION_WORDS = ["tilt", "flip", "depth"];
 export const MODEL_WORDS = ["spin"];
-export const STYLE_WORDS = [...SIZES, ...COLORS, "bold", "ghost", ...MOTION_WORDS, ...MODEL_WORDS];
+/** Layout looks: {icon} makes an Image a rounded app icon, {row} lays a Card's parts side by side. */
+export const LAYOUT_WORDS = ["icon", "row"];
+export const STYLE_WORDS = [...SIZES, ...COLORS, "bold", "ghost", ...MOTION_WORDS, ...MODEL_WORDS, ...LAYOUT_WORDS];
 export const ANIMATIONS = ["fade", "slide-up", "pop"];
 /** The word: settings inside { }, and the words each one takes. */
 export const MOTIONS: Record<string, string[]> = { animate: ANIMATIONS, hover: ["lift", "glow", "none"], tap: ["press", "none"], on: ["scroll"] };
@@ -29,9 +31,9 @@ const INSTALLS = ["auto", "off"];
 /** The word: settings each component understands inside ( ). */
 export const NAMED: Record<string, string[]> = { Screen: ["fallback"], Input: ["hint"], Image: ["about", "fallback"], Model: ["about"], Scene: ["about"] };
 /** Plain words a component takes as an option, not a value. */
-const OPTIONS: Record<string, string[]> = { Nav: ["bottom", "top"], Image: ["lazy"], List: ["swipe"], Light: ["sun", "soft"], Camera: ["orbit", "still"] };
+const OPTIONS: Record<string, string[]> = { Nav: ["bottom", "top"], Image: ["lazy"], List: ["swipe", "tiles"], Light: ["sun", "soft"], Camera: ["orbit", "still"] };
 /** Components whose plain name argument is the value they change by themselves. */
-const SELF_CHANGING = new Set(["Input", "Toggle"]);
+const SELF_CHANGING = new Set(["Input", "Toggle", "Choice"]);
 const LITERALS = new Set(["true", "false"]);
 const FILE = /\.(png|jpe?g|gif|svg|webp|avif|ico|woff2?|ttf|otf)$/i;
 const MAX_ANIMATIONS = 2;
@@ -148,6 +150,8 @@ export function validate(program: A.Program): CheckReport {
         if (STYLE_WORDS.includes(word)) {
           if (word === "ghost" && c.name !== "Button") report("warning", s, `ghost only changes how a Button looks, so it does nothing on ${c.name}.`);
           if (word === "spin" && c.name !== "Model" && c.name !== "Camera") report("warning", s, `spin turns a 3D Model (or a Scene's Camera), so it does nothing on ${c.name}.`);
+          if (word === "icon" && c.name !== "Image") report("warning", s, `icon makes an Image look like an app icon, so it does nothing on ${c.name}.`);
+          if (word === "row" && c.name !== "Card") report("warning", s, `row lays a Card's parts side by side, so it does nothing on ${c.name}. Put it on a Card.`);
           if (word === "flip" && c.name !== "Card") report("warning", s, `flip turns a Card over, so it does nothing on ${c.name}. Put it on a Card that holds two Cards: the front, then the back.`);
           if (word === "flip" && c.name === "Card" && c.args.filter((a) => a.kind === "Call" && a.name === "Card").length !== 2)
             report("warning", s, `A Card with {flip} needs two Cards inside it: the front first, then the back.`);
@@ -193,10 +197,25 @@ export function validate(program: A.Program): CheckReport {
       report("error", nameOnly, close ? `I don't know "${c.name}". Did you mean ${close}?` : `I don't know "${c.name}". The components are ${list([...COMPONENTS])}.`);
     }
     let scope = outer;
+    if (c.name === "Screen") animations = 0; // the limit is per screen
     if (c.each) {
       value(c.each.source, outer);
       scope = new Map(outer);
       declare(scope, { name: c.each.item, line: c.each.line, start: c.each.start, end: c.each.end, how: "each" });
+    }
+    // Screen(App[app]): the value that came with → /app[…] is called app on this screen.
+    const passed = c.name === "Screen" && c.args[0]?.kind === "Ref" ? (c.args[0] as A.Ref).with : undefined;
+    if (passed) {
+      if (passed.kind === "Ref" && passed.path.length === 1 && !isName(passed.path[0]!)) {
+        scope = new Map(outer);
+        declare(scope, { name: passed.path[0]!, line: passed.line, start: passed.start, end: passed.end, how: "passed" });
+      } else report("error", passed, `Inside [ ] goes one plain name for what this screen is given, like Screen(App[app]).`);
+    }
+    if (c.name === "Choice") {
+      const opts = c.args.filter((a) => a.kind !== "NamedArg").slice(1);
+      if (!(c.args[0]?.kind === "Ref" && (c.args[0] as A.Ref).path.length === 1 && !isName((c.args[0] as A.Ref).path[0]!)))
+        report("error", nameOnly, `Choice needs a name for what's picked first, then the choices, like Choice(category, All, Games, Tools).`);
+      else if (opts.length < 2) report("error", nameOnly, `A Choice needs at least two choices, like Choice(category, All, Games, Tools).`);
     }
     if (c.name === "Light" || c.name === "Camera") {
       if (!scene) report("error", nameOnly, `${c.name} only works inside a Scene. Indent it under a Scene, next to its Models.`);

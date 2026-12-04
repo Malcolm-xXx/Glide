@@ -4,7 +4,7 @@
 
 import type * as A from "./ast";
 import { COMPONENTS } from "./parser";
-import { SIZES, MOTION_WORDS } from "./validator";
+import { SIZES, MOTION_WORDS, LAYOUT_WORDS } from "./validator";
 
 export interface CodegenOptions {
   /** "function": a function body taking the runtime as `$` (Studio runs this). "module": an ES module (the CLI writes this). */
@@ -91,6 +91,7 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
     const paint = (color: string) => {
       if (c.name === "Button") { style.background = color; style.color = "#fff"; }
       else if (c.name === "Badge") style["--g-badge"] = style["--g-badge-text"] = color;
+      else if (c.name === "Card") { style["--g-tint"] = color; cls.push("g-tinted"); } // a colored Card: tinted glass
       else style.color = color;
     };
     for (const s of c.styles ?? []) {
@@ -100,6 +101,7 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
         else if (w === "bold") cls.push("g-bold");
         else if (w === "ghost") cls.push("g-ghost");
         else if (MOTION_WORDS.includes(w)) cls.push(`g-${w}`);
+        else if (LAYOUT_WORDS.includes(w)) cls.push(`g-${w === "row" ? "across" : w}`);
         else if (w === "spin") { /* Model reads it itself */ }
         else if (w === "gray" && c.name !== "Button") cls.push("g-gray");
         else if (w === "teal" && c.name === "Button") { /* teal is already the Button's color */ }
@@ -160,7 +162,7 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
         return `$.${flip ? "Flip" : "Card"}(${opts(c)}, ${block(kids(c.args, depth), depth)})`;
       }
       case "List": {
-        const swipe = pos.some((a) => isOption(a, ["swipe"])) ? ", true" : "";
+        const swipe = pos.some((a) => isOption(a, ["tiles"])) ? `, "tiles"` : pos.some((a) => isOption(a, ["swipe"])) ? ", true" : "";
         if (c.each) {
           const src = c.each.source;
           const signalRef = src.path.length === 1 && signals.has(src.path[0]!) ? ident(src.path[0]!) : "null";
@@ -206,12 +208,18 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
         const v = pos.find((a) => a.kind === "Ref") as A.Ref | undefined;
         return `$.Toggle(${getter(label)}, ${v ? ident(v.path[0]!) : "$.signal(false)"}, ${opts(c)})`;
       }
+      case "Choice": {
+        const v = pos[0] as A.Ref | undefined;
+        const choices = pos.slice(1).map((a) => a.kind === "Ref" ? q(a.path.join(".")) : value(a));
+        return `$.Choice(${v?.kind === "Ref" ? ident(v.path[0]!) : "$.signal(\"\")"}, [${choices.join(", ")}], ${opts(c)})`;
+      }
       case "Loader": return `$.Loader(${getter(pos[0])}, ${opts(c)})`;
       case "Divider": return `$.Divider(${opts(c)})`;
       case "Nav": {
         const top = pos.some((a) => isOption(a, ["top"]));
         const links = c.args.filter((a): a is A.Item => a.kind === "Item" && a.action?.kind === "Route").map((a) => {
-          const label = a.value.kind === "Ref" ? a.value.path.join(".") : a.value.kind === "Text" ? a.value.value : "";
+          const label = a.value.kind === "Ref" ? a.value.path.join(".") : a.value.kind === "Text" ? a.value.value
+            : a.value.kind === "Join" ? a.value.parts.map((p) => p.kind === "Ref" ? p.path.join(".") : p.kind === "Text" ? p.value : "").join(" ") : "";
           return `{ label: ${q(label)}, path: ${q((a.action as A.Route).path)}${dev ? `, line: ${a.line}` : ""} }`;
         });
         return `$.Nav(${q(top ? "top" : "bottom")}, [${links.join(", ")}], ${opts(c)})`;
@@ -232,6 +240,12 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
     if (c.kind === "Call" && (c.name === "Input" || c.name === "Toggle"))
       for (const a of c.args) if (a.kind === "Ref" && a.path.length === 1 && !isName(a.path[0]!) && !signals.has(a.path[0]!))
         signals.set(a.path[0]!, `$.signal(${c.name === "Toggle" ? "false" : '""'})`);
+    // Choice(category, All, Games): category starts on the first choice.
+    const first = c.kind === "Call" && c.name === "Choice" ? c.args[0] : undefined;
+    if (first?.kind === "Ref" && first.path.length === 1 && !isName(first.path[0]!) && !signals.has(first.path[0]!)) {
+      const one = c.args[1];
+      signals.set(first.path[0]!, `$.signal(${one && one.kind === "Ref" ? q(one.path.join(".")) : one && one.kind !== "NamedArg" && one.kind !== "Item" ? value(one) : '""'})`);
+    }
     for (const v of Object.values(c)) if (v && typeof v === "object") findSelf(v);
   };
   findSelf(program.body);
@@ -248,6 +262,7 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
       const first = s.args[0];
       const name = first && first.kind === "Ref" ? first.path.join(".") : `Screen${screens.length + 1}`;
       open = { name, parts: [] };
+      if (first && first.kind === "Ref" && first.with?.kind === "Ref") (open as { given?: string }).given = first.with.path[0];
       screens.push(open);
       const inner = kids(s.args, 2);
       if (inner.length) open.parts.push(...inner);
@@ -266,7 +281,10 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
   out.push("const screens = {");
   for (const s of screens) {
     const line = (s as { line?: number }).line;
-    out.push(`  ${q(s.name)}: () => $.Screen(${dev && line ? `{ line: ${line} }` : "{}"}, ${block(s.parts, 1)}),`);
+    const given = (s as { given?: string }).given;
+    const made = `$.Screen(${dev && line ? `{ line: ${line} }` : "{}"}, ${block(s.parts, 1)})`;
+    // Screen(App[app]): app is what came with → /app[…]. It's read once: going to another app builds the screen again.
+    out.push(given ? `  ${q(s.name)}: () => { const $given = $.passed(), ${ident(given)} = () => $given; return ${made}; },` : `  ${q(s.name)}: () => ${made},`);
   }
   out.push("};");
   const app = `{ screens, shared: () => ${block(shared, 1)}, settings: ${JSON.stringify(settings)} }`;

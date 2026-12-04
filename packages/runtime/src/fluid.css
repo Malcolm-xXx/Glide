@@ -260,3 +260,43 @@
 .g-model-flat { cursor: default; touch-action: auto; }
 .g-model .g-loader-spin { width: 28px; height: 28px; }
 .g-model-still { cursor: default; touch-action: auto; } /* Camera(still): the page scrolls past it as usual */
+
+/* ── Store looks: app icons, side-by-side cards, tinted cards, pills, icon tiles ── */
+/* Image {icon}: a rounded app icon. It's sized in em, so {small} … {giant} scale it. */
+.g-image.g-icon {
+  width: 3.5em; height: 3.5em; aspect-ratio: 1; flex: none; object-fit: cover;
+  border-radius: 24%; box-shadow: 0 6px 16px rgba(0,0,0,.28), inset 0 0 0 1px rgba(255,255,255,.08);
+}
+/* Card {row}: parts side by side; a run of Titles and Texts stacks in the middle and takes the room */
+.g-card.g-across { flex-direction: row; align-items: center; gap: var(--g-space-3); }
+.g-card.g-across { flex-wrap: wrap; }
+.g-across > .g-col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.g-across > .g-col > * { overflow: hidden; text-overflow: ellipsis; }
+.g-across > .g-badge { align-self: center; }
+/* Card {teal}: tinted glass, brightest at the top corner */
+.g-card.g-tinted {
+  background:
+    radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--g-tint) 55%, transparent), transparent 70%),
+    linear-gradient(160deg, color-mix(in srgb, var(--g-tint) 22%, transparent), color-mix(in srgb, var(--g-tint) 6%, transparent)),
+    var(--g-glass);
+  border-color: color-mix(in srgb, var(--g-tint) 35%, var(--g-glass-line));
+}
+/* Choice: a row of pills, one picked */
+.g-choice { display: flex; gap: var(--g-space-2); overflow-x: auto; scrollbar-width: none; margin-inline: calc(-1 * var(--g-space-4)); padding: 2px var(--g-space-4); }
+.g-choice::-webkit-scrollbar { display: none; }
+.g-pill {
+  appearance: none; flex: none; cursor: pointer; font: inherit; font-size: 15px; font-weight: 600;
+  min-height: 40px; padding: 0 var(--g-space-4); border-radius: var(--g-radius-pill);
+  background: var(--g-glass); color: var(--g-muted); border: 1px solid var(--g-glass-line);
+  transition: background var(--g-fast), color var(--g-fast), scale var(--g-fast) var(--g-ease);
+}
+.g-pill[aria-checked="true"] { background: var(--g-accent); color: var(--g-on-accent); border-color: transparent; }
+.g-pill:active { scale: .96; }
+.g-pill:focus-visible { outline: none; box-shadow: var(--g-focus); }
+/* List(…, tiles): small tiles you swipe through, each as wide as it needs */
+.g-list.g-swipe.g-tiles > li:not([data-each]), .g-list.g-swipe.g-tiles > [data-each] > li { flex: 0 0 auto; scroll-snap-align: start; }
+/* a row whose only part is hidden by if takes no room */
+.g-list li:has(> [data-when]:only-child:empty) { display: none; }
+/* a Card in a List row takes the whole row; Cards in a row of Cards need no lines between them */
+.g-list:not(.g-swipe) li > .g-card, .g-list:not(.g-swipe) li > [data-when] > .g-card { flex: 1 1 auto; min-width: 0; }
+.g-list:not(.g-swipe) > li:has(> .g-card, > [data-when] > .g-card), .g-list:not(.g-swipe) > [data-each] > li:has(> .g-card, > [data-when] > .g-card) { border-top: 0; padding: var(--g-space-1) 0; }

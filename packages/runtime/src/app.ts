@@ -127,7 +127,19 @@ function live(e: HTMLElement, text: Get<unknown>) {
 const add = (e: HTMLElement, kids: Node[]) => { e.append(...kids); return e; };
 
 export const Screen = (o: Opts, kids: Node[]) => add(el("div", "g-screen", o), kids);
-export const Card = (o: Opts, kids: Node[]) => add(el("div", "g-card", o), kids);
+export function Card(o: Opts, kids: Node[]) {
+  const e = el("div", "g-card", o);
+  if (!e.classList.contains("g-across")) return add(e, kids);
+  // Card {row}: side by side. Titles and Texts next to each other stack into one middle column.
+  let col: HTMLElement | null = null;
+  for (const k of kids) {
+    const words = k instanceof HTMLElement && (k.classList.contains("g-title") || k.classList.contains("g-text"));
+    if (!words) { col = null; e.append(k); continue; }
+    if (!col) { col = document.createElement("div"); col.className = "g-col"; e.append(col); }
+    col.append(k);
+  }
+  return e;
+}
 export const Title = (text: Get<unknown>, o: Opts) => live(el("h2", "g-title", o), text);
 export const Text = (text: Get<unknown>, o: Opts) => live(el("p", "g-text", o), text);
 export const Badge = (text: Get<unknown>, o: Opts) => live(el("span", "g-badge", o), text);
@@ -237,15 +249,29 @@ export function Toggle(label: Get<unknown>, value: Signal<unknown>, o: Opts) {
   row.append(name, box);
   return row;
 }
+/** Choice(category, All, Games, Tools): pills; tapping one picks it. */
+export function Choice(value: Signal<unknown>, choices: unknown[], o: Opts) {
+  const tap = o.tap;
+  const row = el("div", "g-choice", { ...o, tap: undefined });
+  row.setAttribute("role", "radiogroup");
+  for (const c of choices) {
+    const b = el("button", "g-pill", { tap: () => { value.set(c); tap?.(); } });
+    b.textContent = str(c);
+    b.setAttribute("role", "radio");
+    effect(() => b.setAttribute("aria-checked", String(eq(value(), c))));
+    row.append(b);
+  }
+  return row;
+}
 /** A row in a List that goes somewhere: `Account → /account`. */
 export function Row(text: Get<unknown>, o: Opts) {
   const e = live(el("div", "g-row-link", o), text);
   e.insertAdjacentHTML("beforeend", `<span class="g-chevron" aria-hidden="true">›</span>`);
   return e;
 }
-/** A List: each child gets its own row. */
-export function List(o: Opts, kids: Node[], swipe = false) {
-  const ul = el("ul", swipe ? "g-list g-swipe" : "g-list", o);
+/** A List: each child gets its own row. swipe: slides. "tiles": small tiles side by side, each as wide as it needs. */
+export function List(o: Opts, kids: Node[], swipe: boolean | "tiles" = false) {
+  const ul = el("ul", swipe === "tiles" ? "g-list g-swipe g-tiles" : swipe ? "g-list g-swipe" : "g-list", o);
   if (swipe) { ul.tabIndex = 0; ul.setAttribute("aria-roledescription", "slides"); }
   for (const k of kids) {
     if (k instanceof HTMLElement && k.dataset.each !== undefined) { ul.append(k); continue; } // each makes its own rows
@@ -261,6 +287,7 @@ export function List(o: Opts, kids: Node[], swipe = false) {
 export function when(cond: Get<boolean>, build: () => Node[]) {
   const box = document.createElement("span");
   box.style.display = "contents";
+  box.dataset.when = ""; // a List hides a row whose only part is hidden
   effect(() => {
     const show = cond();
     untrack(() => box.replaceChildren(...(show ? build() : [])));
@@ -305,11 +332,13 @@ function screenFor(path: string, app: Run = active): string {
   const names = Object.keys(app.screens);
   if (!parts.length) return names.find((n) => n.toLowerCase() === "home") ?? names[0] ?? "";
   const last = parts[parts.length - 1]!;
-  return names.find((n) => n.toLowerCase() === last.toLowerCase()) ?? last.charAt(0).toUpperCase() + last.slice(1);
+  const flat = last.replace(/-/g, "").toLowerCase(); // /my-apps is MyApps
+  return names.find((n) => n.toLowerCase() === flat) ?? last.charAt(0).toUpperCase() + last.slice(1);
 }
 export function go(path: string, value?: unknown, app: Run = active) {
   const next = { name: screenFor(path, app), value };
-  if (next.name === app.route.peek().name) return;
+  const now = app.route.peek();
+  if (next.name === now.name && next.value === now.value) return; // already there (another app's page is a new visit)
   app.history.push(app.route.peek());
   app.route.set(next);
 }

@@ -98,10 +98,12 @@ Trailing commas are fine.
 |---|---|
 | `small` `normal` `large` `huge` `giant` | text size 12 · 16 · 24 · 32 · 48 |
 | a number, e.g. `{20}` | that size (never write `px`; Flash will tell you) |
-| a color name: `teal amber red blue purple coral green pink gray white black` | text color (button color for Button) |
+| a color name: `teal amber red blue purple coral green pink gray white black` | text color (button color for Button, tinted glass for Card) |
 | a hex: `#00C9A7` | the same, exact color |
 | `bold` | thick text |
 | `ghost` | outline-only button |
+| `icon` | an Image becomes a rounded app icon; size words make it bigger |
+| `row` | a Card's parts sit side by side; Titles and Texts next to each other stack in the middle |
 | `animate: fade` / `slide-up` / `pop` | appears with motion (Flash warns at 3+ animations on one screen) |
 
 ---
@@ -130,6 +132,13 @@ Input(name, hint: "Your name")
 Title("Hello, " name | "friend")
 ```
 
+A `Choice` is a row of pills; its value starts on the first one and changes when you tap another:
+
+```
+Choice(category, All, Games, Tools)
+Card if category is "All" or app.category is category
+```
+
 Inside `if`, `is` means "equals": `Badge("Zero") if count is 0`.
 
 ---
@@ -156,6 +165,8 @@ List(each app in apps)
 
 Read it as: *a list of each app in apps, each one a card…*
 
+Add `swipe` for slides you swipe through, or `tiles` for small tiles side by side: `List(each app in apps, tiles)`.
+
 ---
 
 ## 8. Going places and doing things: `→`
@@ -163,7 +174,7 @@ Read it as: *a list of each app in apps, each one a card…*
 | Write | What happens |
 |---|---|
 | `→ /apps` | go to the Apps screen |
-| `→ /detail[app]` | go to Detail and take `app` with you |
+| `→ /detail[app]` | go to Detail and take `app` with you. Detail names it: `Screen(Detail[app])` |
 | `→ count is count + 1` | change a value |
 | `→ Toast("Saved!")` | show a pop-up message |
 | `→ Sheet( ... )` | open a bottom drawer |

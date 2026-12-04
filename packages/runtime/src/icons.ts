@@ -16,13 +16,19 @@ export const icons: Record<string, string> = {
   chat: svg('<path d="M4 5h16v11H9l-5 4z"/>'),
   star: svg('<path d="m12 3 2.8 5.8 6.2.9-4.5 4.4 1 6.2L12 17.4 6.5 20.3l1-6.2L3 9.7l6.2-.9z"/>'),
   plus: svg('<path d="M12 5v14M5 12h14"/>'),
+  paper: svg('<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>'),
+  tray: svg('<path d="M12 3v11"/><path d="m7 9 5 5 5-5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>'),
+  compass: svg('<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>'),
   calendar: svg('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'),
 };
 
 // Plain words people write in a Nav, mapped to an icon.
 const words: Record<string, string> = {
   home: "house", start: "house", main: "house",
-  apps: "grid", discover: "grid", browse: "grid", explore: "grid", store: "grid",
+  apps: "grid", browse: "grid", store: "grid",
+  discover: "compass", explore: "compass",
+  today: "paper", news: "paper", stories: "paper",
+  "my apps": "tray", installed: "tray", downloads: "tray", library: "tray",
   profile: "person", me: "person", account: "person", you: "person",
   search: "search", find: "search",
   saved: "heart", likes: "heart", favorites: "heart", favourites: "heart",
