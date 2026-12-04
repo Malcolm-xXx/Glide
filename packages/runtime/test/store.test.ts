@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// The Glide pieces Drop Store needed: values passed to a screen, Choice, {row}, {icon}, tinted Cards, tiles.
+// Store-style app pieces: values passed to a screen, Choice, {row}, {icon}, tinted Cards, tiles.
 import { describe, it, expect } from "vitest";
 import { compile, check } from "@glide-dev/flash";
 import * as $ from "../src/index";
@@ -23,7 +23,7 @@ Screen(App[app])
   Title(app.name) {huge}
   Button("Back") → back`;
 
-describe("Drop Store's Glide pieces", () => {
+describe("store-style app pieces", () => {
   it("Screen(App[app]) gets the app that was tapped, and each tap opens its own app", async () => {
     $.setFetch(async () => [{ name: "Pulse" }, { name: "Orbit" }]);
     const { phone } = run(APPS);
