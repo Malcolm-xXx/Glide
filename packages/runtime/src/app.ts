@@ -160,16 +160,19 @@ export function Card(o: Opts, kids: Node[]) {
 export const Title = (text: Get<unknown>, o: Opts) => live(el("h2", "g-title", o), text);
 export const Text = (text: Get<unknown>, o: Opts) => live(el("p", "g-text", o), text);
 export const Badge = (text: Get<unknown>, o: Opts) => live(el("span", "g-badge", o), text);
-/** Stars(app.rating): five stars painted up to the rating, out of 5, so 4.7 fills four and most of the fifth. */
+/** Stars(app.rating): the number, then five stars painted up to it, out of 5: 4.7 fills four and most of the fifth. */
 export function Stars(value: Get<unknown>, o: Opts) {
   const e = el("span", "g-stars", o);
   e.setAttribute("role", "img");
+  const num = el("span", "g-stars-num"), box = el("span", "g-stars-box");
   const empty = el("span", "g-stars-empty"), fill = el("span", "g-stars-fill");
   empty.textContent = fill.textContent = "★★★★★";
-  empty.setAttribute("aria-hidden", "true"); fill.setAttribute("aria-hidden", "true");
-  e.append(empty, fill);
+  for (const x of [num, box]) x.setAttribute("aria-hidden", "true");
+  box.append(empty, fill);
+  e.append(num, box);
   effect(() => {
     const n = Math.max(0, Math.min(5, Number.parseFloat(str(value())) || 0));
+    num.textContent = String(Math.round(n * 10) / 10);
     fill.style.width = `${(n / 5) * 100}%`; // the painted copy is cut off where the rating ends
     e.setAttribute("aria-label", `${n} out of 5 stars`);
   });

@@ -148,7 +148,7 @@ Choice(category, All, Games, Tools)
 Card if category is "All" or app.category is category
 ```
 
-`Stars(app.rating)` draws five stars painted up to the rating, out of 5: 4.7 fills four and most of the fifth. Screen readers hear "4.7 out of 5 stars".
+`Stars(app.rating)` shows the number, then five stars painted up to it, out of 5: 4.7 fills four and most of the fifth. Screen readers hear "4.7 out of 5 stars".
 
 `has` asks if text holds other text (any case), or a list holds an item: `Card if app.name has search`, `Badge("Added") if installed has app`.
 

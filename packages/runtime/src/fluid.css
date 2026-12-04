@@ -385,7 +385,9 @@
   }
   #app .g-list:not(.g-swipe) > li > .g-card, #app .g-list:not(.g-swipe) > [data-each] > li > .g-card { height: 100%; box-sizing: border-box; }
 }
-/* Stars(app.rating): gray stars, with a gold copy on top cut off where the rating ends */
-.g-stars { position: relative; display: inline-block; align-self: flex-start; flex: none; color: var(--g-amber); line-height: 1; letter-spacing: .08em; white-space: nowrap; }
+/* Stars(app.rating): the number, then gray stars with a gold copy on top cut off where the rating ends */
+.g-stars { display: inline-flex; align-items: center; gap: .4em; align-self: flex-start; flex: none; color: var(--g-amber); line-height: 1; white-space: nowrap; }
+.g-stars-num { color: var(--g-text); font-weight: 700; font-variant-numeric: tabular-nums; }
+.g-stars-box { position: relative; display: inline-block; letter-spacing: .08em; }
 .g-stars-empty { color: var(--g-subtle); opacity: .55; }
 .g-stars-fill { position: absolute; inset: 0 auto 0 0; overflow: hidden; }

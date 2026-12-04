@@ -196,6 +196,7 @@ Text(installed " installed")`);
     const [a, b] = [...phone.querySelectorAll<HTMLElement>(".g-stars")];
     expect(a!.getAttribute("aria-label")).toBe("4.7 out of 5 stars");
     expect(a!.querySelector<HTMLElement>(".g-stars-fill")!.style.width).toBe("94%");
+    expect(a!.querySelector(".g-stars-num")!.textContent).toBe("4.7");
     expect(a!.parentElement!.className).toBe("g-col");
     expect(b!.querySelector<HTMLElement>(".g-stars-fill")!.style.width).toBe("100%");
   });
