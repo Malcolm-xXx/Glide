@@ -346,8 +346,9 @@ export function each(source: unknown, items: Get<unknown>, build: (item: Get<unk
 // ── Screens and moving between them ──────────────────────────
 // Each started app keeps its own screens and history, so a page can hold several
 // (Studio's gallery). go() and back() act on the app you last touched.
-interface Route { name: string; value?: unknown }
-interface Run { host: HTMLElement; route: Signal<Route>; history: Route[]; screens: Record<string, () => Node> }
+interface Route { name: string; value?: unknown; path?: string }
+/** url: this is the app's own page (#app), so the address bar follows the screens (Studio's previews leave it alone). */
+interface Run { host: HTMLElement; route: Signal<Route>; history: Route[]; screens: Record<string, () => Node>; url?: boolean }
 const none: Run = { host: null as unknown as HTMLElement, route: signal<Route>({ name: "" }), history: [], screens: {} };
 let active: Run = none;
 
@@ -361,14 +362,25 @@ function screenFor(path: string, app: Run = active): string {
   return names.find((n) => n.toLowerCase() === flat) ?? last.charAt(0).toUpperCase() + last.slice(1);
 }
 export function go(path: string, value?: unknown, app: Run = active) {
-  const next = { name: screenFor(path, app), value };
+  const next: Route = { name: screenFor(path, app), value, path };
   closeSheets(); // going somewhere from inside a Sheet closes it
   const now = app.route.peek();
   if (next.name === now.name && next.value === now.value) return; // already there (another app's page is a new visit)
   app.history.push(app.route.peek());
   app.route.set(next);
+  if (app.url) remember(next, "push");
 }
-export function back(app: Run = active) { closeSheets(); const prev = app.history.pop(); if (prev) app.route.set(prev); }
+export function back(app: Run = active) {
+  closeSheets();
+  if (app.url && app.history.length) { history.back(); return; } // the browser's Back and ours stay the same thing
+  const prev = app.history.pop(); if (prev) app.route.set(prev);
+}
+/** Put a screen in the address bar, with its value, so refresh and the browser's Back find it again. */
+function remember(r: Route, how: "push" | "replace") {
+  const path = r.path ?? "/" + r.name.replace(/([a-z])([A-Z])/g, "$1-$2").toLowerCase();
+  const put = (state: Route) => how === "push" ? history.pushState(state, "", path) : history.replaceState(state, "", path);
+  try { put(r); } catch { put({ name: r.name, path }); } // a value the browser can't keep: the screen alone
+}
 /** The value that came with `→ /detail[app]`. */
 export const passed = () => active.route().value;
 export const currentScreen = () => active.route().name;
@@ -405,8 +417,18 @@ function missing(name: string, me: Run) {
 
 export interface App { stop(): void; go(path: string): void; screen(): string }
 /** Start an app inside `target`: show the first screen, and switch when → goes somewhere. */
-export function start(target: HTMLElement, app: { screens: Record<string, () => Node>; shared?: () => Node[]; first?: string }): App {
-  const me: Run = { host: target, route: signal<Route>({ name: "" }), history: [], screens: app.screens };
+export function start(target: HTMLElement, app: { screens: Record<string, () => Node>; shared?: () => Node[]; first?: string; given?: string[] }): App {
+  const url = target.id === "app" && typeof history !== "undefined" && typeof location !== "undefined";
+  const me: Run = { host: target, route: signal<Route>({ name: "" }), history: [], screens: app.screens, url };
+  // Where the address bar points: the screen saved there (with its value), or the one its path names.
+  // A screen that needs a value (Screen(App[app])) can't open from a bare link, so that opens the first screen.
+  const fromUrl = (home: string): Route => {
+    const saved = history.state as Route | null;
+    if (saved?.name && me.screens[saved.name] && (saved.value !== undefined || !app.given?.includes(saved.name))) return saved;
+    const name = screenFor(location.pathname, me);
+    return me.screens[name] && !app.given?.includes(name) ? { name, path: location.pathname } : { name: home, path: "/" };
+  };
+  const popped = () => { closeSheets(); me.history.pop(); me.route.set(fromUrl(app.first ?? screenFor("/", me))); };
   const touch = () => { active = me; };
   target.addEventListener("pointerdown", touch, true);
   target.addEventListener("focusin", touch, true);
@@ -415,7 +437,9 @@ export function start(target: HTMLElement, app: { screens: Record<string, () => 
     const slot = document.createElement("div");
     slot.style.display = "contents";
     target.replaceChildren(slot, ...(app.shared?.() ?? []));
-    me.route.set({ name: app.first ?? screenFor("/", me) });
+    const home = app.first ?? screenFor("/", me);
+    me.route.set(url ? fromUrl(home) : { name: home });
+    if (url) { remember(me.route.peek(), "replace"); addEventListener("popstate", popped); }
     let stopScreen = () => {};
     effect(() => {
       const name = me.route().name;
@@ -436,6 +460,7 @@ export function start(target: HTMLElement, app: { screens: Record<string, () => 
         stopScreen(); stopAll(); target.replaceChildren();
         target.removeEventListener("pointerdown", touch, true);
         target.removeEventListener("focusin", touch, true);
+        if (url) removeEventListener("popstate", popped);
         if (active === me) active = none;
       },
       go: (path: string) => go(path, undefined, me),

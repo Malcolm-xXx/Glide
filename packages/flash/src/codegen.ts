@@ -289,7 +289,9 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
     out.push(given ? `  ${q(s.name)}: () => { const $given = $.passed(), ${ident(given)} = () => $given; return ${made}; },` : `  ${q(s.name)}: () => ${made},`);
   }
   out.push("};");
-  const app = `{ screens, shared: () => ${block(shared, 1)}, settings: ${JSON.stringify(settings)} }`;
+  // given: screens that only make sense with a value (Screen(App[app])), so a bare link to one opens the first screen instead
+  const needs = screens.filter((s) => (s as { given?: string }).given).map((s) => s.name);
+  const app = `{ screens, shared: () => ${block(shared, 1)}, settings: ${JSON.stringify(settings)}${needs.length ? `, given: ${JSON.stringify(needs)}` : ""} }`;
   out.push(options.format === "module" ? `export default ${app};` : `return ${app};`);
   return out.join("\n") + "\n";
 }

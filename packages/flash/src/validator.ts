@@ -20,7 +20,7 @@ export const COLORS = ["teal", "amber", "red", "blue", "purple", "coral", "green
 export const MOTION_WORDS = ["tilt", "flip", "depth"];
 export const MODEL_WORDS = ["spin"];
 /** Layout looks: {icon} makes an Image a rounded app icon, {row} lays a Card's parts side by side. */
-export const LAYOUT_WORDS = ["icon", "row", "sticky"];
+export const LAYOUT_WORDS = ["icon", "row", "sticky", "clear", "round"];
 export const STYLE_WORDS = [...SIZES, ...COLORS, "bold", "ghost", ...MOTION_WORDS, ...MODEL_WORDS, ...LAYOUT_WORDS];
 export const ANIMATIONS = ["fade", "slide-up", "pop"];
 /** The word: settings inside { }, and the words each one takes. */
@@ -157,6 +157,8 @@ export function validate(program: A.Program): CheckReport {
           if (word === "spin" && c.name !== "Model" && c.name !== "Camera") report("warning", s, `spin turns a 3D Model (or a Scene's Camera), so it does nothing on ${c.name}.`);
           if (word === "icon" && c.name !== "Image") report("warning", s, `icon makes an Image look like an app icon, so it does nothing on ${c.name}.`);
           if (word === "row" && c.name !== "Card") report("warning", s, `row lays a Card's parts side by side, so it does nothing on ${c.name}. Put it on a Card.`);
+          if (word === "clear" && c.name !== "Card") report("warning", s, `clear takes the glass off a Card, so it does nothing on ${c.name}. Put it on a Card.`);
+          if (word === "round" && c.name !== "Image") report("warning", s, `round makes an Image a circle, like a profile photo, so it does nothing on ${c.name}.`);
           if (word === "flip" && c.name !== "Card") report("warning", s, `flip turns a Card over, so it does nothing on ${c.name}. Put it on a Card that holds two Cards: the front, then the back.`);
           if (word === "flip" && c.name === "Card" && c.args.filter((a) => a.kind === "Call" && a.name === "Card").length !== 2)
             report("warning", s, `A Card with {flip} needs two Cards inside it: the front first, then the back.`);

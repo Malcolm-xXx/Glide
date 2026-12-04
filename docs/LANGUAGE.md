@@ -94,7 +94,9 @@ Trailing commas are fine.
 
 ## 4. How things look: `{ }`
 
-On a wide screen (900px and up) an app's bottom Nav becomes a rail on the left with words beside the icons, and screens keep a comfortable width. Nothing to write: it's automatic.
+The layout follows the width of the window, not the kind of device. On a wide window (900px and up) an app's bottom Nav becomes a see-through sidebar down the left with words beside the icons, screens keep a comfortable width, slides show two at a time, and Buttons in Cards are sized to their words. Narrow the window and it becomes the phone layout again. Nothing to write: it's automatic.
+
+The address bar follows the screens: `/today` opens Today, refresh keeps you where you were (with the app you tapped), and the browser's Back button is the same as `→ back`. A screen that needs a value, like `Screen(App[app])`, opens the first screen when reached from a bare link.
 
 
 | Write | Means |
@@ -108,6 +110,8 @@ On a wide screen (900px and up) an app's bottom Nav becomes a rail on the left w
 | `icon` | an Image becomes a rounded app icon; size words make it bigger |
 | `row` | a Card's parts sit side by side; Titles and Texts next to each other stack in the middle |
 | `sticky` | stays in view at the bottom while you scroll (an Install button) |
+| `clear` | a Card without its glass box: the parts alone, for a screen's header |
+| `round` | an Image becomes a circle with a thin ring, like a profile photo |
 | `small` on a Button | a compact pill on the left. A Button with one character, like `Button("‹") → back`, is a round button (screen readers hear "Back") |
 | `animate: fade` / `slide-up` / `pop` | appears with motion (Flash warns at 3+ animations on one screen) |
 

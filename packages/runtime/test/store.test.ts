@@ -146,4 +146,39 @@ Text(installed " installed")`);
     const { phone } = run('Nav\n  Home → /\n  My Apps → /my-apps\nScreen(Home)\n  Text("hi")');
     expect([...phone.querySelectorAll(".g-nav-label")].map((x) => x.textContent)).toEqual(["Home", "My Apps"]);
   });
+
+  it("Card {clear} drops the glass, Image {round} is a circle, and each warns on the wrong component", () => {
+    const { phone } = run('Screen(Home)\n  Card {row, clear}\n    Image("me.svg", about: "Me") {round}\n    Title("Hi")');
+    expect(phone.querySelector(".g-card")!.classList.contains("g-clear")).toBe(true);
+    expect(phone.querySelector(".g-image")!.classList.contains("g-round")).toBe(true);
+    expect(problems('Screen(Home)\n  Text("a") {clear}\n  Text("b") {round}')).toEqual([
+      expect.stringContaining("clear takes the glass off a Card"),
+      expect.stringContaining("round makes an Image a circle"),
+    ]);
+  });
+  it("on the app's own page the address bar follows the screens, and a link opens the screen it names", async () => {
+    $.setFetch(async () => [{ id: "pulse", name: "Pulse" }]);
+    const host = document.createElement("div"); host.id = "app";
+    document.body.replaceChildren(host);
+    const src = APPS + "\nScreen(Today)\n  Text(\"today\")";
+    const make = () => new Function("$", compile(src).code!)($);
+    expect(make().given).toEqual(["App"]);
+    history.replaceState(null, "", "/today");
+    let app = $.start(host, make());
+    expect(app.screen()).toBe("Today");
+    app.go("/");
+    expect(location.pathname).toBe("/");
+    await new Promise((r) => setTimeout(r, 0));
+    (host.querySelector(".g-card") as HTMLElement).click();
+    expect(location.pathname).toBe("/app");
+    expect((history.state as { value?: { id: string } }).value?.id).toBe("pulse");
+    app.stop();
+    app = $.start(host, make()); // a refresh: the app's page comes back with its app
+    expect(host.querySelector(".g-title")!.textContent).toBe("Pulse");
+    app.stop();
+    history.replaceState(null, "", "/app"); // a bare link to a screen that needs an app opens the first screen
+    app = $.start(host, make());
+    expect(app.screen()).toBe("Home");
+    app.stop();
+  });
 });
