@@ -146,6 +146,16 @@ Text(installed " installed")`);
     const { phone } = run('Nav\n  Home → /\n  My Apps → /my-apps\nScreen(Home)\n  Text("hi")');
     expect([...phone.querySelectorAll(".g-nav a .g-nav-label")].map((x) => x.textContent)).toEqual(["Home", "My Apps"]);
   });
+  it("welcome: shows its screen first, without the Nav, and leaving it once is for good", () => {
+    const src = 'welcome: Hello\nNav\n  Home → /\nScreen(Home)\n  Text("home")\nScreen(Hello)\n  Button("Start") → /';
+    const { phone } = run(src);
+    expect(phone.querySelector(".g-button")!.textContent).toBe("Start");
+    expect(phone.classList.contains("g-welcoming")).toBe(true);
+    (phone.querySelector(".g-button") as HTMLElement).click();
+    expect(phone.querySelector(".g-text")!.textContent).toBe("home");
+    expect(phone.classList.contains("g-welcoming")).toBe(false);
+    expect(problems('welcome: Hullo\nScreen(Home)\n  Text("a")\nScreen(Hello)\n  Text("b")')).toEqual([expect.stringContaining("welcome: Hullo needs a Screen(Hullo)")]);
+  });
   it("the dock folds into one menu icon and unfolds again (a top Nav has no fold button)", () => {
     const { phone } = run('Nav\n  Home → /\nScreen(Home)\n  Text("hi")');
     const nav = phone.querySelector(".g-nav")!, fold = nav.querySelector<HTMLButtonElement>(".g-nav-fold")!;

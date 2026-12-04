@@ -165,6 +165,9 @@
 .g-tappable:active { scale: .98; }
 .g-tappable:focus-visible { outline: none; box-shadow: var(--g-focus); }
 .g-nav.g-nav-top { bottom: auto; top: 20px; }
+/* welcome: the first-time screen has the whole page: no Nav until it is left */
+.g-welcoming > .g-nav { display: none; }
+.g-welcoming .g-sticky { bottom: 24px; }
 
 /* ── Motion: hover, tap, scroll, swipe and 3D looks ─────────────
    Each motion uses its own property (translate, scale, rotate, box-shadow),

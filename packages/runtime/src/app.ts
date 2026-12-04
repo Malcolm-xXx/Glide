@@ -430,6 +430,7 @@ export function Nav(position: string, items: { label: string; path: string; line
 // On a wide screen the dock can fold away into one menu icon at the top, and the app remembers that.
 // On a phone the button is hidden: the bottom bar stays as it is.
 const FOLDED = "glide-menu-folded";
+const WELCOMED = "glide-welcomed";
 function folder(nav: HTMLElement) {
   const b = document.createElement("button");
   b.type = "button"; b.className = "g-nav-fold";
@@ -458,13 +459,17 @@ function missing(name: string, me: Run) {
 
 export interface App { stop(): void; go(path: string): void; screen(): string }
 /** Start an app inside `target`: show the first screen, and switch when → goes somewhere. */
-export function start(target: HTMLElement, app: { screens: Record<string, () => Node>; shared?: () => Node[]; first?: string; given?: string[] }): App {
+export function start(target: HTMLElement, app: { screens: Record<string, () => Node>; shared?: () => Node[]; first?: string; given?: string[]; settings?: Record<string, string> }): App {
   const url = target.id === "app" && typeof history !== "undefined" && typeof location !== "undefined";
   const me: Run = { host: target, route: signal<Route>({ name: "" }), history: [], screens: app.screens, url };
+  // welcome: Welcome — shown instead of the first screen until someone leaves it once; the phone remembers.
+  const welcome = app.settings?.welcome && app.screens[app.settings.welcome] ? app.settings.welcome : undefined;
+  let greeting = !!welcome && keep?.getItem(WELCOMED) !== "1";
   // Where the address bar points: the screen saved there (with its value), or the one its path names.
   // A screen that needs a value (Screen(App[app])) can't open from a bare link, so that opens the first screen.
   const fromUrl = (home: string): Route => {
     const saved = history.state as Route | null;
+    if (saved?.name && saved.name === welcome && !greeting) return { name: home, path: "/" }; // Back after the welcome: it's done
     if (saved?.name && me.screens[saved.name] && (saved.value !== undefined || !app.given?.includes(saved.name))) return saved;
     const name = screenFor(location.pathname, me);
     return me.screens[name] && !app.given?.includes(name) ? { name, path: location.pathname } : { name: home, path: "/" };
@@ -479,11 +484,17 @@ export function start(target: HTMLElement, app: { screens: Record<string, () => 
     slot.style.display = "contents";
     target.replaceChildren(slot, ...(app.shared?.() ?? []));
     const home = app.first ?? screenFor("/", me);
-    me.route.set(url ? fromUrl(home) : { name: home });
+    const opening = url ? fromUrl(home) : { name: home };
+    me.route.set(greeting && opening.name === home ? { name: welcome!, path: "/" } : opening);
     if (url) { remember(me.route.peek(), "replace"); addEventListener("popstate", popped); }
     let stopScreen = () => {};
     effect(() => {
       const name = me.route().name;
+      target.classList.toggle("g-welcoming", greeting && name === welcome);
+      if (greeting && name !== welcome) {
+        greeting = false; me.history = me.history.filter((r) => r.name !== welcome); // Back doesn't return to the welcome
+        try { keep?.setItem(WELCOMED, "1"); } catch { /* private mode: welcomed until the page closes */ }
+      }
       untrack(() => {
         stopScreen();
         const prev = active;
