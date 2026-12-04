@@ -1,0 +1,97 @@
+// What makes a Glide app installable and work offline, made for you by glide build:
+// manifest.json, the ◈ icons, and a service worker. You never write these.
+
+import { writeFileSync, readdirSync, statSync } from "node:fs";
+import { join, relative } from "node:path";
+import { deflateSync, crc32 } from "node:zlib";
+
+export const COLORS = { background: "#0A0A0F", accent: "#00C9A7" };
+
+// ── The ◈ icon, drawn pixel by pixel into a PNG (no image tools needed) ──
+function png(size: number, pixel: (x: number, y: number) => [number, number, number]): Buffer {
+  const raw = Buffer.alloc((size * 3 + 1) * size);
+  for (let y = 0; y < size; y++) {
+    raw[y * (size * 3 + 1)] = 0; // no filter on this row
+    for (let x = 0; x < size; x++) raw.set(pixel(x, y), y * (size * 3 + 1) + 1 + x * 3);
+  }
+  const chunk = (type: string, data: Buffer) => {
+    const len = Buffer.alloc(4); len.writeUInt32BE(data.length);
+    const body = Buffer.concat([Buffer.from(type, "latin1"), data]);
+    const crc = Buffer.alloc(4); crc.writeUInt32BE(crc32(body) >>> 0);
+    return Buffer.concat([len, body, crc]);
+  };
+  const head = Buffer.alloc(13);
+  head.writeUInt32BE(size, 0); head.writeUInt32BE(size, 4);
+  head[8] = 8; head[9] = 2; // 8-bit color, RGB
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", head), chunk("IDAT", deflateSync(raw)), chunk("IEND", Buffer.alloc(0))]);
+}
+const rgb = (hex: string): [number, number, number] => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as [number, number, number];
+
+/** A dark square with the teal ◈: a diamond outline around a solid diamond. Safe for round masks. */
+export function icon(size: number): Buffer {
+  const bg = rgb(COLORS.background), fg = rgb(COLORS.accent);
+  const c = (size - 1) / 2;
+  return png(size, (x, y) => {
+    const d = (Math.abs(x - c) + Math.abs(y - c)) / size; // distance from the middle, diamond-shaped
+    return (d > 0.27 && d < 0.33) || d < 0.15 ? fg : bg;
+  });
+}
+
+export function manifest(settings: Record<string, string>) {
+  const name = settings.name || "My Glide App";
+  const light = settings.theme === "light";
+  return {
+    name, short_name: name.length > 12 ? name.split(/\s+/)[0]!.slice(0, 12) : name,
+    start_url: "./", scope: "./", display: "standalone",
+    background_color: light ? "#F5F5FA" : COLORS.background, theme_color: light ? "#F5F5FA" : COLORS.background,
+    icons: [
+      { src: "icon-192.png", sizes: "192x192", type: "image/png", purpose: "any maskable" },
+      { src: "icon-512.png", sizes: "512x512", type: "image/png", purpose: "any maskable" },
+    ],
+  };
+}
+
+/** The service worker: the app's own files come from the cache first (works offline);
+ *  anything else (your Data) tries the internet first and falls back to the last copy. */
+export function serviceWorker(files: string[], version: string) {
+  return `// Made by glide build. Don't edit: it is rewritten on every build.
+const CACHE = "glide-${version}";
+const SHELL = ${JSON.stringify(["./", ...files.map((f) => "./" + f)])};
+self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
+self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
+self.addEventListener("fetch", (e) => {
+  const req = e.request;
+  if (req.method !== "GET") return;
+  const url = new URL(req.url);
+  const mine = url.origin === location.origin;
+  if (req.mode === "navigate") { // opening the app: the cached page, even offline
+    e.respondWith(fetch(req).catch(() => caches.match("./", { ignoreSearch: true })));
+    return;
+  }
+  if (mine) { // the app's own files: cache first
+    e.respondWith(caches.match(req).then((hit) => hit || fetch(req).then((res) => { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); return res; })));
+    return;
+  }
+  // Data from the internet: network first, the last copy when offline
+  e.respondWith(fetch(req).then((res) => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); } return res; }).catch(() => caches.match(req).then((hit) => hit || Response.error())));
+});
+`;
+}
+
+function walk(dir: string, root = dir): string[] {
+  return readdirSync(dir).flatMap((f) => {
+    const p = join(dir, f);
+    return statSync(p).isDirectory() ? walk(p, root) : [relative(root, p).split("\\").join("/")];
+  });
+}
+
+/** Add the PWA files to a finished build in `dist`. Returns the files written. */
+export function addPwa(dist: string, settings: Record<string, string>): string[] {
+  writeFileSync(join(dist, "manifest.json"), JSON.stringify(manifest(settings), null, 2));
+  writeFileSync(join(dist, "icon-192.png"), icon(192));
+  writeFileSync(join(dist, "icon-512.png"), icon(512));
+  const files = walk(dist).filter((f) => f !== "sw.js" && f !== "index.html");
+  const version = Date.now().toString(36);
+  writeFileSync(join(dist, "sw.js"), serviceWorker(files, version));
+  return ["manifest.json", "icon-192.png", "icon-512.png", "sw.js"];
+}

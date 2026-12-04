@@ -1,0 +1,178 @@
+// ◈ glide: four commands. create · run · build · publish.
+
+import { existsSync, mkdirSync, writeFileSync, cpSync, readdirSync, renameSync, realpathSync } from "node:fs";
+import { join, resolve, dirname, basename } from "node:path";
+import { fileURLToPath } from "node:url";
+import { glide } from "./plugin";
+import { buildProject } from "./project";
+import { addPwa, COLORS } from "./pwa";
+
+/** Where the Glide packages live (the CLI is bundled into packages/cli/.cache). */
+const CLI = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const PACKAGES = resolve(CLI, "..");
+const say = (s = "") => console.log(s);
+const teal = (s: string) => (process.stdout.isTTY ? `\x1b[38;2;0;201;167m${s}\x1b[0m` : s);
+const red = (s: string) => (process.stdout.isTTY ? `\x1b[31m${s}\x1b[0m` : s);
+const amber = (s: string) => (process.stdout.isTTY ? `\x1b[33m${s}\x1b[0m` : s);
+
+export const HELP = `${teal("◈ glide")}: if you can describe it, you can build it.
+
+  glide create my-app   make a new app in the folder my-app
+  glide run             open your app, and update it every time you save
+  glide build           make the finished app in dist/: installable, works offline
+  glide publish         put your app in Drop Store (not open yet)
+`;
+
+// ── create ───────────────────────────────────────────────────
+export function create(name: string | undefined, cwd: string): number {
+  if (!name) { say(red("Give your app a folder name: glide create my-app")); return 1; }
+  const dir = resolve(cwd, name);
+  if (existsSync(dir) && readdirSync(dir).length) { say(red(`The folder ${name} already has files in it. Pick a new name.`)); return 1; }
+  cpSync(join(CLI, "templates", "starter"), dir, { recursive: true });
+  mkdirSync(join(dir, "public"), { recursive: true }); // pictures and fonts go here
+  renameSync(join(dir, "gitignore"), join(dir, ".gitignore")); // npm drops files named .gitignore, so the template stores it without the dot
+  say(`${teal("◈")} Made ${teal(basename(dir))}.`);
+  say(`  app.glide            your app's name, theme and Nav`);
+  say(`  screens/Home.glide   the first screen`);
+  say(`  screens/Settings.glide`);
+  say(`  public/              pictures and fonts: Image("cover.png") reads public/cover.png`);
+  say();
+  say(`Next: cd ${name} and run ${teal("glide run")}`);
+  return 0;
+}
+
+// ── The hidden .glide folder: the page Vite serves ───────────
+function scaffold(dir: string, settings: Record<string, string>, dev: boolean) {
+  const dot = join(dir, ".glide");
+  mkdirSync(dot, { recursive: true });
+  const theme = ["dark", "light", "auto"].includes(settings.theme ?? "") ? settings.theme : "auto";
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+  writeFileSync(join(dot, "index.html"), `<!DOCTYPE html>
+<html lang="en" data-theme="${theme}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>${esc(settings.name || "My Glide App")}</title>
+  <meta name="theme-color" content="${COLORS.background}">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icon-192.png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <style>html,body{margin:0;height:100%;background:var(--g-bg)}#app{min-height:100%;display:flex;flex-direction:column}#app>div>.g-screen{flex:1}</style>
+</head>
+<body><div id="app"></div><script type="module" src="./main.js"></script></body>
+</html>
+`);
+  const font = settings.font
+    ? `const f = document.createElement("style");
+f.textContent = \`@font-face { font-family: "GlideCustom"; src: url(\${${JSON.stringify(settings.font)}.startsWith("http") ? ${JSON.stringify(settings.font)} : import.meta.env.BASE_URL + ${JSON.stringify(settings.font)}}); font-display: swap; } :root { --g-font: "GlideCustom", system-ui, sans-serif; }\`;
+document.head.append(f);
+` : "";
+  const head = `// Made by glide. Don't edit: change your .glide files instead.
+import "@glide-dev/runtime/src/tokens.css";
+import "@glide-dev/runtime/src/fluid.css";
+import * as $ from "@glide-dev/runtime";
+${font}`;
+  writeFileSync(join(dot, "main.js"), dev ? `${head}
+// While you work: if Flash finds a mistake, show it on the page in plain English.
+import("virtual:glide-app").then((m) => $.start(document.getElementById("app"), m.default), async () => {
+  const problems = await fetch("/__glide/problems").then((r) => r.json()).catch(() => []);
+  const box = document.createElement("div");
+  box.className = "glide-mistakes";
+  box.setAttribute("role", "alert");
+  box.innerHTML = \`<style>.glide-mistakes{box-sizing:border-box;position:fixed;inset:0;display:grid;place-items:start center;padding:24px 16px;background:var(--g-bg);font-family:var(--g-font);color:var(--g-text);overflow:auto}
+.glide-mistakes>div{box-sizing:border-box;max-width:560px;width:100%;background:var(--g-panel);border:1px solid var(--g-glass-line);border-top:4px solid var(--g-red);border-radius:20px;padding:20px;box-shadow:var(--g-shadow)}
+.glide-mistakes h1{font-size:20px;margin:0 0 4px}.glide-mistakes p{margin:0 0 14px;color:var(--g-muted)}
+.glide-mistakes li{margin:10px 0;font-family:var(--g-font-mono);font-size:14px;line-height:1.5}.glide-mistakes li.warning{color:var(--g-amber)}.glide-mistakes ul{padding-left:18px;margin:0}</style>
+<div><h1><span style="color:var(--g-accent-text)">◈</span> Flash found a mistake</h1><p>Fix it and save. This page updates by itself.</p><ul></ul></div>\`;
+  const list = box.querySelector("ul");
+  for (const p of problems) { const li = document.createElement("li"); li.className = p.level; li.textContent = p.message; list.append(li); }
+  if (!problems.length) list.innerHTML = "<li>Something stopped your app from starting. Look at the terminal for details.</li>";
+  document.body.append(box);
+});
+` : `${head}import app from "virtual:glide-app";
+$.start(document.getElementById("app"), app);
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js");
+`);
+  return dot;
+}
+
+function viteConfig(dir: string, dev: boolean) {
+  dir = realpathSync(dir); // Vite works with real paths; a folder reached through a link (like /var on a Mac) would confuse it
+  const { settings, problems } = buildProject(dir);
+  const root = scaffold(dir, settings, dev);
+  return {
+    settings, problems,
+    config: {
+      root, base: "./", configFile: false as const, logLevel: "warn" as const, clearScreen: false,
+      publicDir: join(dir, "public"),
+      plugins: [glide(dir, { dev })],
+      resolve: { alias: [
+        { find: /^@glide-dev\/runtime$/, replacement: join(PACKAGES, "runtime", "src", "index.ts") },
+        { find: /^@glide-dev\/runtime\/(.*)$/, replacement: join(PACKAGES, "runtime", "$1") },
+      ] },
+      server: { fs: { allow: [PACKAGES, dir] }, hmr: { overlay: false } },
+    },
+  };
+}
+
+function report(problems: { level: string; message: string }[]) {
+  for (const p of problems) say(p.level === "error" ? red(`✗ ${p.message}`) : amber(`! ${p.message}`));
+}
+
+// ── run ──────────────────────────────────────────────────────
+export async function run(dir: string, port = 5180): Promise<number> {
+  if (!existsSync(dir)) { say(red(`There's no folder ${dir}.`)); return 1; }
+  const { createServer } = await import("vite");
+  const { config, problems, settings } = viteConfig(dir, true);
+  report(problems);
+  const server = await createServer({ ...config, server: { ...config.server, port, host: true } });
+  await server.listen();
+  say(`${teal("◈")} ${settings.name || "Your app"} is running at ${teal(server.resolvedUrls?.local[0] ?? `http://localhost:${port}/`)}`);
+  say(`  Save any .glide file and the page updates. Mistakes show on the page in plain English. Ctrl-C stops.`);
+  return 0;
+}
+
+// ── build ────────────────────────────────────────────────────
+export async function build(dir: string): Promise<number> {
+  if (!existsSync(dir)) { say(red(`There's no folder ${dir}.`)); return 1; }
+  dir = realpathSync(dir);
+  const { config, problems, settings } = viteConfig(dir, false);
+  report(problems);
+  if (problems.some((p) => p.level === "error")) { say(red("Fix the mistakes above, then build again.")); return 1; }
+  const { build: viteBuild } = await import("vite");
+  const dist = join(dir, "dist");
+  await viteBuild({ ...config, build: { outDir: dist, emptyOutDir: true, reportCompressedSize: false } });
+  addPwa(dist, settings);
+  say(`${teal("◈")} Built ${settings.name || "your app"} in dist/. It can be installed, and it works offline.`);
+  return 0;
+}
+
+/** Serve the finished app in dist/ (to try installing it and going offline). */
+export async function preview(dir: string, port = 5181): Promise<number> {
+  const { preview: vitePreview } = await import("vite");
+  if (!existsSync(join(dir, "dist"))) { say(red("There's no finished app yet. Run glide build first.")); return 1; }
+  const server = await vitePreview({ root: dir, configFile: false, logLevel: "warn", build: { outDir: "dist" }, preview: { port, host: true } });
+  say(`${teal("◈")} The finished app is at ${teal(server.resolvedUrls?.local[0] ?? `http://localhost:${port}/`)}`);
+  return 0;
+}
+
+// ── publish ──────────────────────────────────────────────────
+export function publish(): number {
+  say(`${teal("◈")} Drop Store isn't open yet. When it is, glide publish will put your app there.`);
+  say(`  For now, the files in dist/ can go on any web host.`);
+  return 0;
+}
+
+export async function main(args: string[], cwd: string): Promise<number> {
+  const [cmd, arg] = args;
+  const port = Number(args.find((a) => a.startsWith("--port="))?.slice(7)) || undefined;
+  switch (cmd) {
+    case "create": return create(arg, cwd);
+    case "run": return run(resolve(cwd, arg && !arg.startsWith("--") ? arg : "."), port);
+    case "build": return build(resolve(cwd, arg && !arg.startsWith("--") ? arg : "."));
+    case "preview": return preview(resolve(cwd, arg && !arg.startsWith("--") ? arg : "."), port);
+    case "publish": return publish();
+    case undefined: case "help": case "--help": case "-h": say(HELP); return 0;
+    default: say(red(`I don't know "glide ${cmd}".`)); say(HELP); return 1;
+  }
+}

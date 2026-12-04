@@ -1,0 +1,8 @@
+-- Your app's settings and the bar at the bottom.
+-- Each screen lives in its own file in the screens folder.
+name: "My App"
+theme: auto
+
+Nav
+  Home → /
+  Settings → /settings

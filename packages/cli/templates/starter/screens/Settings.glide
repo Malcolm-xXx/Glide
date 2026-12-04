@@ -1,0 +1,7 @@
+Screen(Settings)
+  Title("Settings") {huge}
+
+  Card
+    Toggle("Notifications", alerts) → Toast("Notifications on")
+    Divider
+    Text("This app works offline once it's installed.") {gray}

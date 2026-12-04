@@ -1,0 +1,9 @@
+count is 0
+
+Screen(Home)
+  Title("Hello!") {huge}
+  Text("Change this file (screens/Home.glide) and save. The page updates by itself.") {gray}
+
+  Card {animate: slide-up}
+    Title("You tapped " count " times")
+    Button("Tap me") → count is count + 1

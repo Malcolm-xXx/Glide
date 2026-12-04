@@ -97,7 +97,7 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
 <div class="wrap">
 
 <header>
-  <div class="eyebrow">Glide Framework + Drop Store · Build Map · Updated Dec 4 2026 · Milestone 1, batch 5 done</div>
+  <div class="eyebrow">Glide Framework + Drop Store · Build Map · Updated Dec 4 2026 · Milestone 1 done (6 of 6 batches)</div>
   <h1>Everything to build, in order</h1>
   <p class="muted">The full project on one page. Framework first, then store, then ecosystem. Click any box to see its details and light up its path. This map is also kept in the repo at <code>docs/build-map.html</code>.</p>
   <div class="progress" id="prog"></div>
@@ -216,7 +216,7 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
       <li class="done">Batch 3 — Validator + plain-English errors<small>Done Dec 4 · "Did you mean Button?" · hover-to-explain · fold code families in Studio</small></li>
       <li class="done">Batch 4 — Runtime + code generator<small>Done Dec 4 · your code runs: type Glide, the phone in Studio works · tap a line ↔ its part glows</small></li>
       <li class="done">Batch 5 — the 15 Fluid components, real<small>Done Dec 4 · Components page in Studio: each component's code next to the real thing · motion: lift, press, swipe, scroll-in, {tilt} {flip} {depth}</small></li>
-      <li>Batch 6 — CLI + PWA by default<small><code>glide create</code> · <code>glide run</code> · <code>glide build</code> · manifest + service worker + offline · <code>glide publish</code> stub</small></li>
+      <li class="done">Batch 6 — CLI + PWA by default<small>Done Dec 4 · <code>glide create</code> · <code>glide run</code> · <code>glide build</code> · manifest + service worker + offline · <code>glide publish</code> stub</small></li>
       <li>After Milestone 1 — Glide 3D (proposed)<small>Checked Dec 4: possible · Model("shoe.glb") {spin} · Scene with Light and Camera · loads only where used · see docs/3D-AND-MOTION.md</small></li>
     </ul></div>
     <div class="clist"><h3><span class="sdot d-todo"></span>Still to design</h3><ul>
@@ -236,6 +236,7 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
       <li>Store safety policy details</li>
     </ul></div>
     <div class="clist" id="log"><h3><span class="sdot d-ok"></span>Build log</h3><ul>
+      <li class="done">Dec 4 · Batch 6 — make your own app, install it, use it offline<small>glide create my-app makes a starter app (app.glide plus a screens folder) · glide run opens it and updates the page every time you save; mistakes show on the page in plain English with their file and line · glide build makes the finished app: 3.8 kb of JavaScript (gzipped), a manifest, the ◈ icons and a service worker · checked in a real Chrome: with the app's server switched off, the app still opened and its button still worked · glide publish says Drop Store isn't open yet · the Loader is round again, with its words beside it · 272 tests passing · Milestone 1 is done</small></li>
       <li class="done">Dec 4 · Batch 5 — the components are real, and they move<small>Studio's new Components page shows all 15, each built by Flash from the code above it · the Design page phones are real now, not mockups · motion: Cards with → lift and press, {hover: glow}, {tilt} leans toward the mouse, Card {flip} turns over, List(…, swipe) slides, {animate: …, on: scroll} waits until you reach it, {depth} floats · all of it stops when the phone asks for reduced motion · several apps can now run on one page · 254 tests passing</small></li>
       <li class="done">Dec 4 · Batch 4 — your code runs<small>Flash now writes JavaScript · a tiny signals engine updates only the words and parts that change (no Virtual DOM) · → moves between screens, back goes back, Nav shows where you are · Data("…") loads lists with a Loader, then the rows, or a plain "I couldn't load…" · if shows and hides parts · Input, Toggle, Toast and Sheet work · Studio: a live phone next to your code, the JavaScript tab, put the cursor on a line and its part glows, tap the phone and its line lights up, a mistake keeps the last working version on the phone · 213 tests passing</small></li>
       <li class="done">Dec 4 · Motion is in the plan (your call)<small>Hover lift, tap press, swipe carousel, fade in on scroll and the free 3D-looking {tilt} {flip} {depth} are part of batch 5 · Studio: long lines now wrap under their own branch instead of breaking the tree</small></li>
@@ -383,10 +384,10 @@ const ARCH = {
   cols:[[20,"Developer"],[260,"Glide Framework"],[530,"Drop Store"],[800,"End User"]],
   nodes:[
     {id:"dev",x:20,y:120,t:"Anyone building",s:"Writes plain-English .glide",st:"ok",what:"Anyone who can describe an app: students, designers, business owners, developers.",detail:"Writes screens in plain English with 12 symbols, e.g. Button(\"Install\") → install[app]. Uses glide create, glide run and glide build, or Glide Studio to see it live. Publishes to Drop Store."},
-    {id:"cli",x:260,y:40,t:"Glide CLI",s:"create · run · build · publish",st:"todo",what:"4 commands. That's it.",detail:"glide create my-app → starter app. glide run → live preview with plain-English errors. glide build → tiny PWA bundle with manifest + service worker. glide publish → submits to Drop Store (stub until the store exists). Batch 6."},
+    {id:"cli",x:260,y:40,t:"Glide CLI",s:"create · run · build · publish",st:"ok",what:"4 commands. That's it.",detail:"glide create my-app → starter app. glide run → live preview with plain-English errors. glide build → tiny PWA bundle with manifest + service worker. glide publish → submits to Drop Store (stub until the store exists). Batch 6."},
     {id:"components",x:260,y:140,t:"Flash + Fluid",s:"Compiler + 15 components",st:"wip",what:"Flash turns plain English into a tiny, fast app. Fluid is how it looks.",detail:"Flash: Parser → Validator → plain-English errors → Code generator, output uses signals with no Virtual DOM. Fluid: Screen, Nav, Card, Title, Text, Button, Image, Badge, Input, List, Toggle, Divider, Loader, Toast, Sheet. Styles are done (batch 1); the compiler is next (batches 2–4)."},
     {id:"tokens",x:260,y:240,t:"Design Tokens",s:"tokens.css · dark + light",st:"ok",what:"Every color, size and shape in one file. Built in batch 1.",detail:"#0A0A0F background, #00C9A7 accent, 11 color words, 5 size words, 4px grid, glass cards, floating pill nav. Dark, light and auto themes. Apps use the phone's own font; custom fonts with font:."},
-    {id:"manifest",x:260,y:340,t:"PWA Core",s:"Manifest + Service Worker",st:"todo",what:"What makes it installable. Automatic, never written by hand.",detail:"glide build generates the Web App Manifest (name, ◈ icon, colors, standalone) and a service worker (cache-first app shell, network-first data, offline fallback). Batch 6."},
+    {id:"manifest",x:260,y:340,t:"PWA Core",s:"Manifest + Service Worker",st:"ok",what:"What makes it installable. Automatic, never written by hand.",detail:"glide build generates the Web App Manifest (name, ◈ icon, colors, standalone) and a service worker (cache-first app shell, network-first data, offline fallback). Batch 6."},
     {id:"store-pwa",x:530,y:40,t:"Drop Store",s:"PWA built on Glide",st:"todo",what:"The store is itself a PWA. Built using Fluid components.",detail:"Homepage: Hybrid Feed (Hero → category pills → rows → ranked list). Users install apps from here with no App Store needed."},
     {id:"store-db",x:530,y:140,t:"App Catalogue",s:"Apps submitted by developers",st:"todo",what:"Where published apps live.",detail:"Each listing has: name, description, URL, screenshots, category, install count, reviews. Safety scanning on submit."},
     {id:"store-safety",x:530,y:240,t:"Safety Layer",s:"Scan · verify · report",st:"todo",what:"Automated scanning + developer verification + community reporting + ToS.",detail:"Automated URL scanning on submit. Developer identity verification. Community flag system. One strike policy for violations."},
@@ -432,14 +433,14 @@ const FW = {
     {id:"c4",x:680,y:160,t:"15 Fluid components",s:"Real, compiled, with motion",st:"ok",what:"Built in batch 5: Flash builds all 15 for real, and they move. See them in Studio's Components page.",detail:"Screen, Nav, Card, Title, Text, Button, Image, Badge, Input, List, Toggle, Divider, Loader, Toast, Sheet. Accessible by default. Motion: lift on hover, press on tap, swipe carousel, fade in on scroll, {tilt} {flip} {depth}; follows reduce-motion. Studio Components gallery in dark + light."},
     {id:"c5",x:900,y:160,t:"BottomNav",s:"Floating pill (styled)",st:"ok",what:"The floating pill navigation. Designed and styled in batch 1.",detail:"Pill: rgba(22,22,32,0.85) dark / white light. Active tab: solid #00C9A7, 70px wide. Inactive: 52px, #606080. 20px bottom gap. Icons picked automatically from the tab word."},
     // Row 3
-    {id:"p1",x:20,y:280,t:"Web App Manifest",s:"Generated automatically",st:"todo",what:"What makes the PWA installable.",detail:"name, short_name, ◈ icons, theme_color #00C9A7, background_color #0A0A0F, display: standalone. Written by glide build, never by hand."},
-    {id:"p2",x:240,y:280,t:"Service Worker",s:"Offline + cache strategy",st:"todo",what:"Cache-first for shell, network-first for data.",detail:"App shell cached on install. Data network-first with stale-while-revalidate. Offline fallback page. Custom fonts cached too."},
+    {id:"p1",x:20,y:280,t:"Web App Manifest",s:"Generated automatically",st:"ok",what:"What makes the PWA installable.",detail:"name, short_name, ◈ icons, theme_color #00C9A7, background_color #0A0A0F, display: standalone. Written by glide build, never by hand."},
+    {id:"p2",x:240,y:280,t:"Service Worker",s:"Offline + cache strategy",st:"ok",what:"Cache-first for shell, network-first for data.",detail:"App shell cached on install. Data network-first with stale-while-revalidate. Offline fallback page. Custom fonts cached too."},
     {id:"p3",x:460,y:280,t:"Install prompt",s:"Android 1-tap, iOS guided",st:"todo",what:"Smart install UX per platform.",detail:"Android: intercept beforeinstallprompt, show custom UI. iOS: guided Share → Add to Home Screen overlay. Desktop: install button."},
-    {id:"p4",x:680,y:280,t:"Themes + fonts",s:"theme: · font:",st:"todo",what:"Dark, light or auto, plus your own font.",detail:"theme: auto follows the phone. font: \"fonts/MyBrand.woff2\" bundles and caches your font. Tokens are already done; this wires them into app.glide."},
+    {id:"p4",x:680,y:280,t:"Themes + fonts",s:"theme: · font:",st:"wip",what:"Dark, light or auto, plus your own font.",detail:"theme: auto follows the phone. font: \"fonts/MyBrand.woff2\" bundles and caches your font. Tokens are already done; this wires them into app.glide."},
     // Row 4
-    {id:"dx1",x:20,y:400,t:"glide create",s:"Starter app",st:"todo",what:"glide create my-app → a working app in seconds.",detail:"Generates app.glide and screens/Home.glide. Nothing else to configure."},
-    {id:"dx2",x:240,y:400,t:"glide run",s:"Live preview",st:"todo",what:"Hot reload with plain-English errors on screen.",detail:"Vite under the hood with a .glide plugin. Errors show as friendly messages, never stack traces."},
-    {id:"dx3",x:460,y:400,t:"glide build",s:"Under 5kb",st:"todo",what:"Optimised production bundle.",detail:"Tree shaking, manifest + service worker generation, size check against the 5kb target."},
+    {id:"dx1",x:20,y:400,t:"glide create",s:"Starter app",st:"ok",what:"glide create my-app → a working app in seconds.",detail:"Generates app.glide and screens/Home.glide. Nothing else to configure."},
+    {id:"dx2",x:240,y:400,t:"glide run",s:"Live preview",st:"ok",what:"Hot reload with plain-English errors on screen.",detail:"Vite under the hood with a .glide plugin. Errors show as friendly messages, never stack traces."},
+    {id:"dx3",x:460,y:400,t:"glide build",s:"Under 5kb",st:"ok",what:"Optimised production bundle.",detail:"Tree shaking, manifest + service worker generation, size check against the 5kb target."},
     // Row 5
     {id:"pub1",x:20,y:524,t:"glide publish",s:"Submit to Drop Store",st:"todo",what:"One command to submit.",detail:"Milestone 1 ships a stub (\"Drop Store isn't open yet\"). Later: validates manifest, runs safety checks, uploads listing, submits to review queue."},
     {id:"pub2",x:240,y:524,t:"npm publish",s:"@glide-dev/* (placeholder)",st:"todo",what:"Framework available on npm.",detail:"Final package names wait on the naming decision (npm \"glide\" is taken). Packages: flash, runtime, cli."},
@@ -531,7 +532,7 @@ draw("eco-svg",  ECO,  "eco-panel");
   [ARCH,FW,STORE,ECO].forEach(G=>G.nodes.forEach(n=>c[n.st]++));
   const total=c.ok+c.wip+c.todo, pct=Math.round(c.ok/total*100);
   document.getElementById("prog").innerHTML=`
-    <div class="eyebrow">Progress · Milestone 1: batch 5 of 6 done</div>
+    <div class="eyebrow">Progress · Milestone 1: all 6 batches done</div>
     <div class="big">${pct}% done · ${c.ok} of ${total} nodes decided or built</div>
     <div class="bar"><span style="width:${c.ok/total*100}%;background:var(--ok)"></span><span style="width:${c.wip/total*100}%;background:var(--wip)"></span></div>
     <div class="nums"><b>${c.ok}</b> done &nbsp; <b>${c.wip}</b> in progress &nbsp; <b>${c.todo}</b> to build</div>`;

@@ -3,11 +3,15 @@
   "private": true,
   "description": "Glide: if you can describe it, you can build it.",
   "license": "MIT",
-  "workspaces": ["packages/*", "apps/*"],
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
   "scripts": {
     "test": "vitest run",
     "test:watch": "vitest",
-    "studio": "npm run dev -w @glide-dev/studio"
+    "studio": "npm run dev -w @glide-dev/studio",
+    "glide": "node packages/cli/bin/glide.mjs"
   },
   "devDependencies": {
     "typescript": "^5.6.0",

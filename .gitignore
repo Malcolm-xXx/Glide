@@ -3,3 +3,5 @@ dist
 .DS_Store
 *.log
 apps/studio/public/test-results.json
+.cache
+sandbox

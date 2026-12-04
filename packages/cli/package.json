@@ -3,5 +3,7 @@
   "version": "0.0.0",
   "type": "module",
   "license": "MIT",
-  "main": "src/index.ts"
+  "bin": { "glide": "bin/glide.mjs" },
+  "main": "src/cli.ts",
+  "dependencies": { "@glide-dev/flash": "*", "@glide-dev/runtime": "*", "vite": "^5.4.0" }
 }
