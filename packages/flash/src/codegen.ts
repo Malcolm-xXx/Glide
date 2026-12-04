@@ -1,0 +1,245 @@
+// The code generator: turns a checked Glide tree into plain JavaScript that calls
+// the runtime (@glide-dev/runtime). One signal per value that changes, direct DOM,
+// no Virtual DOM. In dev mode every element remembers its line, for code ↔ screen links.
+
+import type * as A from "./ast";
+import { COMPONENTS } from "./parser";
+import { SIZES } from "./validator";
+
+export interface CodegenOptions {
+  /** "function": a function body taking the runtime as `$` (Studio runs this). "module": an ES module (the CLI writes this). */
+  format?: "function" | "module";
+  /** Tag elements with their source line (Studio). Left out of production builds. */
+  dev?: boolean;
+}
+
+const FILE = /\.(png|jpe?g|gif|svg|webp|avif|ico)$/i;
+const RESERVED = new Set("break case catch class const continue debugger default delete do else export extends false finally for function if import in instanceof new null return super switch this throw true try typeof var void while with yield let static await enum implements interface package private protected public arguments eval undefined".split(" "));
+const CONTAINERS = new Set(["Screen", "Card", "List", "Sheet", "Nav"]);
+const isName = (s: string) => /^\p{Lu}/u.test(s);
+const q = (s: string) => JSON.stringify(s);
+
+/** A Glide value name as a safe JavaScript name: `count` stays `count`, `new` becomes `new_`. */
+export function ident(name: string) {
+  const s = name.replace(/[^\p{L}\p{N}_$]/gu, "_");
+  return RESERVED.has(s) || /^\p{N}/u.test(s) ? `${s}_` : s;
+}
+
+export function generate(program: A.Program, options: CodegenOptions = {}): string {
+  const dev = options.dev ?? false;
+  const out: string[] = [];
+  const signals = new Map<string, string>(); // name → initial code
+
+  // ── Values ────────────────────────────────────────────────
+  const value = (e: A.Expr | A.Item | A.NamedArg): string => {
+    switch (e.kind) {
+      case "Text": return q(e.value);
+      case "Number": return String(e.value);
+      case "Color": return q(e.value);
+      case "Ref": {
+        const whole = e.path.join(".");
+        const head = e.path[0]!;
+        if (isName(head) || FILE.test(whole)) return q(whole);
+        if (whole === "true" || whole === "false") return whole;
+        const base = `${ident(head)}()`;
+        return e.path.length > 1 ? `$.at(${base}, ${JSON.stringify(e.path.slice(1))})` : base;
+      }
+      case "Join": return e.parts.map((p) => `$.str(${value(p)})`).join(" + ");
+      case "Fallback": return `$.or(${value(e.value)}, () => ${value(e.fallback)})`;
+      case "Math": return `$.math(${q(e.op)}, ${value(e.left)}, ${value(e.right)})`;
+      case "Negate": return `-(${value(e.value)})`;
+      case "Call": return e.name === "Data" && e.args[0] ? `$.data(${value(e.args[0])})` : "undefined";
+      case "Item": return value(e.value);
+      case "NamedArg": return value(e.value);
+    }
+  };
+  const getter = (e: A.Expr | undefined) => (e ? `() => ${value(e)}` : "undefined");
+
+  const condition = (c: A.Condition): string => {
+    switch (c.kind) {
+      case "Is": return `${c.negated ? "!" : ""}$.eq(${value(c.left)}, ${value(c.right)})`;
+      case "Not": return `!(${condition(c.value)})`;
+      case "And": return `(${condition(c.left)} && ${condition(c.right)})`;
+      case "Or": return `(${condition(c.left)} || ${condition(c.right)})`;
+      case "Truthy": return `$.truthy(${value(c.value)})`;
+    }
+  };
+
+  // ── Actions (after →) ─────────────────────────────────────
+  const action = (a: A.Action): string => {
+    switch (a.kind) {
+      case "Route": return `$.go(${q(a.path)}${a.with ? `, ${value(a.with)}` : ""})`;
+      case "Back": return "$.back()";
+      case "Set": return `${ident(a.target[0]!)}.set(${value(a.value)})`;
+      case "Do": return a.name === "install"
+        ? `$.toast("Installing arrives with Drop Store.")`
+        : `$.toast(${q(`"${a.name}" isn't something Glide can do yet.`)})`;
+      case "Call":
+        if (a.name === "Toast") return `$.toast($.str(${a.args[0] && a.args[0].kind !== "NamedArg" ? value(a.args[0]) : '""'}))`;
+        if (a.name === "Sheet") return `$.sheet(() => [${kids(a.args, 3).join(", ")}])`;
+        return "";
+      case "Chain": {
+        const steps = a.steps.map(action).join("; ");
+        return a.catch ? `try { ${steps} } catch { ${action(a.catch)} }` : steps;
+      }
+    }
+  };
+
+  // ── Looks ({ }) ───────────────────────────────────────────
+  const opts = (c: { name?: string; line: number; styles?: A.Style[]; action?: A.Action }, extra: string[] = []) => {
+    const cls: string[] = [], style: Record<string, string> = {};
+    const paint = (color: string) => {
+      if (c.name === "Button") { style.background = color; style.color = "#fff"; }
+      else if (c.name === "Badge") style["--g-badge"] = style["--g-badge-text"] = color;
+      else style.color = color;
+    };
+    for (const s of c.styles ?? []) {
+      if (s.kind === "Ref") {
+        const w = s.path.join(".");
+        if (SIZES.includes(w)) style["font-size"] = `var(--g-${w})`;
+        else if (w === "bold") cls.push("g-bold");
+        else if (w === "ghost") cls.push("g-ghost");
+        else if (w === "gray" && c.name !== "Button") cls.push("g-gray");
+        else if (w === "teal" && c.name === "Button") { /* teal is already the Button's color */ }
+        else paint(`var(--g-${w})`);
+      } else if (s.kind === "Color") paint(s.value);
+      else if (s.kind === "Number") style["font-size"] = `${s.value}px`;
+      else if (s.kind === "NamedArg" && s.name === "animate" && s.value.kind === "Ref") cls.push(`g-animate-${s.value.path.join(".")}`);
+    }
+    const parts = [...extra];
+    if (dev) parts.push(`line: ${c.line}`);
+    if (cls.length) parts.push(`cls: ${JSON.stringify(cls)}`);
+    if (Object.keys(style).length) parts.push(`style: ${JSON.stringify(style)}`);
+    if (c.action) parts.push(`tap: () => { ${action(c.action)} }`);
+    return `{ ${parts.join(", ")} }`;
+  };
+
+  // ── Components ────────────────────────────────────────────
+  const pad = (n: number) => "  ".repeat(n);
+  const named = (c: A.Call, n: string) => (c.args.find((a) => a.kind === "NamedArg" && a.name === n) as A.NamedArg | undefined)?.value;
+  const positional = (c: A.Call) => c.args.filter((a): a is A.Expr => a.kind !== "NamedArg" && a.kind !== "Item" && !(a.kind === "Call" && COMPONENTS.has(a.name) && a.name !== "Data"));
+  const isOption = (a: A.Expr, words: string[]) => a.kind === "Ref" && a.path.length === 1 && words.includes(a.path[0]!);
+
+  /** The parts inside a container, as JavaScript expressions. */
+  function kids(args: A.Arg[], depth: number): string[] {
+    const list: string[] = [];
+    for (const a of args) {
+      if (a.kind === "Call" && COMPONENTS.has(a.name) && a.name !== "Data") list.push(node(a, depth));
+      else if (a.kind === "Item") list.push(item(a, depth));
+    }
+    return list;
+  }
+  const block = (items: string[], depth: number) =>
+    items.length ? `[\n${items.map((i) => pad(depth + 1) + i).join(",\n")},\n${pad(depth)}]` : "[]";
+
+  /** `Account → /account` or `Saved apps → /saved`: a row that goes somewhere. */
+  function item(it: A.Item, depth: number): string {
+    const label = it.value.kind === "Ref" ? q(it.value.path.join("."))
+      : it.value.kind === "Join" && it.value.parts.every((p) => p.kind === "Ref") ? q(it.value.parts.map((p) => (p as A.Ref).path.join(".")).join(" "))
+      : value(it.value);
+    const made = `$.Row(() => ${label}, ${opts(it)})`;
+    return it.condition ? `$.when(() => ${condition(it.condition)}, () => [${made}])` : made;
+  }
+
+  function node(c: A.Call, depth: number): string {
+    const made = build(c, depth);
+    return c.condition ? `$.when(() => ${condition(c.condition)}, () => [${made}])` : made;
+  }
+
+  function build(c: A.Call, depth: number): string {
+    const pos = positional(c);
+    switch (c.name) {
+      case "Card":
+      case "Sheet":
+        return `$.Card(${opts(c)}, ${block(kids(c.args, depth), depth)})`;
+      case "List": {
+        if (c.each) {
+          const src = c.each.source;
+          const signalRef = src.path.length === 1 && signals.has(src.path[0]!) ? ident(src.path[0]!) : "null";
+          const rows = `$.each(${signalRef}, ${getter(src)}, (${ident(c.each.item)}) => ${block(kids(c.args, depth + 1), depth + 1)}, true)`;
+          return `$.List(${opts(c)}, [${rows}])`;
+        }
+        return `$.List(${opts(c)}, ${block(kids(c.args, depth), depth)})`;
+      }
+      case "Title": case "Text": case "Badge": case "Button":
+        return `$.${c.name}(${getter(pos[0])}, ${opts(c)})`;
+      case "Image": {
+        const src = pos.find((a) => !isOption(a, ["lazy"]));
+        return `$.Image(${getter(src)}, ${getter(named(c, "about"))}, ${pos.some((a) => isOption(a, ["lazy"]))}, ${opts(c)})`;
+      }
+      case "Input": {
+        const v = pos.find((a) => a.kind === "Ref") as A.Ref | undefined;
+        return `$.Input(${v ? ident(v.path[0]!) : "$.signal(\"\")"}, ${getter(named(c, "hint"))}, ${opts(c)})`;
+      }
+      case "Toggle": {
+        const label = pos.find((a) => a.kind !== "Ref");
+        const v = pos.find((a) => a.kind === "Ref") as A.Ref | undefined;
+        return `$.Toggle(${getter(label)}, ${v ? ident(v.path[0]!) : "$.signal(false)"}, ${opts(c)})`;
+      }
+      case "Loader": return `$.Loader(${getter(pos[0])}, ${opts(c)})`;
+      case "Divider": return `$.Divider(${opts(c)})`;
+      case "Nav": {
+        const top = pos.some((a) => isOption(a, ["top"]));
+        const links = c.args.filter((a): a is A.Item => a.kind === "Item" && a.action?.kind === "Route").map((a) => {
+          const label = a.value.kind === "Ref" ? a.value.path.join(".") : a.value.kind === "Text" ? a.value.value : "";
+          return `{ label: ${q(label)}, path: ${q((a.action as A.Route).path)}${dev ? `, line: ${a.line}` : ""} }`;
+        });
+        return `$.Nav(${q(top ? "top" : "bottom")}, [${links.join(", ")}], ${opts(c)})`;
+      }
+      case "Toast": return `$.Text(${getter(pos[0])}, ${opts(c)})`;
+      case "Screen": return `$.Screen(${opts(c)}, ${block(kids(c.args, depth), depth)})`;
+      default: return `$.Text(() => "", {})`;
+    }
+  }
+
+  // ── The file ──────────────────────────────────────────────
+  // Values first: `count is 0`, `apps is Data("…")`, then values Inputs and Toggles set up.
+  for (const s of program.body) if (s.kind === "State") signals.set(s.name, s.value.kind === "Call" && s.value.name === "Data" ? value(s.value) : `$.signal(${value(s.value)})`);
+  const findSelf = (n: unknown): void => {
+    if (!n || typeof n !== "object") return;
+    if (Array.isArray(n)) return n.forEach(findSelf);
+    const c = n as A.Call;
+    if (c.kind === "Call" && (c.name === "Input" || c.name === "Toggle"))
+      for (const a of c.args) if (a.kind === "Ref" && a.path.length === 1 && !isName(a.path[0]!) && !signals.has(a.path[0]!))
+        signals.set(a.path[0]!, `$.signal(${c.name === "Toggle" ? "false" : '""'})`);
+    for (const v of Object.values(c)) if (v && typeof v === "object") findSelf(v);
+  };
+  findSelf(program.body);
+
+  // Screens. Old style: the parts after a childless Screen(Home) belong to it.
+  const screens: { name: string; parts: string[] }[] = [];
+  const shared: string[] = [];
+  const settings: Record<string, string> = {};
+  let open: { name: string; parts: string[] } | null = null;
+  for (const s of program.body) {
+    if (s.kind === "Setting") { if (s.value.kind === "Text") settings[s.name] = s.value.value; else if (s.value.kind === "Ref") settings[s.name] = s.value.path.join("."); continue; }
+    if (s.kind === "State") continue;
+    if (s.kind === "Call" && s.name === "Screen") {
+      const first = s.args[0];
+      const name = first && first.kind === "Ref" ? first.path.join(".") : `Screen${screens.length + 1}`;
+      open = { name, parts: [] };
+      screens.push(open);
+      const inner = kids(s.args, 2);
+      if (inner.length) open.parts.push(...inner);
+      (open as { line?: number }).line = s.line;
+      continue;
+    }
+    if (s.kind === "Call" && s.name === "Nav") { shared.push(node(s, 1)); continue; }
+    const made = s.kind === "Item" ? item(s, 2) : node(s, 2);
+    if (!open) { open = { name: "Home", parts: [] }; screens.push(open); }
+    open.parts.push(made);
+  }
+
+  out.push("// Made by Flash from your Glide code. Don't edit this file: change the .glide file instead.");
+  if (options.format === "module") out.push(`import * as $ from "@glide-dev/runtime";`);
+  for (const [name, init] of signals) out.push(`const ${ident(name)} = ${init};`);
+  out.push("const screens = {");
+  for (const s of screens) {
+    const line = (s as { line?: number }).line;
+    out.push(`  ${q(s.name)}: () => $.Screen(${dev && line ? `{ line: ${line} }` : "{}"}, ${block(s.parts, 1)}),`);
+  }
+  out.push("};");
+  const app = `{ screens, shared: () => ${block(shared, 1)}, settings: ${JSON.stringify(settings)} }`;
+  out.push(options.format === "module" ? `export default ${app};` : `return ${app};`);
+  return out.join("\n") + "\n";
+}

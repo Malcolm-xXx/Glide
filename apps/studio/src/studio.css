@@ -207,3 +207,18 @@ main.page[hidden] { display: none; }
 .cm-tree-pipe, .cm-tree-tee { top: 0; bottom: 0; border-left: 1.5px solid var(--c); }
 .cm-tree-arm { top: .82em; width: calc(var(--w) * 1ch); border-top: 1.5px solid var(--c); }
 .cm-tree-end { top: 0; height: .82em; width: calc(var(--w) * 1ch); border-left: 1.5px solid var(--c); border-bottom: 1.5px solid var(--c); border-bottom-left-radius: 6px; }
+
+/* ── Batch 4: the live phone ─────────────────────────────── */
+.view-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.view-tabs button { font: inherit; font-size: 14px; cursor: pointer; color: var(--g-muted); background: transparent; border: 1px solid var(--g-line); border-radius: 999px; padding: 6px 14px; }
+.view-tabs button[aria-selected="true"] { color: var(--g-on-accent); background: var(--g-accent); border-color: var(--g-accent); }
+.view[hidden] { display: none; }
+.view[data-view="phone"] { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.view[data-view="phone"][hidden] { display: none; }
+.live-phone .glass-screen .g-screen { height: 100%; min-height: 0; overflow: hidden auto; scrollbar-width: none; }
+.live-phone.stale .glass-screen { filter: saturate(.4) opacity(.75); transition: filter .2s; }
+.phone-hint { text-align: center; max-width: 340px; margin: 0; }
+/* code ↔ screen links */
+.live-phone [data-line].glide-lit { outline: 2px solid var(--g-accent); outline-offset: 3px; border-radius: 10px; box-shadow: 0 0 0 6px color-mix(in srgb, var(--g-accent) 25%, transparent); transition: outline-color .2s; }
+.editor .cm-line.glide-line-lit { background: color-mix(in srgb, var(--g-accent) 18%, transparent); }
+.js-out { margin: 0; padding: 14px; border-radius: 14px; border: 1px solid var(--g-line); background: var(--g-surface); color: var(--g-text); font: 12.5px/1.6 var(--g-font-mono); overflow: auto; max-height: 64vh; white-space: pre; }

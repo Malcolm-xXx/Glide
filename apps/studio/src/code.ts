@@ -6,16 +6,19 @@ import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirro
 import { outline, type Outline, type CheckResult } from "@glide-dev/flash";
 import { glide } from "./glide-mode";
 import { treeLines, keepIndent, folding, wrapUnderBranch } from "./tree-guides";
+import { mountPhone } from "./phone";
 import counter from "@glide-dev/flash/examples/counter.glide?raw";
 import studioHome from "@glide-dev/flash/examples/studio-home.glide?raw";
 import studioSettings from "@glide-dev/flash/examples/studio-settings.glide?raw";
 import referenceHome from "@glide-dev/flash/examples/reference-home.glide?raw";
+import twoScreens from "@glide-dev/flash/examples/two-screens.glide?raw";
 
 export const samples: Record<string, string> = {
   Home: studioHome,
   Settings: studioSettings,
   "Old bracket style": referenceHome,
   Counter: counter,
+  "Three screens": twoScreens,
 };
 
 const SAVE_KEY = "glide-studio-code-v3"; // new key each time the samples change shape
@@ -50,7 +53,10 @@ export function mountCode() {
     treeEl.innerHTML = node(o, "0");
   }
 
+  const phone = mountPhone(() => view);
+
   function onCheck(r: CheckResult) {
+    phone.update(r);
     try { localStorage.setItem(SAVE_KEY, view?.state.doc.toString() ?? ""); } catch { /* ignore */ }
     const errors = r.problems.filter((p) => p.level === "error").length;
     const warnings = r.problems.length - errors;
@@ -88,6 +94,7 @@ export function mountCode() {
         treeLines,
         wrapUnderBranch,
         folding,
+        phone.extensions,
       ],
     }),
   });
@@ -103,6 +110,15 @@ export function mountCode() {
     const d = e.target as HTMLDetailsElement;
     if (d.open) collapsed.delete(d.dataset.path!); else collapsed.add(d.dataset.path!);
   }, true);
+
+  // Phone / tree / JavaScript tabs
+  const tabs = document.querySelector(".view-tabs")!;
+  tabs.addEventListener("click", (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>("[data-view]");
+    if (!b) return;
+    for (const t of tabs.querySelectorAll<HTMLElement>("[data-view]")) t.setAttribute("aria-selected", String(t === b));
+    for (const v of document.querySelectorAll<HTMLElement>(".view")) v.hidden = v.dataset.view !== b.dataset.view;
+  });
 
   // sample picker
   const picker = document.getElementById("samples")!;

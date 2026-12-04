@@ -1,0 +1,20 @@
+import { describe, it, expect } from "vitest";
+import { compile, ident } from "../src/index";
+import counter from "../examples/counter.glide?raw";
+
+describe("Code generator: Glide becomes plain JavaScript", () => {
+  it("the Counter becomes this module (snapshot)", () => expect(compile(counter, { format: "module" }).code).toMatchSnapshot());
+  it("count is 0 becomes one signal", () => expect(compile("count is 0").code).toContain("const count = $.signal(0);"));
+  it("Data(…) loads from the internet", () => expect(compile('apps is Data("https://x.com")').code).toContain('const apps = $.data("https://x.com");'));
+  it("dev mode tags each element with its line; production leaves it out", () => {
+    expect(compile('Title("Hi")', { dev: true }).code).toContain("line: 1");
+    expect(compile('Title("Hi")').code).not.toContain("line:");
+  });
+  it("text joining becomes text added together", () =>
+    expect(compile('count is 0\nTitle("You tapped " count " times")').code).toContain('$.str("You tapped ") + $.str(count()) + $.str(" times")'));
+  it("| becomes a fallback", () => expect(compile('name is ""\nTitle(name | "friend")').code).toContain('$.or(name(), () => "friend")'));
+  it("if wraps the part so it can come and go", () => expect(compile('on is true\nBadge("New") if on').code).toContain("$.when(() => $.truthy(on()),"));
+  it("there is no code while there are mistakes", () => expect(compile('Buton("Go")').code).toBeNull());
+  it("warnings don't stop the code", () => expect(compile("Image(placeholder.png)").code).not.toBeNull());
+  it("Glide names that JavaScript reserves still work", () => expect(ident("new")).toBe("new_"));
+});

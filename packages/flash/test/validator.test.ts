@@ -4,6 +4,7 @@ import referenceHome from "../examples/reference-home.glide?raw";
 import studioHome from "../examples/studio-home.glide?raw";
 import studioSettings from "../examples/studio-settings.glide?raw";
 import counter from "../examples/counter.glide?raw";
+import twoScreens from "../examples/two-screens.glide?raw";
 
 const all = (src: string) => check(src).problems.map((p) => `${p.level}: ${p.message}`);
 const one = (src: string) => {
@@ -17,6 +18,7 @@ describe("Validator: the real screens are clean", () => {
     expect(all(studioHome)).toEqual(["warning: Line 14: install[…] arrives with Drop Store. Until then, this does nothing."]));
   it("the Settings sample has no problems (Toggle sets up its own value)", () => expect(all(studioSettings)).toEqual([]));
   it("the Counter sample has no problems", () => expect(all(counter)).toEqual([]));
+  it("the Three screens sample has no problems", () => expect(all(twoScreens)).toEqual([]));
   it("the old bracket-style screen has only the install note", () =>
     expect(all(referenceHome)).toEqual([expect.stringContaining("install[…] arrives with Drop Store")]));
 });

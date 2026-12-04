@@ -1,10 +1,11 @@
-// Flash: the Glide compiler. Batch 2 = reading Glide (lexer + parser). Batch 3 = checking it (validator).
+// Flash: the Glide compiler. Reads Glide (lexer + parser), checks it (validator), writes JavaScript (codegen).
 // No Node-only APIs here: Flash runs in the browser (Studio) as well as in the CLI.
 
 import { parse } from "./parser";
 import { validate, type Problem, type Use, type Decl } from "./validator";
 import type { Program } from "./ast";
 import type { Token } from "./lexer";
+import { generate, type CodegenOptions } from "./codegen";
 
 export { lex, KEYWORDS, SYMBOLS } from "./lexer";
 export type { Token, TokenType, FlashError, LexResult } from "./lexer";
@@ -13,6 +14,8 @@ export type { ParseResult } from "./parser";
 export { validate, suggest, SIZES, COLORS, STYLE_WORDS, ANIMATIONS, SETTINGS } from "./validator";
 export type { Problem, Use, Decl, CheckReport } from "./validator";
 export { explainToken, SYMBOL_HELP, KEYWORD_HELP, COMPONENT_HELP, WORD_HELP } from "./help";
+export { generate, ident } from "./codegen";
+export type { CodegenOptions } from "./codegen";
 export { outline, printOutline } from "./outline";
 export type { Outline } from "./outline";
 export type * from "./ast";
@@ -37,4 +40,10 @@ export function check(source: string): CheckResult {
   }
   const v = validate(r.program);
   return { program: r.program, tokens: r.tokens, ...v, ok: !v.problems.some((p) => p.level === "error") };
+}
+
+/** Read, check and turn Glide into JavaScript. `code` is null while there are errors. */
+export function compile(source: string, options: CodegenOptions = {}): CheckResult & { code: string | null } {
+  const r = check(source);
+  return { ...r, code: r.ok && r.program ? generate(r.program, options) : null };
 }

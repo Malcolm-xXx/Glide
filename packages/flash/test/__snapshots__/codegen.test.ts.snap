@@ -1,0 +1,16 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Code generator: Glide becomes plain JavaScript > the Counter becomes this module (snapshot) 1`] = `
+"// Made by Flash from your Glide code. Don't edit this file: change the .glide file instead.
+import * as $ from "@glide-dev/runtime";
+const count = $.signal(0);
+const screens = {
+  "Counter": () => $.Screen({}, [
+    $.Title(() => $.str("You tapped ") + $.str(count()) + $.str(" times"), { style: {"font-size":"var(--g-huge)"} }),
+    $.Button(() => "Add one", { tap: () => { count.set($.math("+", count(), 1)) } }),
+    $.when(() => !($.eq(count(), 0)), () => [$.Button(() => "Reset", { cls: ["g-ghost"], tap: () => { count.set(0) } })]),
+  ]),
+};
+export default { screens, shared: () => [], settings: {} };
+"
+`;

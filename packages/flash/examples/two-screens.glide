@@ -1,0 +1,19 @@
+-- Three screens and a Nav. Tap the icons at the bottom of the phone.
+Nav(bottom, Home → /, Saved → /saved, Profile → /profile)
+likes is 0
+
+Screen(Home)
+  Title("Home") {huge}
+  Text("Like it, then tap the heart below.") {gray}
+  Button("Like it") {pink} → likes is likes + 1
+  Text("Likes: " likes) {bold}
+
+Screen(Saved)
+  Title("Saved") {huge}
+  Text("You liked it " likes " times.") {gray}
+  Button("Go back") {ghost} → back
+
+Screen(Profile)
+  Title("Profile") {huge}
+  Input(name, hint: "Your name")
+  Title("Hi, " name | "there") {large}

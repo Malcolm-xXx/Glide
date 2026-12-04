@@ -70,9 +70,9 @@
 
   <main class="page" id="page-code" hidden>
     <section class="intro">
-      <p class="eyebrow">Batch 3 · How Flash reads and checks Glide</p>
-      <h1>Type Glide. Watch Flash read it.</h1>
-      <p class="lead">On the left is your code. On the right is how Flash understands it, as a tree: what each component contains, how it looks, what it does, and when it shows. Make a mistake and Flash explains it in plain English: red means it can't build, amber is a friendly note. Hover any word to see what it means. Click ▾ beside a line to fold its family. Type <code>-&gt;</code> and it becomes <code>→</code>.</p>
+      <p class="eyebrow">Batch 4 · Your code runs</p>
+      <h1>Type Glide. Watch it run.</h1>
+      <p class="lead">On the left is your code; on the right, the working app. Change a word and the phone changes. Tap things on the phone. Click a line of code and its part of the phone glows; tap a part of the phone and its line lights up. Mistakes show in plain English: red means it can't build, amber is a friendly note. Hover any word to see what it means. Type <code>-&gt;</code> and it becomes <code>→</code>.</p>
     </section>
     <div class="code-grid">
       <div class="code-left">
@@ -90,9 +90,23 @@
         </ul>
       </div>
       <div class="code-right">
-        <h2>What Flash sees</h2>
-        <p class="hint">Click any <b>line N</b> to find it in the code. Click a ▸ to fold a branch.</p>
-        <div id="tree" class="tree"></div>
+        <div class="view-tabs" role="tablist" aria-label="What to show">
+          <button role="tab" data-view="phone" aria-selected="true">Phone</button>
+          <button role="tab" data-view="tree" aria-selected="false">What Flash sees</button>
+          <button role="tab" data-view="js" aria-selected="false">The JavaScript</button>
+        </div>
+        <div class="view" data-view="phone">
+          <div class="phone live-phone"><div class="glass-screen" id="live"></div></div>
+          <p class="hint phone-hint" id="phone-note">The phone runs your code. Example web addresses get pretend data, so lists fill in.</p>
+        </div>
+        <div class="view" data-view="tree" hidden>
+          <p class="hint">Click any <b>line N</b> to find it in the code. Click a ▸ to fold a branch.</p>
+          <div id="tree" class="tree"></div>
+        </div>
+        <div class="view" data-view="js" hidden>
+          <p class="hint">This is what Flash writes for you. You never edit it: change the Glide instead.</p>
+          <pre id="js" class="js-out"></pre>
+        </div>
       </div>
     </div>
   </main>
