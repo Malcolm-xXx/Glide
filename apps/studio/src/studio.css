@@ -66,3 +66,111 @@ figcaption { width: 100%; max-width: 440px; }
 .chips span b { color: var(--g-accent-text); margin-right: 6px; font-family: var(--g-font-mono); font-size: 12px; }
 
 .copied { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 99; }
+
+/* ── Batch 2: Code page ─────────────────────────────────────── */
+/* Syntax colors come from the Fluid tokens. In light mode they're darkened so they stay readable on white. */
+:root, [data-theme="dark"] {
+  --syn-comp: var(--g-teal); --syn-str: var(--g-amber); --syn-sym: var(--g-purple);
+  --syn-num: var(--g-coral); --syn-state: var(--g-blue); --syn-err: var(--g-red);
+  --syn-b0: var(--g-pink); --syn-b1: var(--g-green); --syn-b2: var(--g-blue);
+}
+[data-theme="light"] {
+  --syn-comp: color-mix(in srgb, var(--g-teal) 60%, #000); --syn-str: color-mix(in srgb, var(--g-amber) 55%, #000);
+  --syn-sym: color-mix(in srgb, var(--g-purple) 70%, #000); --syn-num: color-mix(in srgb, var(--g-coral) 70%, #000);
+  --syn-state: color-mix(in srgb, var(--g-blue) 70%, #000); --syn-err: color-mix(in srgb, var(--g-red) 80%, #000);
+  --syn-b0: color-mix(in srgb, var(--g-pink) 70%, #000); --syn-b1: color-mix(in srgb, var(--g-green) 55%, #000); --syn-b2: color-mix(in srgb, var(--g-blue) 70%, #000);
+}
+@media (prefers-color-scheme: light) {
+  [data-theme="auto"] {
+    --syn-comp: color-mix(in srgb, var(--g-teal) 60%, #000); --syn-str: color-mix(in srgb, var(--g-amber) 55%, #000);
+    --syn-sym: color-mix(in srgb, var(--g-purple) 70%, #000); --syn-num: color-mix(in srgb, var(--g-coral) 70%, #000);
+    --syn-state: color-mix(in srgb, var(--g-blue) 70%, #000); --syn-err: color-mix(in srgb, var(--g-red) 80%, #000);
+    --syn-b0: color-mix(in srgb, var(--g-pink) 70%, #000); --syn-b1: color-mix(in srgb, var(--g-green) 55%, #000); --syn-b2: color-mix(in srgb, var(--g-blue) 70%, #000);
+  }
+}
+.g-syn-comp { color: var(--syn-comp); font-weight: 600; }
+.g-syn-str { color: var(--syn-str); }
+.g-syn-sym { color: var(--syn-sym); font-weight: 600; }
+.g-syn-num { color: var(--syn-num); }
+.g-syn-state { color: var(--syn-state); }
+.g-syn-comma { color: var(--g-subtle); }
+.g-syn-b0 { color: var(--syn-b0); font-weight: 700; }
+.g-syn-b1 { color: var(--syn-b1); font-weight: 700; }
+.g-syn-b2 { color: var(--syn-b2); font-weight: 700; }
+.g-syn-match { background: color-mix(in srgb, currentColor 22%, transparent); outline: 1px solid currentColor; border-radius: 3px; }
+.g-syn-err { color: var(--syn-err); text-decoration: wavy underline var(--syn-err); text-underline-offset: 3px; }
+
+.code-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 24px; align-items: start; margin-top: -24px; }
+@media (max-width: 900px) { .code-grid { grid-template-columns: 1fr; } }
+.code-left, .code-right { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.code-toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; color: var(--g-muted); font-size: 14px; }
+.samples { display: flex; gap: 6px; flex-wrap: wrap; }
+.samples button {
+  font: inherit; font-size: 13px; cursor: pointer; color: var(--g-text); background: var(--g-surface);
+  border: 1px solid var(--g-line); border-radius: 999px; padding: 4px 12px;
+}
+.samples button:hover { border-color: var(--g-accent); }
+.editor { border: 1px solid var(--g-line); border-radius: 14px; overflow: hidden; background: var(--g-surface); }
+.editor .cm-editor { min-height: 380px; max-height: 64vh; font-size: 14px; color: var(--g-text); background: var(--g-surface); }
+.editor .cm-scroller { font-family: var(--g-font-mono); line-height: 1.65; }
+.editor .cm-content { caret-color: var(--g-accent); padding: 12px 0; }
+.editor .cm-cursor { border-left-color: var(--g-accent); border-left-width: 2px; }
+.editor .cm-gutters { background: var(--g-surface); color: var(--g-subtle); border-right: 1px solid var(--g-line); }
+.editor .cm-activeLine { background: color-mix(in srgb, var(--g-accent) 6%, transparent); }
+.editor .cm-activeLineGutter { background: transparent; color: var(--g-text); }
+.editor .cm-selectionBackground, .editor .cm-focused .cm-selectionBackground { background: color-mix(in srgb, var(--g-accent) 28%, transparent) !important; }
+.editor .cm-focused { outline: none; }
+.editor:focus-within { border-color: var(--g-accent); }
+
+.code-status { margin: 0; font-size: 14px; font-weight: 600; }
+.code-status.ok { color: var(--syn-comp); }
+.code-status.bad { color: var(--syn-err); }
+.errors { display: flex; flex-direction: column; gap: 8px; }
+.errors .err {
+  font: inherit; text-align: left; cursor: pointer; display: flex; gap: 12px; align-items: flex-start;
+  padding: 12px 14px; border-radius: 12px; color: var(--g-text); line-height: 1.5;
+  background: color-mix(in srgb, var(--g-red) 12%, var(--g-surface)); border: 1px solid color-mix(in srgb, var(--g-red) 45%, transparent);
+}
+.errors .err b { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--g-red); color: #fff; font-size: 13px; }
+.legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--g-muted); }
+.legend i { font-style: normal; font-family: var(--g-font-mono); margin-right: 4px; }
+
+.code-right h2 { margin: 0; }
+.code-right .hint { margin: 0; }
+.tree {
+  border: 1px solid var(--g-line); border-radius: 14px; background: var(--g-surface); padding: 10px 12px;
+  font-family: var(--g-font-mono); font-size: 13px; line-height: 1.5; max-height: 72vh; overflow: auto; transition: opacity var(--g-fast);
+}
+.tree.stale { opacity: .45; }
+.tree details > details, .tree details > .t-leaf { margin-left: 18px; border-left: 1px solid var(--g-line); padding-left: 10px; }
+.tree summary { cursor: pointer; list-style: none; padding: 2px 0; }
+.tree summary::-webkit-details-marker { display: none; }
+.tree summary::before { content: "▸"; display: inline-block; width: 14px; color: var(--g-subtle); transition: transform var(--g-fast); }
+.tree details[open] > summary::before { transform: rotate(90deg); }
+.tree .t-leaf { padding: 2px 0 2px 14px; }
+.t-label { font-weight: 600; margin-right: 8px; }
+.t-comp { color: var(--syn-comp); } .t-str { color: var(--syn-str); } .t-num { color: var(--syn-num); } .t-sym { color: var(--syn-sym); }
+.t-note { color: var(--g-muted); font-family: var(--g-font); font-size: 12.5px; }
+.t-line {
+  font: inherit; font-size: 11px; margin-left: 8px; cursor: pointer; color: var(--g-subtle);
+  background: transparent; border: 1px solid var(--g-line); border-radius: 999px; padding: 0 7px;
+}
+.t-line:hover { color: var(--g-accent-text); border-color: var(--g-accent); }
+
+/* ── Tests page ─────────────────────────────────────────────── */
+.tests-summary { font-weight: 700; margin: 0 0 16px; }
+.tests-summary.ok { color: var(--syn-comp); } .tests-summary.bad { color: var(--syn-err); }
+.test-list, .test-file ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.test-list li, .test-file li { display: flex; gap: 10px; align-items: baseline; padding: 6px 10px; border-radius: 8px; background: var(--g-surface); }
+.test-list li small { margin-left: auto; color: var(--g-muted); font-size: 12px; text-align: right; }
+li.pass b { color: var(--syn-comp); } li.fail b { color: var(--syn-err); } li.fail { background: color-mix(in srgb, var(--g-red) 12%, var(--g-surface)); }
+.test-file { margin-bottom: 20px; }
+.test-file h3 { font-family: var(--g-font-mono); font-size: 13px; color: var(--g-muted); margin: 0 0 8px; font-weight: 500; }
+.test-file details { margin-bottom: 6px; border: 1px solid var(--g-line); border-radius: 12px; padding: 8px 10px; background: var(--g-bg); }
+.test-file summary { cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.test-file summary small { margin-left: auto; color: var(--g-muted); font-weight: 500; }
+.test-file details ul { margin-top: 8px; }
+.dot { width: 9px; height: 9px; border-radius: 50%; } .dot.pass { background: var(--syn-comp); } .dot.fail { background: var(--syn-err); }
+main.page[hidden] { display: none; }
+.g-syn-note { color: var(--g-subtle); font-style: italic; }
+.errors[hidden] { display: none; }

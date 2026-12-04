@@ -1,0 +1,12 @@
+Screen(Home)
+  Text("Good morning"){gray, small}
+  Title("Today"){huge}
+  Card(
+    Image(app.cover | placeholder.png, lazy),
+    Badge("Editor Pick"){#00C9A7},
+    Title(app.name){bold, large},
+    Text(app.tagline){gray, normal},
+    Button("Install"){teal, bold} → install[app] if not app.installed,
+    Button("Details"){ghost} → /app/detail[app],
+  ){animate: slide-up}
+  List(each app in newApps, Text(app.name))

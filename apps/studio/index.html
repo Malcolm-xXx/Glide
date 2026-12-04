@@ -10,10 +10,10 @@
   <header class="bar">
     <div class="brand"><span class="mark">◈</span> Glide Studio</div>
     <nav class="tabs" aria-label="Studio pages">
-      <button class="tab on" aria-current="page">Design</button>
-      <button class="tab" disabled title="Arrives in batch 2">Code <small>batch 2</small></button>
+      <button class="tab on" data-page="design" aria-current="page">Design</button>
+      <button class="tab" data-page="code">Code</button>
       <button class="tab" disabled title="Arrives in batch 5">Components <small>batch 5</small></button>
-      <button class="tab" disabled title="Arrives in batch 2">Tests <small>batch 2</small></button>
+      <button class="tab" data-page="tests">Tests</button>
     </nav>
     <div class="theme" role="radiogroup" aria-label="Theme">
       <button data-set="dark" class="on" role="radio" aria-checked="true">Dark</button>
@@ -22,7 +22,7 @@
     </div>
   </header>
 
-  <main class="page">
+  <main class="page" id="page-design">
     <section class="intro">
       <p class="eyebrow">Batch 1 · The look</p>
       <h1>This is what every Glide app looks like.</h1>
@@ -65,6 +65,52 @@
     <section>
       <h2>The 15 components</h2>
       <div class="chips" id="chips"></div>
+    </section>
+  </main>
+
+  <main class="page" id="page-code" hidden>
+    <section class="intro">
+      <p class="eyebrow">Batch 2 · How Flash reads Glide</p>
+      <h1>Type Glide. Watch Flash read it.</h1>
+      <p class="lead">On the left is your code. On the right is how Flash understands it, as a tree: what each component contains, how it looks, what it does, and when it shows. Make a mistake and Flash explains it in plain English. Type <code>-&gt;</code> and it becomes <code>→</code>.</p>
+    </section>
+    <div class="code-grid">
+      <div class="code-left">
+        <div class="code-toolbar"><span>Try a sample:</span><div id="samples" class="samples"></div></div>
+        <div id="editor" class="editor"></div>
+        <p id="code-status" class="code-status" role="status"></p>
+        <div id="errors" class="errors" role="alert" hidden></div>
+        <ul class="legend" aria-label="Color key">
+          <li><i class="g-syn-comp">Card</i> components</li>
+          <li><i class="g-syn-str">"text"</i> text</li>
+          <li><i class="g-syn-sym">→ | : if</i> symbols</li>
+          <li><i class="g-syn-num">24 large</i> numbers &amp; sizes</li>
+          <li><i class="g-syn-state">count</i> values</li>
+          <li><i><span class="g-syn-b0">(</span><span class="g-syn-b1">{</span><span class="g-syn-b2">[</span></i> brackets by depth</li>
+        </ul>
+      </div>
+      <div class="code-right">
+        <h2>What Flash sees</h2>
+        <p class="hint">Click any <b>line N</b> to find it in the code. Click a ▸ to fold a branch.</p>
+        <div id="tree" class="tree"></div>
+      </div>
+    </div>
+  </main>
+
+  <main class="page" id="page-tests" hidden>
+    <section class="intro">
+      <p class="eyebrow">Batch 2 · Proof it works</p>
+      <h1>Every check, green or red.</h1>
+      <p class="lead">Each line is one test with a plain-English name. The big list is the last <code>npm test</code> run from the terminal. The small list runs right now, in this browser.</p>
+    </section>
+    <section>
+      <h2>Running in this browser now</h2>
+      <ul id="tests-live" class="test-list"></ul>
+    </section>
+    <section>
+      <h2>Last npm test run</h2>
+      <p id="tests-summary" class="tests-summary">Loading…</p>
+      <div id="tests-run"></div>
     </section>
   </main>
 

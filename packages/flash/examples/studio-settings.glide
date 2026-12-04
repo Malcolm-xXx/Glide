@@ -1,0 +1,13 @@
+name is ""
+Screen(Settings)
+  Title("Settings"){huge}
+  Input(name, hint: "Type your name")
+  Title("Hello, " name | "friend"){large}
+  Card(
+    Toggle("Dark mode", darkMode),
+    Divider(),
+    Toggle("Notifications", alerts) → Toast("Notifications on"),
+  )
+  List(Account → /account, Alerts → /alerts, Saved apps → /saved)
+  Loader("Loading your apps…")
+  Button("Open a Sheet") → Sheet(Title("This is a Sheet"))

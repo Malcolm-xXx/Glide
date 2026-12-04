@@ -2,6 +2,10 @@ import "@glide-dev/runtime/src/tokens.css";
 import "@glide-dev/runtime/src/fluid.css";
 import "./studio.css";
 import { iconFor, sizeWords, colorNames } from "@glide-dev/runtime/src/index";
+import studioHome from "@glide-dev/flash/examples/studio-home.glide?raw";
+import studioSettings from "@glide-dev/flash/examples/studio-settings.glide?raw";
+import { mountCode } from "./code";
+import { mountTests } from "./tests-page";
 
 const $ = (id: string) => document.getElementById(id)!;
 const root = document.documentElement;
@@ -138,18 +142,7 @@ function renderHome(page = "Home") {
 }
 renderHome();
 
-$("home-code").textContent = `Screen(Home)
-  Text("Good morning"){gray, small}
-  Title("Today"){huge}
-  Card(
-    Image(app.cover | placeholder.png, lazy),
-    Badge("Editor Pick"){#00C9A7},
-    Title(app.name){bold, large},
-    Text(app.tagline){gray, normal},
-    Button("Install"){teal, bold} → install[app] if not app.installed,
-    Button("Details"){ghost} → /app/detail[app],
-  ){animate: slide-up}
-  List(each app in newApps, Text(app.name))`;
+$("home-code").textContent = studioHome.trimEnd(); // the same file Flash's tests read
 
 // ── Phone 2: inputs, toggles, lists, loader, sheet ─────────
 const f = $("forms");
@@ -187,22 +180,29 @@ nav(f, ["Home", "Search", "Alerts", "Settings"], () => {});
 f.querySelectorAll<HTMLAnchorElement>(".g-nav a").forEach((a) =>
   a.getAttribute("aria-label") === "Settings" ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
 
-$("forms-code").textContent = `name is ""
-Screen(Settings)
-  Title("Settings"){huge}
-  Input(name, hint: "Type your name")
-  Title("Hello, " name | "friend"){large}
-  Card(
-    Toggle("Dark mode", darkMode),
-    Divider(),
-    Toggle("Notifications", alerts) → Toast("Notifications on"),
-  )
-  List(Account → /account, Alerts → /alerts, Saved apps → /saved)
-  Loader("Loading your apps…")
-  Button("Open a Sheet") → Sheet(Title("This is a Sheet"))`;
+$("forms-code").textContent = studioSettings.trimEnd();
 
 // ── The 15 components ───────────────────────────────────────
 const comps = ["Screen","Nav","Card","Title","Text","Button","Image","Badge","Input","List","Toggle","Divider","Loader","Toast","Sheet"];
 $("chips").innerHTML = comps.map((c, i) => `<span><b>${String(i + 1).padStart(2, "0")}</b>${c}</span>`).join("");
 
 setTheme("dark");
+
+// ── Pages: Design · Code · Tests (the address bar remembers which one) ──
+const mounted = new Set<string>();
+function showPage(page: string) {
+  if (!document.getElementById(`page-${page}`)) page = "design";
+  document.querySelectorAll<HTMLElement>("main.page").forEach((m) => (m.hidden = m.id !== `page-${page}`));
+  document.querySelectorAll<HTMLButtonElement>(".tab[data-page]").forEach((b) => {
+    const on = b.dataset.page === page;
+    b.classList.toggle("on", on);
+    on ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current");
+  });
+  if (page === "code" && !mounted.has(page)) mountCode();
+  if (page === "tests") mountTests(); // re-read results every visit
+  mounted.add(page);
+  if (location.hash.slice(1) !== page) history.replaceState(null, "", `#${page}`);
+}
+document.querySelectorAll<HTMLButtonElement>(".tab[data-page]").forEach((b) => b.addEventListener("click", () => showPage(b.dataset.page!)));
+window.addEventListener("hashchange", () => showPage(location.hash.slice(1)));
+showPage(location.hash.slice(1) || "design");

@@ -1,0 +1,11 @@
+-- The reference Home screen from the build map
+Screen(Home)
+Nav(bottom, Home→/, Apps→/apps, Profile→/profile,)
+Card(
+  Image(app.cover | placeholder.png),
+  Badge("Editor Pick"){#00C9A7},
+  Title(app.name){bold, large},
+  Text(app.tagline){gray, normal},
+  Button("Install"){#00C9A7, bold} → install[app] if not app.installed,
+  Button("Details"){ghost} → /app/id,
+)
