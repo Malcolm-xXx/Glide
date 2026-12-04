@@ -109,16 +109,16 @@
   position: fixed; left: var(--g-space-4); right: var(--g-space-4); top: var(--g-space-4); z-index: 20;
   display: flex; align-items: center; gap: var(--g-space-3);
   padding: var(--g-space-3) var(--g-space-4); border-radius: var(--g-radius-control);
-  background: var(--g-glass); color: var(--g-text); border: 1px solid var(--g-glass-line);
+  background: var(--g-panel); color: var(--g-text); border: 1px solid var(--g-glass-line);
   border-left: 4px solid var(--g-accent); box-shadow: var(--g-shadow), var(--g-glass-shine);
   -webkit-backdrop-filter: blur(var(--g-blur)) saturate(160%); backdrop-filter: blur(var(--g-blur)) saturate(160%);
   font-size: 15px;
 }
 
 /* Sheet: bottom drawer */
-.g-sheet-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.30); z-index: 30; display: flex; align-items: flex-end; }
+.g-sheet-backdrop { position: fixed; inset: 0; background: var(--g-dim); z-index: 30; display: flex; align-items: flex-end; }
 .g-sheet {
-  width: 100%; background: color-mix(in srgb, var(--g-surface) 75%, transparent); color: var(--g-text);
+  width: 100%; background: var(--g-panel); color: var(--g-text);
   -webkit-backdrop-filter: blur(var(--g-blur)) saturate(160%); backdrop-filter: blur(var(--g-blur)) saturate(160%);
   border-top: 1px solid var(--g-glass-line);
   border-radius: var(--g-radius-card) var(--g-radius-card) 0 0;

@@ -11,6 +11,11 @@ describe("Fluid design tokens", () => {
     expect(tokens).toContain('[data-theme="dark"]');
     expect(tokens).toContain('[data-theme="light"]');
   });
+  it("panels you read text on (Sheet, Toast) are at least 90% solid in every theme", () => {
+    const alphas = [...tokens.matchAll(/--g-panel:\s*rgba\([^)]*,\s*([\d.]+)\)/g)].map((m) => Number(m[1]));
+    expect(alphas.length).toBe(3); // dark, light, auto
+    for (const a of alphas) expect(a).toBeGreaterThanOrEqual(0.9);
+  });
   it("has a theme that follows the device (auto)", () => expect(tokens).toContain('[data-theme="auto"]'));
   for (const [word, px] of Object.entries(sizeWords)) {
     it(`size word "${word}" means ${px}`, () => expect(tokens).toMatch(new RegExp(`--g-${word}:\\s*${px}px`)));
