@@ -173,7 +173,7 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
         }
         return `$.List(${opts(c)}, ${block(kids(c.args, depth), depth)}${swipe})`;
       }
-      case "Title": case "Text": case "Badge": case "Button":
+      case "Title": case "Text": case "Badge": case "Button": case "Stars":
         return `$.${c.name}(${getter(pos[0])}, ${opts(c)})`;
       case "Image": {
         const src = pos.find((a) => !isOption(a, ["lazy"]));

@@ -146,10 +146,11 @@ export const Screen = (o: Opts, kids: Node[]) => add(el("div", "g-screen", o), k
 export function Card(o: Opts, kids: Node[]) {
   const e = el("div", "g-card", o);
   if (!e.classList.contains("g-across")) return add(e, kids);
-  // Card {row}: side by side. Titles and Texts next to each other stack into one middle column.
+  // Card {row}: side by side. Titles and Texts (and Stars after them) next to each other stack into one middle column.
   let col: HTMLElement | null = null;
   for (const k of kids) {
-    const words = k instanceof HTMLElement && (k.classList.contains("g-title") || k.classList.contains("g-text"));
+    // Stars right after a Title or Text join that column too, under the name
+    const words = k instanceof HTMLElement && (k.classList.contains("g-title") || k.classList.contains("g-text") || (!!col && k.classList.contains("g-stars")));
     if (!words) { col = null; e.append(k); continue; }
     if (!col) { col = document.createElement("div"); col.className = "g-col"; e.append(col); }
     col.append(k);
@@ -159,6 +160,21 @@ export function Card(o: Opts, kids: Node[]) {
 export const Title = (text: Get<unknown>, o: Opts) => live(el("h2", "g-title", o), text);
 export const Text = (text: Get<unknown>, o: Opts) => live(el("p", "g-text", o), text);
 export const Badge = (text: Get<unknown>, o: Opts) => live(el("span", "g-badge", o), text);
+/** Stars(app.rating): five stars painted up to the rating, out of 5, so 4.7 fills four and most of the fifth. */
+export function Stars(value: Get<unknown>, o: Opts) {
+  const e = el("span", "g-stars", o);
+  e.setAttribute("role", "img");
+  const empty = el("span", "g-stars-empty"), fill = el("span", "g-stars-fill");
+  empty.textContent = fill.textContent = "★★★★★";
+  empty.setAttribute("aria-hidden", "true"); fill.setAttribute("aria-hidden", "true");
+  e.append(empty, fill);
+  effect(() => {
+    const n = Math.max(0, Math.min(5, Number.parseFloat(str(value())) || 0));
+    fill.style.width = `${(n / 5) * 100}%`; // the painted copy is cut off where the rating ends
+    e.setAttribute("aria-label", `${n} out of 5 stars`);
+  });
+  return e;
+}
 export function Button(text: Get<unknown>, o: Opts) {
   const e = live(el("button", "g-button", o), text);
   // Button("‹") → back: a round arrow button. Screen readers still hear "Back".

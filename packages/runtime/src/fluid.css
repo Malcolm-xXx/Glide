@@ -378,3 +378,14 @@
 /* Image {round}: a circle with a thin ring, like a profile photo; the ring lights up when it can be tapped */
 .g-image.g-round { width: 3em; height: 3em; aspect-ratio: 1; flex: none; object-fit: cover; border-radius: 50%; box-shadow: 0 0 0 2px var(--g-bg), 0 0 0 3.5px var(--g-glass-line); }
 .g-image.g-round.g-tappable:hover, .g-image.g-round.g-tappable:focus-visible { box-shadow: 0 0 0 2px var(--g-bg), 0 0 0 3.5px var(--g-accent); }
+/* On a roomy window a List of Cards sits two to a row, like a Mac store's grid */
+@media (min-width: 1100px) {
+  #app .g-list:not(.g-swipe):has(> li > .g-card, > li > [data-when] > .g-card, > [data-each] > li > .g-card, > [data-each] > li > [data-when] > .g-card) {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--g-space-3); align-items: stretch;
+  }
+  #app .g-list:not(.g-swipe) > li > .g-card, #app .g-list:not(.g-swipe) > [data-each] > li > .g-card { height: 100%; box-sizing: border-box; }
+}
+/* Stars(app.rating): gray stars, with a gold copy on top cut off where the rating ends */
+.g-stars { position: relative; display: inline-block; align-self: flex-start; flex: none; color: var(--g-amber); line-height: 1; letter-spacing: .08em; white-space: nowrap; }
+.g-stars-empty { color: var(--g-subtle); opacity: .55; }
+.g-stars-fill { position: absolute; inset: 0 auto 0 0; overflow: hidden; }

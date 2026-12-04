@@ -191,4 +191,12 @@ Text(installed " installed")`);
     size.click();
     expect(nav.classList.contains("g-nav-small")).toBe(false);
   });
+  it("Stars paints five stars up to the rating and joins a row's middle column", () => {
+    const { phone } = run('Screen(Home)\n  Card {row}\n    Title("Orbit")\n    Stars(4.7)\n  Stars(9)');
+    const [a, b] = [...phone.querySelectorAll<HTMLElement>(".g-stars")];
+    expect(a!.getAttribute("aria-label")).toBe("4.7 out of 5 stars");
+    expect(a!.querySelector<HTMLElement>(".g-stars-fill")!.style.width).toBe("94%");
+    expect(a!.parentElement!.className).toBe("g-col");
+    expect(b!.querySelector<HTMLElement>(".g-stars-fill")!.style.width).toBe("100%");
+  });
 });
