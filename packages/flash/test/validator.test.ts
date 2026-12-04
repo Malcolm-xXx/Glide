@@ -73,6 +73,10 @@ describe("Validator: the word: settings", () => {
   it("a near miss", () => expect(one('Input(name, hnt: "x")')).toBe('error: Line 1: Input doesn\'t have "hnt:". Did you mean hint:?'));
   it("animate: belongs in { }", () => expect(one('Card(animate: fade)')).toContain("Put it in { }, like Card{animate: fade}."));
   it("theme: only takes dark, light or auto", () => expect(one("theme: drak")).toBe("error: Line 1: theme: can be dark, light or auto. Did you mean dark?"));
+  it("install: is auto or off", () => {
+    expect(all("install: off")).toEqual([]);
+    expect(one("install: of")).toBe("error: Line 1: install: can be auto (offer to install the app) or off. Did you mean off?");
+  });
   it("name: needs quotes", () => expect(one("name: Pulse")).toContain('name: needs text in quotes'));
 });
 

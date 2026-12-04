@@ -75,7 +75,7 @@ export const WORD_HELP: Record<string, string> = {
   bottom: "put the Nav at the bottom", top: "put the Nav at the top",
   true: "yes", false: "no",
   name: "name: your app's name", theme: "theme: dark, light or auto", font: "font: your own font file",
-  install: "install[app]: arrives with Drop Store",
+  install: "install: auto offers to put your app on the home screen; off never asks. (install[app] arrives with Drop Store.)",
 };
 
 /** A plain-English explanation of one token, if Glide has one. */

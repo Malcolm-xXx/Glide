@@ -91,6 +91,7 @@ import("virtual:glide-app").then((m) => $.start(document.getElementById("app"), 
 });
 ` : `${head}import app from "virtual:glide-app";
 $.start(document.getElementById("app"), app);
+$.offerInstall(app.settings); // install: off in app.glide turns this off
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js");
 `);
   return dot;

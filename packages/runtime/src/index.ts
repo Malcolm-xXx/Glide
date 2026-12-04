@@ -4,3 +4,4 @@ export const colorNames = ["teal", "amber", "red", "blue", "purple", "coral", "g
 export { signal, effect, computed, batch, untrack, root } from "./signals";
 export type { Signal } from "./signals";
 export * from "./app";
+export { offerInstall } from "./install";

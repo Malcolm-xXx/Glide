@@ -160,6 +160,10 @@ describe("glide build (the real thing)", () => {
   it("leaves the Studio-only line numbers out of the finished app", () => {
     const js = readFileSync(join(dist, readFileSync(join(dist, "index.html"), "utf8").match(/assets\/[^"]+\.js/)![0]), "utf8");
     expect(js).not.toMatch(/line:\s*\d/);
+  });  it("the finished app offers to install itself", () => {
+    const js = readFileSync(join(dist, readFileSync(join(dist, "index.html"), "utf8").match(/assets\/[^"]+\.js/)![0]), "utf8");
+    expect(js).toContain("beforeinstallprompt");
+    expect(js).toContain("Add to Home Screen");
   });
 });
 

@@ -220,3 +220,26 @@
   }
 }
 @keyframes g-depth { from { translate: 0 18px; } to { translate: 0 -18px; } }
+
+/* The install prompt: a small glass bar at the top, once, never in the way of the Nav at the bottom. */
+.g-install {
+  position: fixed; z-index: 50; top: calc(12px + env(safe-area-inset-top)); left: 12px; right: 12px;
+  max-width: 480px; margin: 0 auto; box-sizing: border-box;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 12px 12px 16px;
+  background: var(--g-panel); border: 1px solid var(--g-glass-line); border-radius: var(--g-radius-card);
+  box-shadow: var(--g-shadow); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  font-family: var(--g-font); color: var(--g-text);
+}
+.g-install-mark { flex: none; font-size: 24px; color: var(--g-accent-text); }
+.g-install-text { flex: 1 1 200px; margin: 0; font-size: 15px; line-height: 1.35; }
+.g-install-actions { display: flex; gap: 8px; margin-left: auto; } /* beside the words when there's room, under them on a phone */
+.g-install button {
+  flex: none; min-height: 44px; padding: 0 16px; border-radius: var(--g-radius-pill);
+  font: 600 15px var(--g-font); cursor: pointer; border: 0;
+}
+.g-install-go { background: var(--g-accent); color: #0A0A0F; }
+.g-install-later { background: transparent; color: var(--g-muted); }
+@media (prefers-reduced-motion: no-preference) {
+  .g-install { animation: g-install-in .35s cubic-bezier(.2,.8,.2,1); }
+  @keyframes g-install-in { from { translate: 0 -24px; opacity: 0; } }
+}

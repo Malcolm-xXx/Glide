@@ -22,8 +22,9 @@ export const STYLE_WORDS = [...SIZES, ...COLORS, "bold", "ghost", ...MOTION_WORD
 export const ANIMATIONS = ["fade", "slide-up", "pop"];
 /** The word: settings inside { }, and the words each one takes. */
 export const MOTIONS: Record<string, string[]> = { animate: ANIMATIONS, hover: ["lift", "glow", "none"], tap: ["press", "none"], on: ["scroll"] };
-export const SETTINGS = ["name", "theme", "font"];
+export const SETTINGS = ["name", "theme", "font", "install"];
 const THEMES = ["dark", "light", "auto"];
+const INSTALLS = ["auto", "off"];
 /** The word: settings each component understands inside ( ). */
 export const NAMED: Record<string, string[]> = { Screen: ["fallback"], Input: ["hint"], Image: ["about", "fallback"] };
 /** Plain words a component takes as an option, not a value. */
@@ -271,6 +272,9 @@ export function validate(program: A.Program): CheckReport {
         } else if (s.name === "theme") {
           const v = s.value.kind === "Ref" ? s.value.path.join(".") : "";
           if (!THEMES.includes(v)) report("error", s.value, `theme: can be dark, light or auto.${v ? mean(v, THEMES) : ""}`);
+        } else if (s.name === "install") {
+          const v = s.value.kind === "Ref" ? s.value.path.join(".") : "";
+          if (!INSTALLS.includes(v)) report("error", s.value, `install: can be auto (offer to install the app) or off.${v ? mean(v, INSTALLS) : ""}`);
         } else if (s.value.kind !== "Text") report("error", s.value, `${s.name}: needs text in quotes, like ${s.name}: "${s.name === "font" ? "fonts/MyBrand.woff2" : "Pulse Notes"}".`);
         break;
       }
