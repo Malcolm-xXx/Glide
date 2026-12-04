@@ -260,6 +260,75 @@ Text(installed " installed")`);
     expect(problems(head + 'Screen(Home)\n  Button("a") → site is Ask(fn)')).toEqual([expect.stringContaining("Ask needs your function's name first")]);
     expect(problems('site is ""\nScreen(Home)\n  Button("a") → site is Ask("x", link: "y")')).toEqual([expect.stringContaining("asks a Supabase function")]);
   });
+  it("Upload(…) picks pictures, sends each to Supabase Storage as the signed-in person, keeps their web addresses, and can take one off", async () => {
+    const sent: { url: string; type?: string; auth?: string }[] = [];
+    $.setFetch(async (url, init) => {
+      const h = (init?.headers ?? {}) as Record<string, string>;
+      if (url.endsWith("/auth/v1/verify")) return { access_token: "tok", refresh_token: "r", expires_at: Date.now() / 1000 + 3600, user: { id: "u9", email: "ana@example.com" } };
+      if (url.includes("/storage/v1/object/")) {
+        sent.push({ url, type: h["Content-Type"], auth: h.Authorization });
+        if (url.includes("/full/")) throw new $.Refused(400, { statusCode: "413", error: "Payload too large" });
+        return { Key: "x" };
+      }
+      return [];
+    });
+    const tick = () => new Promise((r) => setTimeout(r, 0));
+    const { phone } = run(`supabase: "https://abc.supabase.co"
+supabaseKey: "sb_publishable_x"
+Screen(Home)
+  Input(code, hint: "Code")
+  Button("In") → signIn[code]
+  Upload(shots, many, to: "listings", hint: "Add screenshots")
+  Upload(logo, to: "listings")
+  Text(shots)`);
+    const choose = (box: Element, files: File[]) => {
+      const input = box.querySelector<HTMLInputElement>("input[type=file]")!;
+      Object.defineProperty(input, "files", { value: files, configurable: true });
+      input.dispatchEvent(new Event("change"));
+    };
+    const [many, one] = [...phone.querySelectorAll(".g-upload")];
+    expect(many!.querySelector("input")!.multiple).toBe(true);
+    expect(many!.querySelector("input")!.accept).toBe("image/png,image/jpeg,image/webp");
+    expect(many!.querySelector(".g-upload-pick")!.textContent).toBe("Add screenshots");
+    expect(one!.querySelector(".g-upload-pick")!.textContent).toBe("Add a picture");
+    // signed out: nothing is sent
+    choose(one!, [new File(["x"], "logo.png", { type: "image/png" })]);
+    await tick(); await tick();
+    expect(sent).toEqual([]);
+    expect(document.querySelector(".g-toast")!.textContent).toBe("Sign in first, then add files.");
+    const code = phone.querySelector<HTMLInputElement>(".g-input")!;
+    code.value = "123456"; code.dispatchEvent(new Event("input"));
+    phone.querySelector<HTMLElement>(".g-button:not(.g-upload-pick)")!.click();
+    await tick(); await tick();
+    choose(many!, [new File(["a"], "one.png", { type: "image/png" }), new File(["b"], "two.JPG", { type: "image/jpeg" })]);
+    for (let i = 0; i < 6; i++) await tick();
+    expect(sent.length).toBe(2);
+    expect(sent[0]!.url).toMatch(/^https:\/\/abc\.supabase\.co\/storage\/v1\/object\/listings\/u9\/[\w-]+\.png$/);
+    expect(sent[1]!.url).toMatch(/\.jpg$/);
+    expect(sent[0]!.auth).toBe("Bearer tok");
+    expect(sent[1]!.type).toBe("image/jpeg");
+    expect(phone.querySelectorAll(".g-text")[0]!.textContent).toBe("2");
+    const tiles = many!.querySelectorAll(".g-upload-tile img");
+    expect(tiles[0]!.getAttribute("src")).toMatch(/^https:\/\/abc\.supabase\.co\/storage\/v1\/object\/public\/listings\/u9\//);
+    many!.querySelector<HTMLElement>(".g-upload-off")!.click();
+    expect(phone.querySelectorAll(".g-text")[0]!.textContent).toBe("1");
+    expect($.at([1, 2, 3], ["count"])).toBe(3);
+    expect($.or([], () => ["x"])).toEqual(["x"]);
+    // a video picked where pictures go is turned away before sending
+    choose(one!, [new File(["v"], "clip.mp4", { type: "video/mp4" })]);
+    await tick();
+    expect(sent.length).toBe(2);
+    await expect($.sendFile("https://abc.supabase.co", "k", "full", new File(["x"], "a.png", { type: "image/png" }))).rejects.toThrow("too big");
+  });
+  it("Upload is checked: it needs a name, a bucket in to:, and supabase:", () => {
+    const head = 'supabase: "https://a.supabase.co"\nsupabaseKey: "sb_publishable_x"\n';
+    expect(problems(head + 'Screen(Home)\n  Upload(shots, many, to: "listings")\n  Upload(clip, video, to: "listings")\n  List(each s in shots)\n    Image(s, about: "A screenshot") {whole}\n  Video(clip, about: "A look")')).toEqual([]);
+    expect(problems(head + 'Screen(Home)\n  Upload(logo)')).toEqual([expect.stringContaining("which Supabase Storage bucket")]);
+    expect(problems(head + 'Screen(Home)\n  Upload(logo, to: Pics)')).toEqual(expect.arrayContaining([expect.stringContaining("bucket's name in quotes")]));
+    expect(problems(head + 'Screen(Home)\n  Upload("x", to: "pics")')).toEqual([expect.stringContaining("needs a name for the file first")]);
+    expect(problems('Screen(Home)\n  Upload(logo, to: "pics")')).toEqual([expect.stringContaining("sends files to Supabase Storage")]);
+    expect(problems(head + 'Screen(Home)\n  Text("a") {whole}')).toEqual([expect.stringContaining("whole shows a whole picture")]);
+  });
   it("Add and sign-in are checked: they need supabase:, a table name and column: values, and only go after →", () => {
     expect(problems('Screen(Home)\n  Button("a") → sendCode[email]')).toEqual(expect.arrayContaining([expect.stringContaining("signs people in through Supabase")]));
     const head = 'supabase: "https://a.supabase.co"\nsupabaseKey: "sb_publishable_x"\n';

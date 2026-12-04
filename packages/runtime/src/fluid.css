@@ -427,3 +427,17 @@
 .g-step.g-done::before { background: color-mix(in srgb, var(--g-accent) 55%, transparent); }
 .g-step.g-now { color: var(--g-accent-text, var(--g-accent)); }
 .g-step.g-now::before { background: var(--g-accent); box-shadow: 0 0 12px color-mix(in srgb, var(--g-accent) 60%, transparent); }
+
+/* Upload(logo, to: "pictures"): the pick button, then what's been added, each with a × to take it off */
+.g-upload { display: flex; flex-direction: column; gap: var(--g-space-2); }
+.g-upload-pick { align-self: flex-start; }
+.g-upload-pick[aria-busy="true"] { opacity: .7; cursor: progress; }
+.g-upload-shelf { display: flex; flex-wrap: wrap; gap: var(--g-space-2); }
+.g-upload-tile { position: relative; width: 5.5em; height: 5.5em; border-radius: calc(var(--g-radius-card) - 8px); overflow: hidden; background: var(--g-raised); box-shadow: 0 0 0 1px var(--g-glass-line); }
+.g-upload-tile > img, .g-upload-tile > video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.g-upload-off { position: absolute; top: 4px; right: 4px; width: 26px; height: 26px; border-radius: 50%; border: 0; padding: 0; cursor: pointer;
+  font: inherit; font-size: 1rem; line-height: 26px; color: #fff; background: rgb(0 0 0 / .6); }
+.g-upload-off:hover, .g-upload-off:focus-visible { background: rgb(0 0 0 / .85); outline: none; box-shadow: var(--g-focus); }
+
+/* Image {whole}: the whole picture, not cropped, like a phone screenshot */
+.g-image.g-whole { width: auto; max-width: 100%; height: min(24em, 60vh); aspect-ratio: auto; object-fit: contain; }

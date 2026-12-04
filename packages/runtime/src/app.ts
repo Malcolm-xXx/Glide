@@ -10,13 +10,13 @@ export interface Opts { line?: number; cls?: string[]; style?: Record<string, st
 
 // ── Values ───────────────────────────────────────────────────
 const empty = (v: unknown) => v === undefined || v === null || v === "";
-/** app.name, safely: missing parts give undefined, never a crash. */
+/** app.name, safely: missing parts give undefined, never a crash. A list's .count is how many it holds. */
 export const at = (v: unknown, path: string[]) =>
-  path.reduce<unknown>((o, k) => (o === null || o === undefined ? undefined : (o as Record<string, unknown>)[k]), v);
+  path.reduce<unknown>((o, k) => (o === null || o === undefined ? undefined : Array.isArray(o) && k === "count" ? o.length : (o as Record<string, unknown>)[k]), v);
 /** Turn a value into text for the screen. Missing values show as nothing. */
 export const str = (v: unknown): string => (empty(v) ? "" : Array.isArray(v) ? `${v.length}` : String(v));
-/** `a | b`: use b when a is missing. */
-export const or = <T,>(v: T, fallback: () => T): T => (empty(v) ? fallback() : v);
+/** `a | b`: use b when a is missing (an empty list counts as missing). */
+export const or = <T,>(v: T, fallback: () => T): T => (empty(v) || (Array.isArray(v) && !v.length) ? fallback() : v);
 /** `is` inside if: numbers compare as numbers, everything else as text. Missing counts as "". */
 export function eq(a: unknown, b: unknown) {
   const x = empty(a) ? "" : a, y = empty(b) ? "" : b;
@@ -237,6 +237,35 @@ export async function ask(base: string, key: string, name: string, body: Record<
     if (status === 404) throw new Error(`I can't find the ${name} function. Check its name in Supabase.`);
     throw new Error("That didn't work. Try again in a moment.");
   }
+}
+// ── Upload(logo, to: "pictures"): a file, sent to Supabase Storage ──
+/** Sends one file into the bucket, in a folder named after the signed-in person, and gives back its public web address. */
+export async function sendFile(base: string, key: string, bucket: string, file: File, video = false): Promise<string> {
+  const kind = video ? "video" : "image";
+  if (!file.type.startsWith(`${kind}/`)) throw new Error(video ? "Pick a video (MP4, WebM or MOV)." : "Pick a picture (PNG, JPG or WebP).");
+  if (file.size > 50 * 1024 * 1024) throw new Error("That file is over 50 MB. Try a smaller or shorter one.");
+  const t = await ticket(base, key), who = session.peek()?.user.id;
+  if (!t || !who) throw new Error("Sign in first, then add files.");
+  const end = (file.name.split(".").pop() ?? "").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 5) || kind;
+  const path = `${who}/${crypto.randomUUID()}.${end}`;
+  try {
+    await fetcher(`${rest(base)}/storage/v1/object/${encodeURIComponent(bucket)}/${path}`, {
+      method: "POST",
+      headers: { apikey: key, Authorization: `Bearer ${t}`, "Content-Type": file.type, "x-upsert": "false" },
+      body: file,
+    });
+  } catch (e) {
+    const { status } = said(e);
+    const b = (e instanceof Refused && e.body && typeof e.body === "object" ? e.body : {}) as { statusCode?: string; error?: string; message?: string };
+    const why = `${b.statusCode ?? ""} ${b.error ?? ""} ${b.message ?? ""}`.toLowerCase();
+    if (status === 0) throw new Error("I couldn't send that file. Check your connection and try again.");
+    if (status === 413 || why.includes("413") || why.includes("too large") || why.includes("maximum allowed size")) throw new Error("That file is too big for this place. Try a smaller one.");
+    if (status === 415 || why.includes("mime")) throw new Error("This place doesn't take that kind of file.");
+    if (why.includes("bucket not found") || status === 404) throw new Error(`I can't find the ${bucket} bucket. Check its name in Supabase Storage.`);
+    if (status === 401 || status === 403 || why.includes("row-level security") || why.includes("unauthorized")) throw new Error(`The ${bucket} bucket doesn't let you add files. Its rules in Supabase decide who can.`);
+    throw new Error("I couldn't send that file. Try again in a moment.");
+  }
+  return `${rest(base)}/storage/v1/object/public/${encodeURIComponent(bucket)}/${path}`;
 }
 /** Run an action that waits (sending, signing in). If it fails, say why in a Toast, unless the app says what to do with catch:. */
 export function attempt(work: () => Promise<void>, failed?: (e: unknown) => void) {
@@ -474,6 +503,54 @@ export function Input(value: Signal<unknown>, hint: Get<unknown> | undefined, o:
   effect(() => { const v = str(value()); if (e.value !== v) e.value = v; });
   effect(() => { e.placeholder = str(hint?.()); e.setAttribute("aria-label", str(hint?.()) || "Text"); });
   return e;
+}
+/** Upload(logo, to: "pictures"): a button that picks a picture (or a video, or many) and sends it to Supabase Storage.
+ *  The value becomes its web address, or a list of them with many. What's added shows below, each with a way to take it off. */
+export function Upload(base: string, key: string, value: Signal<unknown>, bucket: string, many: boolean, video: boolean, hint: Get<unknown> | undefined, o: Opts) {
+  const box = el("div", "g-upload", o);
+  const input = document.createElement("input");
+  input.type = "file"; input.hidden = true; input.multiple = many;
+  input.accept = video ? "video/mp4,video/webm,video/quicktime" : "image/png,image/jpeg,image/webp";
+  const pick = document.createElement("button");
+  pick.type = "button"; pick.className = "g-button g-ghost g-upload-pick";
+  const shelf = document.createElement("div");
+  shelf.className = "g-upload-shelf";
+  let busy = false;
+  const words = () => str(hint?.()) || (video ? "Add a video" : many ? "Add pictures" : "Add a picture");
+  const label = () => { pick.textContent = busy ? "Sending…" : words(); pick.disabled = busy; pick.setAttribute("aria-busy", String(busy)); };
+  const files = (): string[] => { const v = value(); return Array.isArray(v) ? v.map(str).filter(Boolean) : str(v) ? [str(v)] : []; };
+  pick.addEventListener("click", () => input.click());
+  input.addEventListener("change", async () => {
+    const chosen = Array.from(input.files ?? []);
+    input.value = "";
+    if (!chosen.length) return;
+    busy = true; label();
+    try {
+      for (const f of chosen) {
+        const url = await sendFile(base, key, bucket, f, video);
+        value.set(many ? [...files(), url] : url);
+      }
+    } catch (e) { toast(e instanceof Error ? e.message : "I couldn't send that file."); }
+    busy = false; label();
+  });
+  effect(label);
+  effect(() => {
+    const all = files();
+    shelf.replaceChildren(...all.map((src, i) => {
+      const tile = document.createElement("div");
+      tile.className = "g-upload-tile";
+      const look = video ? Object.assign(document.createElement("video"), { src, muted: true, playsInline: true, preload: "metadata" }) : Object.assign(document.createElement("img"), { src, alt: "", loading: "lazy" });
+      const off = document.createElement("button");
+      off.type = "button"; off.className = "g-upload-off"; off.textContent = "×";
+      off.setAttribute("aria-label", video ? "Take off this video" : `Take off picture ${i + 1}`);
+      off.addEventListener("click", () => value.set(many ? all.filter((_, j) => j !== i) : ""));
+      tile.append(look, off);
+      return tile;
+    }));
+    shelf.hidden = !all.length;
+  });
+  box.append(pick, input, shelf);
+  return box;
 }
 export function Toggle(label: Get<unknown>, value: Signal<unknown>, o: Opts) {
   const tap = o.tap;

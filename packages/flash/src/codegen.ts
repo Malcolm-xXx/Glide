@@ -244,6 +244,11 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
         const v = pos.find((a) => a.kind === "Ref") as A.Ref | undefined;
         return `$.Input(${v ? ident(v.path[0]!) : "$.signal(\"\")"}, ${getter(named(c, "hint"))}, ${opts(c)})`;
       }
+      case "Upload": { // Upload(shots, many, to: "listings", hint: "Add screenshots")
+        const v = pos.find((a) => a.kind === "Ref" && !isOption(a, ["many", "video"])) as A.Ref | undefined;
+        const to = named(c, "to");
+        return `$.Upload(${where()}, ${v ? ident(v.path[0]!) : "$.signal(\"\")"}, ${q(to?.kind === "Text" ? to.value : "")}, ${pos.some((a) => isOption(a, ["many"]))}, ${pos.some((a) => isOption(a, ["video"]))}, ${getter(named(c, "hint"))}, ${opts(c)})`;
+      }
       case "Toggle": {
         const label = pos.find((a) => a.kind !== "Ref");
         const v = pos.find((a) => a.kind === "Ref") as A.Ref | undefined;
@@ -282,9 +287,9 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
     if (!n || typeof n !== "object") return;
     if (Array.isArray(n)) return n.forEach(findSelf);
     const c = n as A.Call;
-    if (c.kind === "Call" && (c.name === "Input" || c.name === "Toggle"))
-      for (const a of c.args) if (a.kind === "Ref" && a.path.length === 1 && !isName(a.path[0]!) && !signals.has(a.path[0]!))
-        signals.set(a.path[0]!, `$.signal(${c.name === "Toggle" ? "false" : '""'})`);
+    if (c.kind === "Call" && (c.name === "Input" || c.name === "Toggle" || c.name === "Upload"))
+      for (const a of c.args) if (a.kind === "Ref" && a.path.length === 1 && !isName(a.path[0]!) && !signals.has(a.path[0]!) && !isOption(a, ["many", "video"]))
+        signals.set(a.path[0]!, `$.signal(${c.name === "Toggle" ? "false" : c.name === "Upload" && c.args.some((x) => x.kind === "Ref" && isOption(x, ["many"])) ? "[]" : '""'})`);
     // Choice(category, All, Games): category starts on the first choice.
     const first = c.kind === "Call" && c.name === "Choice" ? c.args[0] : undefined;
     if (first?.kind === "Ref" && first.path.length === 1 && !isName(first.path[0]!) && !signals.has(first.path[0]!)) {

@@ -120,6 +120,7 @@ The address bar follows the screens: `/today` opens Today, refresh keeps you whe
 | `clear` | a Card without its glass box: the parts alone, for a screen's header |
 | `round` | an Image becomes a circle with a thin ring, like a profile photo |
 | `tiles` | a Choice becomes a grid of tiles instead of a row of pills |
+| `whole` | an Image shows the whole picture, uncropped, like a phone screenshot |
 | `small` on a Button | a compact pill on the left. A Button with one character, like `Button("‹") → back`, is a round button (screen readers hear "Back") |
 | `animate: fade` / `slide-up` / `pop` | appears with motion (Flash warns at 3+ animations on one screen) |
 
@@ -223,6 +224,17 @@ Image(site.icon | "placeholder.png", about: "")
 
 Each `name: value` is sent to the function, and whoever is signed in goes with it. If the function answers `{ "error": "…" }`, those words show in a Toast (or use `catch:`).
 
+**Sending files.** `Upload` is a button that picks a picture from the phone and sends it to a Supabase Storage bucket. The value keeps the picture's web address, ready for an `Image` or an `Add`:
+
+```
+Upload(logo, to: "listings", hint: "Add your logo")
+Upload(shots, many, to: "listings", hint: "Add screenshots")
+Upload(clip, video, to: "listings", hint: "Add a short video")
+Image(logo | "placeholder.png", about: "Your logo") {icon}
+```
+
+`many` picks several pictures and keeps a list of them. `video` takes a video instead of a picture. Each file goes into a folder named after whoever is signed in, so the bucket's rules in Supabase can let people add only to their own folder. Whatever has been added shows under the button, each with a × to take it off.
+
 ---
 
 ## 7. Lists
@@ -237,6 +249,8 @@ List(each app in apps)
 Read it as: *a list of each app in apps, each one a card…*
 
 Add `swipe` for slides you swipe through, or `tiles` for small tiles side by side: `List(each app in apps, tiles)`.
+
+`.count` is how many a list holds: `Text(shots.count " screenshots")`, or `if shots.count is 0`.
 
 ---
 
