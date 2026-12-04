@@ -181,7 +181,8 @@ function screenFor(path: string): string {
   const names = Object.keys(screens);
   if (!parts.length) return names.find((n) => n.toLowerCase() === "home") ?? names[0] ?? "";
   const want = parts[parts.length - 1]!.toLowerCase();
-  return names.find((n) => n.toLowerCase() === want) ?? parts[parts.length - 1]!;
+  const last = parts[parts.length - 1]!;
+  return names.find((n) => n.toLowerCase() === want) ?? last.charAt(0).toUpperCase() + last.slice(1);
 }
 export function go(path: string, value?: unknown) {
   const next = { name: screenFor(path), value };

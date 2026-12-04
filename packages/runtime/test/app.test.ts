@@ -124,6 +124,6 @@ describe("Running Glide: moving between screens", () => {
   it("going to a screen that doesn't exist yet explains it", () => {
     const a = run('Button("Go") → /detail');
     a.tap("Go");
-    expect(a.text()).toContain("There's no detail screen yet");
+    expect(a.text()).toContain("There's no Detail screen yet"); expect(a.text()).toContain("Add Screen(Detail)");
   });
 });
