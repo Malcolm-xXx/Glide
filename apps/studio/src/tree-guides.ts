@@ -4,6 +4,8 @@
 import { Decoration, EditorView, ViewPlugin, WidgetType, type DecorationSet, type ViewUpdate } from "@codemirror/view";
 import { RangeSetBuilder } from "@codemirror/state";
 import { lex, type Token } from "@glide-dev/flash";
+import { foldService, foldGutter, codeFolding, foldKeymap } from "@codemirror/language";
+import { keymap } from "@codemirror/view";
 
 /** One stroke on a line: a straight │, a ├─ branch, or a └─ last branch. `x` and `to` are in characters. */
 export interface Guide { kind: "pipe" | "tee" | "end"; x: number; to: number; depth: number }
@@ -127,3 +129,39 @@ export function keepIndent(view: EditorView) {
   view.dispatch(state.replaceSelection("\n" + ws), { scrollIntoView: true, userEvent: "input" });
   return true;
 }
+
+// ── Folding a code family ─────────────────────────────────────
+// A line with more-indented lines below it is a parent: its arrow in the gutter
+// folds everything inside it (its whole family) into one line.
+
+const indentOf = (text: string) => /^[ \t]*/.exec(text)![0].length;
+
+export const familyFold = foldService.of((state, lineStart) => {
+  const line = state.doc.lineAt(lineStart);
+  if (!line.text.trim() || /^\s*--/.test(line.text)) return null;
+  const own = indentOf(line.text);
+  let last = line.number;
+  for (let n = line.number + 1; n <= state.doc.lines; n++) {
+    const t = state.doc.line(n).text;
+    if (!t.trim()) continue; // blank lines stay with the family if more of it follows
+    if (indentOf(t) <= own) break;
+    last = n;
+  }
+  if (last === line.number) return null;
+  return { from: line.to, to: state.doc.line(last).to };
+});
+
+export const folding = [
+  codeFolding({ placeholderText: "…" }),
+  foldGutter({
+    markerDOM(open) {
+      const s = document.createElement("span");
+      s.className = `fold-arrow${open ? "" : " shut"}`;
+      s.textContent = "▾";
+      s.title = open ? "Fold this family" : "Unfold";
+      return s;
+    },
+  }),
+  familyFold,
+  keymap.of(foldKeymap),
+];

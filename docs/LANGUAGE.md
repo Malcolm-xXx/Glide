@@ -4,7 +4,7 @@
 
 This is the rulebook Flash (the Glide compiler) follows. Every rule must pass the mantra test: **read it out loud and it makes a sentence.**
 
-Status: **v0, approved Dec 4 2026.** Updated Dec 4 2026: code is laid out as a tree (section 3).
+Status: **v0, approved Dec 4 2026.** Updated Dec 4 2026: code is laid out as a tree (section 3); Flash's checks (section 9).
 
 ---
 
@@ -190,6 +190,13 @@ Flash's errors are always plain English with the line number:
 Line 4: I don't know "Buton". Did you mean Button?
 Line 9: Sizes don't use px. Write {24} or {large}.
 ```
+
+Red mistakes stop the build. Amber notes don't, but are worth reading:
+
+- **Values must be set up** before they're used: `count is 0`, `each app in apps`, or by an `Input(name)` / `Toggle("Dark mode", darkMode)`, which set up their own value.
+- **Pictures need a description** for people who can't see them: `Image(app.cover, about: "The app's cover")`.
+- **More than 2 animations** on one screen gets a gentle note.
+- Each component only understands its own `word:` settings: `Screen(fallback:)`, `Input(hint:)`, `Image(about:, fallback:)`.
 
 ---
 

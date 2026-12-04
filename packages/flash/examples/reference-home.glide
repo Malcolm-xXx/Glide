@@ -1,8 +1,10 @@
 -- The reference Home screen from the build map
+app is Data("https://api.example.com/apps/featured")
+
 Screen(Home)
 Nav(bottom, Home→/, Apps→/apps, Profile→/profile,)
 Card(
-  Image(app.cover | placeholder.png),
+  Image(app.cover | placeholder.png, about: "The app's cover"),
   Badge("Editor Pick"){#00C9A7},
   Title(app.name){bold, large},
   Text(app.tagline){gray, normal},

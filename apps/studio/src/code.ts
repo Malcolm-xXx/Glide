@@ -3,9 +3,9 @@
 import { EditorView, keymap, lineNumbers, highlightActiveLine, drawSelection } from "@codemirror/view";
 import { EditorState } from "@codemirror/state";
 import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
-import { outline, type Outline, type ParseResult } from "@glide-dev/flash";
+import { outline, type Outline, type CheckResult } from "@glide-dev/flash";
 import { glide } from "./glide-mode";
-import { treeLines, keepIndent } from "./tree-guides";
+import { treeLines, keepIndent, folding } from "./tree-guides";
 import counter from "@glide-dev/flash/examples/counter.glide?raw";
 import studioHome from "@glide-dev/flash/examples/studio-home.glide?raw";
 import studioSettings from "@glide-dev/flash/examples/studio-settings.glide?raw";
@@ -18,7 +18,7 @@ export const samples: Record<string, string> = {
   Counter: counter,
 };
 
-const SAVE_KEY = "glide-studio-code-tree"; // new key: older saved code used the bracket style
+const SAVE_KEY = "glide-studio-code-v3"; // new key each time the samples change shape
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
 export function mountCode() {
@@ -50,22 +50,29 @@ export function mountCode() {
     treeEl.innerHTML = node(o, "0");
   }
 
-  function onParse(r: ParseResult) {
+  function onCheck(r: CheckResult) {
     try { localStorage.setItem(SAVE_KEY, view?.state.doc.toString() ?? ""); } catch { /* ignore */ }
+    const errors = r.problems.filter((p) => p.level === "error").length;
+    const warnings = r.problems.length - errors;
+    const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
     if (r.program) {
       lastGood = outline(r.program);
       renderTree(lastGood, false);
       const n = r.program.body.length;
-      statusEl.className = "code-status ok";
-      statusEl.textContent = `✓ Flash read ${n} top-level part${n === 1 ? "" : "s"} with no mistakes`;
-      errEl.hidden = true;
+      if (errors) {
+        statusEl.className = "code-status bad";
+        statusEl.textContent = `✗ Flash read ${plural(n, "top-level part")}, but found ${plural(errors, "mistake")}${warnings ? ` and ${plural(warnings, "note")}` : ""}.`;
+      } else {
+        statusEl.className = `code-status ${warnings ? "warn" : "ok"}`;
+        statusEl.textContent = `✓ Flash read ${plural(n, "top-level part")} with no mistakes${warnings ? ` (${plural(warnings, "note")} below)` : ""}`;
+      }
     } else {
       if (lastGood) renderTree(lastGood, true);
       statusEl.className = "code-status bad";
       statusEl.textContent = "✗ Flash got stuck. The tree shows the last version that made sense.";
-      errEl.hidden = false;
-      errEl.innerHTML = r.errors.map((e) => `<button class="err" data-s="${e.start}" data-e="${e.end}"><b>!</b><span>${esc(e.message)}</span></button>`).join("");
     }
+    errEl.hidden = r.problems.length === 0;
+    errEl.innerHTML = r.problems.map((e) => `<button class="err ${e.level}" data-s="${e.start}" data-e="${e.end}"><b>${e.level === "error" ? "!" : "i"}</b><span>${esc(e.message)}</span></button>`).join("");
   }
 
   const view: EditorView = new EditorView({
@@ -77,8 +84,9 @@ export function mountCode() {
         keymap.of([{ key: "Enter", run: keepIndent }, ...defaultKeymap, ...historyKeymap, indentWithTab]),
         EditorView.lineWrapping,
         EditorView.contentAttributes.of({ "aria-label": "Glide code", spellcheck: "false" }),
-        glide(onParse),
+        glide(onCheck),
         treeLines,
+        folding,
       ],
     }),
   });

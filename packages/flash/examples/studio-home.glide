@@ -1,9 +1,12 @@
+app is Data("https://api.example.com/apps/featured")
+newApps is Data("https://api.example.com/apps/new")
+
 Screen(Home)
   Text("Good morning") {gray, small}
   Title("Today") {huge}
 
   Card {animate: slide-up}
-    Image(app.cover | placeholder.png, lazy)
+    Image(app.cover | placeholder.png, lazy, about: "The app's cover")
     Badge("Editor Pick") {#00C9A7}
     Title(app.name) {bold, large}
     Text(app.tagline) {gray, normal}

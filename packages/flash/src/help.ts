@@ -1,0 +1,83 @@
+// What each word and symbol means, in plain English. Studio shows these when you hover.
+
+import type { Token } from "./lexer";
+import { SIZES, COLORS, ANIMATIONS } from "./validator";
+
+const SIZE_PX: Record<string, number> = { small: 12, normal: 16, large: 24, huge: 32, giant: 48 };
+
+export const SYMBOL_HELP: Record<string, string> = {
+  "(": "contains: what this component holds, like Title(\"Hi\")",
+  ")": "the end of what the component contains",
+  "{": "looks like: how it looks, like {large, bold}",
+  "}": "the end of how it looks",
+  "[": "with this value: take something along, like /detail[app]",
+  "]": "the end of the value taken along",
+  "→": "goes to / does: what happens when you tap it",
+  ",": "and also: separates things in a list",
+  "|": "or, if missing, use: the value on the right is used when the left one is empty",
+  ":": "which is: the word before it says what the value means",
+  "#": "a color, like #00C9A7",
+  "+": "plus", "-": "minus", "*": "times", "/": "a screen's address, like /apps (or divided by, between numbers)",
+};
+
+export const KEYWORD_HELP: Record<string, string> = {
+  if: "only when: show this only when the condition is true",
+  not: "is not: flips the condition",
+  and: "and: both must be true",
+  or: "or: at least one must be true",
+  is: "is: sets up a value (count is 0), changes it after →, or checks it after if",
+};
+
+export const COMPONENT_HELP: Record<string, string> = {
+  Screen: "a whole page of your app. Its name goes first: Screen(Home)",
+  Nav: "the bar for moving between screens: Nav(bottom, Home → /, Apps → /apps)",
+  Card: "a box that groups things. Put what's inside on the indented lines below it",
+  Title: "big heading text",
+  Text: "normal text",
+  Button: "something to tap. Say what happens with →",
+  Image: "a picture. Add about: \"…\" to describe it for people who can't see it",
+  Badge: "a small label, like \"New\"",
+  Input: "a box to type in. It changes its value as you type: Input(name, hint: \"Your name\")",
+  List: "a list. List(each app in apps) repeats the lines below for every app",
+  Toggle: "an on/off switch. It changes its value by itself: Toggle(\"Dark mode\", darkMode)",
+  Divider: "a thin line between things",
+  Loader: "a spinner that shows something is loading",
+  Toast: "a short pop-up message, usually after →",
+  Sheet: "a drawer that slides up from the bottom. Put what's inside on the indented lines below it",
+  Data: "loads data from the internet: apps is Data(\"https://…\")",
+};
+
+export const WORD_HELP: Record<string, string> = {
+  ...Object.fromEntries(SIZES.map((s) => [s, `a text size: ${SIZE_PX[s]}`])),
+  ...Object.fromEntries(COLORS.map((c) => [c, `the color ${c}`])),
+  ...Object.fromEntries(ANIMATIONS.map((a) => [a, `an animation: it appears with a ${a} motion`])),
+  bold: "thick text",
+  ghost: "an outline-only Button",
+  animate: "how it moves when it appears: fade, slide-up or pop",
+  back: "go back to the screen before",
+  each: "each … in …: repeat for every item",
+  in: "each … in …: the list to repeat over",
+  then: "then: do this next, after the action before it worked",
+  catch: "catch: do this if the action before it failed",
+  hint: "hint: the gray text in an empty Input",
+  fallback: "fallback: what to show if this screen fails",
+  about: "about: describes an Image for people who can't see it",
+  lazy: "lazy: load the picture only when it scrolls into view",
+  bottom: "put the Nav at the bottom", top: "put the Nav at the top",
+  true: "yes", false: "no",
+  name: "name: your app's name", theme: "theme: dark, light or auto", font: "font: your own font file",
+  install: "install[app]: arrives with Drop Store",
+};
+
+/** A plain-English explanation of one token, if Glide has one. */
+export function explainToken(t: Token): string | undefined {
+  switch (t.type) {
+    case "symbol": case "op": return SYMBOL_HELP[t.value];
+    case "keyword": return KEYWORD_HELP[t.value];
+    case "component": return COMPONENT_HELP[t.value];
+    case "word": return WORD_HELP[t.value];
+    case "number": return t.unit ? undefined : "a number (as a size, it's that many points)";
+    case "hex": return "a color, written as a hex code";
+    case "string": return "text, shown exactly as written";
+  }
+}

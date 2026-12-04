@@ -1,0 +1,84 @@
+# 3D and motion in Glide: what's possible, and what it needs
+
+Checked Dec 4 2026, during batch 3. Nothing here is built yet. It is a plan for you to approve.
+
+---
+
+## Part 1: 3D
+
+**Verdict: yes, it's possible.** It should arrive as an add-on after Milestone 1, not in the core.
+The core's promise is a tiny app (under 5 kb). A real 3D engine is about 150 kb, so it loads **only on screens that use 3D**. Every other screen stays tiny.
+
+There are two levels, and the first one is almost free.
+
+### Level 1: 3D-looking motion (0 kb extra, CSS only)
+
+The browser can already tilt, flip and layer things in 3D. Glide only needs new style words:
+
+```
+Card {tilt}            -- leans toward your finger or mouse
+Card {flip}            -- tap to turn it over; the indented lines below "back:" are its back side
+Image(app.cover) {depth}   -- floats a little above the screen as you scroll
+```
+
+This can ship with **batch 5** (the real components).
+
+### Level 2: real 3D scenes (WebGL)
+
+You show a 3D model, or build a small scene, written as the same kind of tree:
+
+```
+Model("models/shoe.glb", about: "A red running shoe") {spin, large}
+
+Scene
+  Model("models/planet.glb", about: "Earth")
+  Light(sun)
+  Camera(orbit)        -- drag to turn the scene
+```
+
+Read it out loud: *"a model of a shoe that spins"*, *"a scene with a planet, sunlight, and a camera you can turn."* It passes the mantra test.
+
+**What it needs:**
+
+| Part | Work |
+|---|---|
+| Flash | New components `Model`, `Scene`, `Light`, `Camera`. The validator checks that the file is `.glb`/`.gltf`, and that `about:` is there (people who can't see it still get a description). |
+| Runtime | A separate package, `@glide-dev/3d`, built on three.js. It loads only when a screen uses it, pauses when off-screen, follows the phone's "reduce motion" setting, and shows a still picture if the phone has no WebGL. |
+| Gestures | Drag to turn, pinch to zoom, built in (no code). |
+| Offline | The service worker caches the model files. |
+| Studio | The phone preview shows the 3D scene live. |
+| Tests | Flash's output is tested as usual. WebGL can't run in the test runner, so a browser check covers the drawing. |
+
+**Risks:** download size (solved by loading lazily), battery on older phones (solved by pausing off-screen), and model files can be large (the validator warns above ~2 MB).
+
+**Bonus:** on phones that support it, `Model` could offer "View in your room" (AR) for free.
+
+**Suggested place in the plan:** after Milestone 1, as its own small milestone ("Glide 3D"), before or alongside Drop Store.
+
+### To decide
+1. Names: `Model` + `Scene` (suggested), or `View3D`.
+2. When: right after Milestone 1, or after Drop Store opens.
+
+---
+
+## Part 2: motion when you hover, tap and swipe
+
+**What Glide has today:**
+- Things can appear with motion: `{animate: fade}`, `slide-up` and `pop`.
+- A Button gets a little brighter when the mouse is on it, and shrinks slightly when tapped. This is built into the look; you don't write it.
+- That's all. There are no hover effects on Cards, no swipe or carousel, and no scroll animations yet.
+
+**What's missing, and a suggested way to write each:**
+
+| Motion | Suggested Glide | Built in? |
+|---|---|---|
+| A Card lifts when the mouse is on it | `Card {hover: lift}` | could be the default on Cards that have → |
+| A Card presses in when tapped | `Card {tap: press}` | could be the default on anything with → |
+| Swipe through slides (a carousel) | `List(each app in apps, swipe)` | new option on List |
+| Things slide in as you scroll to them | `{animate: fade, on: scroll}` | new |
+| Swipe a row away | `Card → remove[app] {swipe: left}` | later |
+| Pull down to refresh | `List(each app in apps, refresh)` | later |
+
+Everything follows the phone's "reduce motion" setting automatically.
+
+**Suggested place in the plan:** hover, tap, swipe-carousel and scroll-in with **batch 5** (when the components become real), since they are part of how the components feel. Swipe-to-remove and pull-to-refresh come later, with Drop Store.

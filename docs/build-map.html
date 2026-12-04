@@ -97,7 +97,7 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
 <div class="wrap">
 
 <header>
-  <div class="eyebrow">Glide Framework + Drop Store · Build Map · Updated Dec 4 2026 · Milestone 1, batch 1 done</div>
+  <div class="eyebrow">Glide Framework + Drop Store · Build Map · Updated Dec 4 2026 · Milestone 1, batch 3 done</div>
   <h1>Everything to build, in order</h1>
   <p class="muted">The full project on one page. Framework first, then store, then ecosystem. Click any box to see its details and light up its path. This map is also kept in the repo at <code>docs/build-map.html</code>.</p>
   <div class="progress" id="prog"></div>
@@ -213,10 +213,11 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
     <div class="clist"><h3><span class="sdot d-wip"></span>Next up</h3><ul>
       <li class="done">Batch 1 — repo, design tokens, Studio design page, language spec v0<small>Done Dec 4 · design + spec approved</small></li>
       <li class="done">Batch 2 — Flash parser<small>Done Dec 4 · lexer → syntax tree · Studio Code page with syntax + bracket colors, live tree, plain-English errors · Tests page</small></li>
-      <li>Batch 3 — Validator + plain-English errors<small>"Did you mean Button?" · hover-to-explain in Studio</small></li>
+      <li class="done">Batch 3 — Validator + plain-English errors<small>Done Dec 4 · "Did you mean Button?" · hover-to-explain · fold code families in Studio</small></li>
       <li>Batch 4 — Runtime + code generator<small>Signals, router, Data() · code on the left, working phone on the right · code ↔ screen links</small></li>
       <li>Batch 5 — the 15 Fluid components, real<small>Components gallery in Studio, dark + light</small></li>
       <li>Batch 6 — CLI + PWA by default<small><code>glide create</code> · <code>glide run</code> · <code>glide build</code> · manifest + service worker + offline · <code>glide publish</code> stub</small></li>
+      <li>After Milestone 1 — Glide 3D (proposed)<small>Checked Dec 4: possible · Model("shoe.glb") {spin} · Scene with Light and Camera · loads only where used · see docs/3D-AND-MOTION.md</small></li>
     </ul></div>
     <div class="clist"><h3><span class="sdot d-todo"></span>Still to design</h3><ul>
       <li>App detail page<small>Install button, screenshots, reviews</small></li>
@@ -226,6 +227,8 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
       <li>Store search + filter screen</li>
     </ul></div>
     <div class="clist"><h3><span class="sdot d-todo"></span>Still to decide</h3><ul>
+      <li>3D: names and timing<small>Model + Scene (suggested) or View3D · right after Milestone 1, or after Drop Store opens</small></li>
+      <li>Hover, tap and swipe motion<small>Today: appear animations (fade, slide-up, pop) and the Button's built-in hover/press · proposed for batch 5: {hover: lift}, {tap: press}, swipe carousel List(each …, swipe), {animate: fade, on: scroll} · see docs/3D-AND-MOTION.md</small></li>
       <li>Domain name<small>glide.dev? useglide.dev?</small></li>
       <li>npm package names<small>Using placeholder @glide-dev/* for now · the npm name "glide" is taken · name also clashes with Glide (glideapps.com), an existing no-code builder</small></li>
       <li>GitHub repo names<small>Repo is local git only for now</small></li>
@@ -233,6 +236,7 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
       <li>Store safety policy details</li>
     </ul></div>
     <div class="clist" id="log"><h3><span class="sdot d-ok"></span>Build log</h3><ul>
+      <li class="done">Dec 4 · Batch 3 — Flash checks your code<small>The validator finds mistakes the parser can't: "I don't know Buton. Did you mean Button?" · misspelled style words, animations, settings and values get a did-you-mean · px banned ("Write {24} or {large}") · values must be set up (count is 0, each app in apps, or by an Input/Toggle) · word: settings checked per component · gentle notes: 3+ animations, an Image without about: "…", install[…] waits for Drop Store · Studio: red mistakes and amber notes, hover any word to see what it means, hover a value and where it was set up lights up, fold arrows collapse a code family · 3D checked: possible as an add-on (docs/3D-AND-MOTION.md) · 176 tests passing</small></li>
       <li class="done">Dec 4 · Glide code is a tree (your feedback)<small>What's inside a component now goes on the indented lines below it, like an outline · ( ) keeps a component's own values · no more ){…} or commas between children · the editor draws ├ │ └ tree lines in the indentation · Flash explains spacing mistakes ("Use 4 spaces to put it inside Card (line 5), or 2 spaces to put it next to Card") · tabs or spaces, not both · old one-line ( ) style still works · spec updated · 136 tests passing</small></li>
       <li class="done">Dec 4 · Batch 2 — Flash learns to read Glide<small>Lexer (words, text, numbers, #colors, the 12 symbols, -> as →, -- comments, line + column everywhere, any language) · parser builds a tree of settings, values, components, { } looks, → actions, then:/catch:, | fallbacks, if/not/and/or · mistakes in plain English with the line ("Line 12: Put a comma before Text…") · Studio Code page: CodeMirror editor, colors, bracket depth colors, matching pair, live collapsible tree · Tests page · 117 tests passing</small></li>
       <li class="done">Dec 4 · Batch 1 — the look<small>npm workspaces + git · tokens.css (dark + light) · fluid.css with all 15 component styles · built-in nav icons · Glide Studio design page with live phones · docs/LANGUAGE.md v0 · 24 tests passing</small></li>
@@ -417,9 +421,9 @@ const FW = {
     {id:"f1",x:20,y:40,t:"Repo setup",s:"npm workspaces · git · Vitest",st:"ok",what:"Done in batch 1.",detail:"packages/flash (compiler), packages/runtime (signals, components, tokens), packages/cli, apps/studio. TypeScript strict. Vitest with plain-English test names. Local git. Placeholder npm scope @glide-dev/*. MIT license."},
     {id:"f2",x:240,y:40,t:"Tokens + Studio",s:"The look, dark + light",st:"ok",what:"Done in batch 1. You can see it in Glide Studio.",detail:"tokens.css holds every color, size and shape. fluid.css styles all 15 components. Studio's Design page shows swatches, size words and two live phones you can tap. Built-in nav icons picked from words."},
     {id:"f3",x:460,y:40,t:"Flash parser",s:"Lexer → syntax tree",st:"ok",what:"Done (batch 2). Flash reads Glide into a tree and explains mistakes in plain English.",detail:"The lexer splits text into words and symbols (accepting -> for →). The parser builds a tree with a line and column on every part. Studio gets a Code page with syntax colors and matching bracket colors."},
-    {id:"f4",x:680,y:40,t:"Validator",s:"Plain-English errors",st:"wip",what:"Next: batch 3. Flash checks your code and explains mistakes kindly.",detail:"\"Line 4: I don't know Buton. Did you mean Button?\" · px banned · unknown style words · undeclared values · 3+ animations warning · missing alt text. Studio gets hover-to-explain."},
+    {id:"f4",x:680,y:40,t:"Validator",s:"Plain-English errors",st:"ok",what:"Done (batch 3). Flash checks your code and explains mistakes kindly: red stops the build, amber is a friendly note.",detail:"\"Line 4: I don't know Buton. Did you mean Button?\" · px banned · unknown style words · undeclared values · 3+ animations warning · missing alt text. Studio gets hover-to-explain."},
     // Row 2
-    {id:"c1",x:20,y:160,t:"Signals runtime",s:"~1kb, no Virtual DOM",st:"todo",what:"Batch 4. The tiny engine that updates only what changed.",detail:"signal, computed and effect. When count changes, only the text showing count updates."},
+    {id:"c1",x:20,y:160,t:"Signals runtime",s:"~1kb, no Virtual DOM",st:"wip",what:"Next: batch 4. The tiny engine that updates only what changed.",detail:"signal, computed and effect. When count changes, only the text showing count updates."},
     {id:"c2",x:240,y:160,t:"Code generator",s:"Glide → tiny JS",st:"todo",what:"Batch 4. Flash writes the JavaScript for you.",detail:"One module per screen that imports only what it uses. Done when the reference Home screen runs. Studio: code on the left, working phone on the right, click code ↔ screen to link them."},
     {id:"c3",x:460,y:160,t:"Router + Data()",s:"→ /screen[value] · URLs",st:"todo",what:"Batch 4. Moving between screens, and loading data.",detail:"→ /detail[app] carries app to the next screen. apps is Data(\"https://…\") loads data with an automatic Loader and the | fallback."},
     {id:"c4",x:680,y:160,t:"15 Fluid components",s:"Real, compiled",st:"todo",what:"Batch 5. The styles exist; now Flash builds them for real.",detail:"Screen, Nav, Card, Title, Text, Button, Image, Badge, Input, List, Toggle, Divider, Loader, Toast, Sheet. Accessible by default. Studio Components gallery in dark + light."},
@@ -437,6 +441,7 @@ const FW = {
     {id:"pub1",x:20,y:524,t:"glide publish",s:"Submit to Drop Store",st:"todo",what:"One command to submit.",detail:"Milestone 1 ships a stub (\"Drop Store isn't open yet\"). Later: validates manifest, runs safety checks, uploads listing, submits to review queue."},
     {id:"pub2",x:240,y:524,t:"npm publish",s:"@glide-dev/* (placeholder)",st:"todo",what:"Framework available on npm.",detail:"Final package names wait on the naming decision (npm \"glide\" is taken). Packages: flash, runtime, cli."},
     {id:"pub3",x:460,y:524,t:"GitHub open source",s:"MIT, public repo",st:"todo",what:"The community play.",detail:"Full monorepo public on GitHub. Contribution guide. Issues template. Discussions. good-first-issue labels."},
+    {id:"x3d",x:900,y:524,t:"Glide 3D (proposed)",s:"Model · Scene · tilt · flip",st:"todo",what:"Checked Dec 4: possible. An add-on after Milestone 1, loaded only on screens that use it.",detail:"Level 1 (free, CSS): {tilt}, {flip}, {depth} with batch 5. Level 2 (WebGL, ~150 kb, lazy): Model(\"shoe.glb\", about: \"…\") {spin} and Scene with Light and Camera; drag to turn, pinch to zoom; pauses off-screen; still picture if no WebGL. Full write-up: docs/3D-AND-MOTION.md. Names and timing still to decide."},
     {id:"pub4",x:680,y:524,t:"Docs site",s:"Built with Glide itself",st:"todo",what:"The public face of the framework.",detail:"11-page journey from stranger to builder. Live phone preview on every example (Flash runs in the browser). Offline. Built with Glide to prove it works."},
   ],
   edges:[
@@ -523,7 +528,7 @@ draw("eco-svg",  ECO,  "eco-panel");
   [ARCH,FW,STORE,ECO].forEach(G=>G.nodes.forEach(n=>c[n.st]++));
   const total=c.ok+c.wip+c.todo, pct=Math.round(c.ok/total*100);
   document.getElementById("prog").innerHTML=`
-    <div class="eyebrow">Progress · Milestone 1: batch 1 of 6 done</div>
+    <div class="eyebrow">Progress · Milestone 1: batch 3 of 6 done</div>
     <div class="big">${pct}% done · ${c.ok} of ${total} nodes decided or built</div>
     <div class="bar"><span style="width:${c.ok/total*100}%;background:var(--ok)"></span><span style="width:${c.wip/total*100}%;background:var(--wip)"></span></div>
     <div class="nums"><b>${c.ok}</b> done &nbsp; <b>${c.wip}</b> in progress &nbsp; <b>${c.todo}</b> to build</div>`;

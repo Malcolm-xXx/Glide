@@ -1,0 +1,109 @@
+import { describe, it, expect } from "vitest";
+import { check, suggest } from "../src/index";
+import referenceHome from "../examples/reference-home.glide?raw";
+import studioHome from "../examples/studio-home.glide?raw";
+import studioSettings from "../examples/studio-settings.glide?raw";
+import counter from "../examples/counter.glide?raw";
+
+const all = (src: string) => check(src).problems.map((p) => `${p.level}: ${p.message}`);
+const one = (src: string) => {
+  const p = check(src).problems;
+  expect(p).toHaveLength(1);
+  return `${p[0]!.level}: ${p[0]!.message}`;
+};
+
+describe("Validator: the real screens are clean", () => {
+  it("the Home sample has only the install note", () =>
+    expect(all(studioHome)).toEqual(["warning: Line 14: install[…] arrives with Drop Store. Until then, this does nothing."]));
+  it("the Settings sample has no problems (Toggle sets up its own value)", () => expect(all(studioSettings)).toEqual([]));
+  it("the Counter sample has no problems", () => expect(all(counter)).toEqual([]));
+  it("the old bracket-style screen has only the install note", () =>
+    expect(all(referenceHome)).toEqual([expect.stringContaining("install[…] arrives with Drop Store")]));
+});
+
+describe("Validator: did you mean…?", () => {
+  it("a misspelled component", () => expect(one('Buton("Go")')).toBe('error: Line 1: I don\'t know "Buton". Did you mean Button?'));
+  it("a lowercase-ish typo still finds it", () => expect(one('Titel("Hi")')).toBe('error: Line 1: I don\'t know "Titel". Did you mean Title?'));
+  it("a component that is nothing like any other lists them all", () =>
+    expect(one('Spaceship("Go")')).toContain('I don\'t know "Spaceship". The components are Screen, Nav,'));
+  it("a misspelled value", () => expect(one('count is 0\nText(cout)')).toBe('error: Line 2: I can\'t find "cout". Did you mean count?'));
+  it("a misspelled style word", () => expect(one('Title("Hi") {lrage}')).toBe('error: Line 1: I don\'t know the style word "lrage". Did you mean large?'));
+  it("a misspelled animation", () =>
+    expect(one('Card {animate: slideup}')).toBe('error: Line 1: I don\'t know the animation "slideup". Did you mean slide-up? Use fade, slide-up and pop.'));
+  it("a misspelled setting", () => expect(one('nmae: "Pulse"')).toContain('I don\'t know the setting "nmae:". Did you mean name:?'));
+  it("suggest stays quiet when nothing is close", () => expect(suggest("zebra", ["Button", "Title"])).toBeUndefined());
+});
+
+describe("Validator: sizes and styles", () => {
+  it("px is never needed", () => expect(one('Title("Hi") {24px}')).toBe("error: Line 1: Sizes don't use px. Write {24} or {large}."));
+  it("other units too", () => expect(one('Title("Hi") {2em}')).toBe("error: Line 1: Sizes are plain numbers in Glide. Write {2} instead of {2em}."));
+  it("plain numbers, colors and words are fine", () => expect(all('Title("Hi") {20, #00C9A7, teal, bold, huge}')).toEqual([]));
+  it("style words go without quotes", () => expect(one('Title("Hi") {"bold"}')).toBe('error: Line 1: Style words go without quotes. Write {bold}, not {"bold"}.'));
+  it("ghost only works on a Button", () => expect(one('Title("Hi") {ghost}')).toContain("ghost only changes how a Button looks"));
+  it("3 animations on one screen gets a gentle warning", () => {
+    const src = 'Screen(Home)\n  Card {animate: fade}\n  Card {animate: pop}\n  Card {animate: slide-up}';
+    expect(one(src)).toBe("warning: Line 4: This screen now has 3 animations. More than 2 at once can feel busy, so think about removing one.");
+  });
+  it("2 animations are fine", () => expect(all('Card {animate: fade}\nCard {animate: pop}')).toEqual([]));
+});
+
+describe("Validator: values must be set up", () => {
+  it("using a value nobody set up", () =>
+    expect(one("Text(score)")).toBe('error: Line 1: I can\'t find "score". Set it up first, like score is 0, or use it inside List(each score in …).'));
+  it("changing a value nobody set up", () =>
+    expect(one('Button("Go") → score is 1')).toBe('error: Line 1: I can\'t change "score" because it was never set up. Add score is 0 near the top.'));
+  it("a value can be set up below where it's used", () => expect(all('Text(count)\ncount is 0')).toEqual([]));
+  it("setting up the same value twice", () => expect(one("count is 0\ncount is 1")).toContain("count is set up twice (line 1 and line 2)"));
+  it("each app is only known inside its List", () => {
+    expect(all('apps is Data("https://x.com")\nList(each app in apps)\n  Text(app.name)')).toEqual([]);
+    expect(one('apps is Data("https://x.com")\nList(each app in apps)\n  Text(app.name)\nText(app.name)')).toContain('Line 4: I can\'t find "app"');
+  });
+  it("Input and Toggle set up their own value", () => expect(all('Input(name)\nTitle("Hi " name)\nToggle("Dark", dark)')).toEqual([]));
+  it("screen names, labels, pictures and true/false aren't values", () =>
+    expect(all('Screen(Home, fallback: Error)\nNav(bottom, Home → /, Saved apps → /saved)\non is true\nImage(placeholder.png, about: "x")')).toEqual([]));
+  it("values in conditions and fallbacks are checked too", () =>
+    expect(all('Badge("New") if isNew\nTitle(nam | "friend")')).toEqual([
+      expect.stringContaining('Line 1: I can\'t find "isNew"'), expect.stringContaining('Line 2: I can\'t find "nam"')]));
+});
+
+describe("Validator: the word: settings", () => {
+  it("a component that has no word: settings", () => expect(one('Title("Hi", size: 3)')).toBe('error: Line 1: Title doesn\'t take any word: settings, so "size:" does nothing.'));
+  it("a near miss", () => expect(one('Input(name, hnt: "x")')).toBe('error: Line 1: Input doesn\'t have "hnt:". Did you mean hint:?'));
+  it("animate: belongs in { }", () => expect(one('Card(animate: fade)')).toContain("Put it in { }, like Card{animate: fade}."));
+  it("theme: only takes dark, light or auto", () => expect(one("theme: drak")).toBe("error: Line 1: theme: can be dark, light or auto. Did you mean dark?"));
+  it("name: needs quotes", () => expect(one("name: Pulse")).toContain('name: needs text in quotes'));
+});
+
+describe("Validator: friendly warnings", () => {
+  it("an Image without a description", () =>
+    expect(one("Image(placeholder.png)")).toBe('warning: Line 1: This Image has no description for people who can\'t see it. Add about: "…", like Image(app.cover, about: "The app\'s cover").'));
+  it("an action Glide doesn't know yet", () => expect(one('Button("Save") → save')).toContain('I don\'t know the action "save" yet.'));
+  it("a typo of back", () => expect(one('Button("Go") → bakc')).toBe('warning: Line 1: I don\'t know the action "bakc". Did you mean back?'));
+  it("warnings still count as ok; errors don't", () => {
+    expect(check("Image(placeholder.png)").ok).toBe(true);
+    expect(check("Text(score)").ok).toBe(false);
+  });
+});
+
+describe("Validator: knows where values come from (for hover)", () => {
+  it("links each use back to where it was set up", () => {
+    const r = check('count is 0\nText(count)\nButton("Add") → count is count + 1');
+    expect(r.uses.map((u) => [u.name, u.decl.line])).toEqual([["count", 1], ["count", 1], ["count", 1]]);
+  });
+  it("a List item points at its each", () => {
+    const r = check('apps is Data("https://x.com")\nList(each app in apps)\n  Text(app.name)');
+    expect(r.uses.find((u) => u.name === "app")!.decl).toMatchObject({ how: "each", line: 2 });
+  });
+  it("parse mistakes come through check() as errors", () => {
+    const r = check('Card(\n  Title("Hi")\n');
+    expect(r.program).toBeNull();
+    expect(r.problems[0]).toMatchObject({ level: "error", line: 1 });
+  });
+});
+
+describe("Validator: points at the right word", () => {
+  it("an unknown component underlines just its name, not everything inside it", () => {
+    const p = check('Buton("Go") {teal}\n  → back').problems[0]!;
+    expect([p.start, p.end]).toEqual([0, 5]);
+  });
+});

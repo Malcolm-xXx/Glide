@@ -1,0 +1,273 @@
+// The validator: after the parser has read your code into a tree, this checks
+// that it makes sense. Mistakes come back in plain English with the line number.
+// "error" means Flash can't build it; "warning" means it builds, but read this.
+
+import type * as A from "./ast";
+import type { FlashError } from "./lexer";
+import { COMPONENTS } from "./parser";
+
+export interface Problem extends FlashError { level: "error" | "warning" }
+/** Where a value is set up: `count is 0`, `each app in apps`, or `Input(name)`. */
+export interface Decl { name: string; line: number; start: number; end: number; how: "state" | "each" | "input" }
+/** One place a value is used, and where it was set up (for hover in Studio). */
+export interface Use { name: string; start: number; end: number; decl: Decl }
+export interface CheckReport { problems: Problem[]; uses: Use[]; decls: Decl[] }
+
+// ── What Glide knows (spec sections 4, 5 and 8) ─────────────
+export const SIZES = ["small", "normal", "large", "huge", "giant"];
+export const COLORS = ["teal", "amber", "red", "blue", "purple", "coral", "green", "pink", "gray", "white", "black"];
+export const STYLE_WORDS = [...SIZES, ...COLORS, "bold", "ghost"];
+export const ANIMATIONS = ["fade", "slide-up", "pop"];
+export const SETTINGS = ["name", "theme", "font"];
+const THEMES = ["dark", "light", "auto"];
+/** The word: settings each component understands inside ( ). */
+export const NAMED: Record<string, string[]> = { Screen: ["fallback"], Input: ["hint"], Image: ["about", "fallback"] };
+/** Plain words a component takes as an option, not a value. */
+const OPTIONS: Record<string, string[]> = { Nav: ["bottom", "top"], Image: ["lazy"] };
+/** Components whose plain name argument is the value they change by themselves. */
+const SELF_CHANGING = new Set(["Input", "Toggle"]);
+const LITERALS = new Set(["true", "false"]);
+const FILE = /\.(png|jpe?g|gif|svg|webp|avif|ico|woff2?|ttf|otf)$/i;
+const MAX_ANIMATIONS = 2;
+
+/** How many single-letter edits turn a into b. */
+function distance(a: string, b: string): number {
+  const row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    let prev = row[0]!;
+    row[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const keep = row[j]!;
+      row[j] = Math.min(row[j]! + 1, row[j - 1]! + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1));
+      prev = keep;
+    }
+  }
+  return row[b.length]!;
+}
+
+/** The closest known word, if it's close enough to be a typo. */
+export function suggest(word: string, known: Iterable<string>): string | undefined {
+  const w = word.toLowerCase();
+  let best: string | undefined, bestD = Infinity;
+  for (const k of known) {
+    const d = distance(w, k.toLowerCase());
+    if (d < bestD) { best = k; bestD = d; }
+  }
+  const limit = word.length <= 3 ? 1 : word.length <= 6 ? 2 : 3;
+  return bestD <= limit ? best : undefined;
+}
+
+const isName = (s: string) => /^\p{Lu}/u.test(s); // Home, Error, Account: screen names and labels
+const list = (xs: string[]) => xs.length === 1 ? xs[0]! : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`;
+
+export function validate(program: A.Program): CheckReport {
+  const problems: Problem[] = [];
+  const uses: Use[] = [];
+  const decls: Decl[] = [];
+  let animations = 0;
+
+  const report = (level: Problem["level"], at: A.Pos, message: string) =>
+    problems.push({ level, message: `Line ${at.line}: ${message}`, line: at.line, col: at.col, start: at.start, end: at.end });
+  const mean = (word: string, known: Iterable<string>) => {
+    const s = suggest(word, known);
+    return s ? ` Did you mean ${s}?` : "";
+  };
+
+  // 1. Values set up anywhere in the file can be used anywhere (order doesn't matter).
+  const global = new Map<string, Decl>();
+  const declare = (scope: Map<string, Decl>, d: Decl) => { scope.set(d.name, d); decls.push(d); };
+  for (const s of program.body) {
+    if (s.kind !== "State") continue;
+    const before = global.get(s.name);
+    if (before) report("error", s, `${s.name} is set up twice (line ${before.line} and line ${s.line}). Keep one, and use → ${s.name} is … to change it.`);
+    else declare(global, { name: s.name, line: s.line, start: s.start, end: s.start + s.name.length, how: "state" });
+  }
+  // Input(name) and Toggle("Dark mode", darkMode) set up their value by themselves.
+  const findSelfChanging = (n: unknown): void => {
+    if (!n || typeof n !== "object") return;
+    if (Array.isArray(n)) return n.forEach(findSelfChanging);
+    const node = n as A.Call;
+    if (node.kind === "Call" && SELF_CHANGING.has(node.name))
+      for (const a of node.args)
+        if (a.kind === "Ref" && a.path.length === 1 && !isName(a.path[0]!) && !global.has(a.path[0]!))
+          declare(global, { name: a.path[0]!, line: a.line, start: a.start, end: a.end, how: "input" });
+    for (const v of Object.values(node)) if (v && typeof v === "object") findSelfChanging(v);
+  };
+  findSelfChanging(program.body);
+
+  // 2. Walk the tree.
+  const value = (e: A.Expr, scope: Map<string, Decl>): void => {
+    switch (e.kind) {
+      case "Ref": {
+        const whole = e.path.join(".");
+        const head = e.path[0]!;
+        if (e.with) value(e.with, scope);
+        if (isName(head) || LITERALS.has(whole) || FILE.test(whole)) return;
+        const d = scope.get(head);
+        if (d) { uses.push({ name: head, start: e.start, end: e.start + head.length, decl: d }); return; }
+        const s = suggest(head, scope.keys());
+        report("error", e, s
+          ? `I can't find "${head}". Did you mean ${s}?`
+          : `I can't find "${head}". Set it up first, like ${head} is 0, or use it inside List(each ${head} in …).`);
+        return;
+      }
+      case "Join": return e.parts.forEach((p) => value(p, scope));
+      case "Fallback": value(e.value, scope); value(e.fallback, scope); return;
+      case "Math": value(e.left, scope); value(e.right, scope); return;
+      case "Negate": return value(e.value, scope);
+      case "Call": return call(e, scope);
+      case "Number":
+        if (e.unit) report("error", e, unitMessage(e));
+        return;
+    }
+  };
+
+  const unitMessage = (n: A.NumberLit) => n.unit === "px"
+    ? `Sizes don't use px. Write {${n.value}} or {large}.`
+    : `Sizes are plain numbers in Glide. Write {${n.value}} instead of {${n.raw}}.`;
+
+  /** `Home → /` or `Saved apps → /saved`: the words before → are a label, not values. */
+  const isLabel = (e: A.Expr): boolean => e.kind === "Ref" ? true : e.kind === "Join" && e.parts.every((p) => p.kind === "Ref");
+
+  const item = (it: A.Item, scope: Map<string, Decl>) => {
+    if (!(it.action && isLabel(it.value))) value(it.value, scope);
+    if (it.action) action(it.action, scope);
+    if (it.condition) condition(it.condition, scope);
+  };
+
+  const style = (c: A.Call, s: A.Style, scope: Map<string, Decl>) => {
+    switch (s.kind) {
+      case "Ref": {
+        const word = s.path.join(".");
+        if (STYLE_WORDS.includes(word)) {
+          if (word === "ghost" && c.name !== "Button") report("warning", s, `ghost only changes how a Button looks, so it does nothing on ${c.name}.`);
+          return;
+        }
+        if (scope.has(s.path[0]!)) return value(s, scope); // a value holding a style
+        const close = suggest(word, STYLE_WORDS);
+        report("error", s, close
+          ? `I don't know the style word "${word}". Did you mean ${close}?`
+          : `I don't know the style word "${word}". Try a size (${list(SIZES)}), a color like teal, or bold.`);
+        return;
+      }
+      case "Number": if (s.unit) report("error", s, unitMessage(s)); return;
+      case "Color": return;
+      case "Text": report("error", s, `Style words go without quotes. Write {${s.value}}, not {"${s.value}"}.`); return;
+      case "NamedArg": {
+        if (s.name !== "animate") {
+          report("error", s, `I don't know "${s.name}:" inside { }.${mean(s.name, ["animate"])} The only one is animate:, like {animate: fade}.`);
+          return;
+        }
+        const v = s.value.kind === "Ref" ? s.value.path.join(".") : "";
+        if (!ANIMATIONS.includes(v)) {
+          const close = v && suggest(v, ANIMATIONS);
+          report("error", s.value, `I don't know the animation "${v || "this"}".${close ? ` Did you mean ${close}?` : ""} Use ${list(ANIMATIONS)}.`);
+          return;
+        }
+        if (++animations === MAX_ANIMATIONS + 1)
+          report("warning", s, `This screen now has ${animations} animations. More than ${MAX_ANIMATIONS} at once can feel busy, so think about removing one.`);
+      }
+    }
+  };
+
+  const call = (c: A.Call, outer: Map<string, Decl>) => {
+    const nameOnly: A.Pos = { line: c.line, col: c.col, start: c.start, end: c.start + c.name.length }; // underline just the name
+    if (!COMPONENTS.has(c.name)) {
+      const close = suggest(c.name, COMPONENTS);
+      report("error", nameOnly, close ? `I don't know "${c.name}". Did you mean ${close}?` : `I don't know "${c.name}". The components are ${list([...COMPONENTS])}.`);
+    }
+    let scope = outer;
+    if (c.each) {
+      value(c.each.source, outer);
+      scope = new Map(outer);
+      declare(scope, { name: c.each.item, line: c.each.line, start: c.each.start, end: c.each.end, how: "each" });
+    }
+    const allowed = NAMED[c.name] ?? [];
+    let described = false;
+    c.args.forEach((a, i) => {
+      if (a.kind === "NamedArg") {
+        if (a.name === "about") described = true;
+        if (!allowed.includes(a.name) && COMPONENTS.has(c.name)) {
+          const close = suggest(a.name, allowed);
+          report("error", a, close
+            ? `${c.name} doesn't have "${a.name}:". Did you mean ${close}:?`
+            : allowed.length
+              ? `${c.name} doesn't have "${a.name}:". It understands ${list(allowed.map((x) => x + ":"))}.`
+              : `${c.name} doesn't take any word: settings, so "${a.name}:" does nothing.${a.name === "animate" ? ` Put it in { }, like ${c.name}{animate: fade}.` : ""}`);
+          return;
+        }
+        return value(a.value, scope); // fallback: Error is a screen name, which value() lets through
+      }
+      if (a.kind === "Item") return item(a, scope);
+      if (a.kind === "Ref" && a.path.length === 1 && OPTIONS[c.name]?.includes(a.path[0]!)) return;
+      if (c.name === "Screen" && i === 0 && a.kind === "Ref") return; // Screen(Home): its name
+      value(a, scope);
+    });
+    if (c.name === "Image" && !described)
+      report("warning", nameOnly, `This Image has no description for people who can't see it. Add about: "…", like Image(app.cover, about: "The app's cover").`);
+    for (const s of c.styles ?? []) style(c, s, scope);
+    if (c.action) action(c.action, scope);
+    if (c.condition) condition(c.condition, scope);
+  };
+
+  const action = (a: A.Action, scope: Map<string, Decl>): void => {
+    switch (a.kind) {
+      case "Route": if (a.with) value(a.with, scope); return;
+      case "Back": return;
+      case "Set": {
+        const head = a.target[0]!;
+        const d = scope.get(head);
+        if (d) uses.push({ name: head, start: a.start, end: a.start + head.length, decl: d });
+        else {
+          const close = suggest(head, scope.keys());
+          report("error", a, close
+            ? `I can't change "${head}" because it was never set up. Did you mean ${close}?`
+            : `I can't change "${head}" because it was never set up. Add ${head} is 0 near the top.`);
+        }
+        return value(a.value, scope);
+      }
+      case "Do":
+        if (a.name === "install") report("warning", a, `install[…] arrives with Drop Store. Until then, this does nothing.`);
+        else {
+          const close = suggest(a.name, ["back"]);
+          report("warning", a, close
+            ? `I don't know the action "${a.name}". Did you mean ${close}?`
+            : `I don't know the action "${a.name}" yet. → can go to a screen (/apps), go back, change a value (count is count + 1), or show a Toast or Sheet.`);
+        }
+        if (a.with) value(a.with, scope);
+        return;
+      case "Call": return call(a, scope);
+      case "Chain": a.steps.forEach((s) => action(s, scope)); if (a.catch) action(a.catch, scope); return;
+    }
+  };
+
+  const condition = (c: A.Condition, scope: Map<string, Decl>): void => {
+    switch (c.kind) {
+      case "Is": value(c.left, scope); value(c.right, scope); return;
+      case "Not": return condition(c.value, scope);
+      case "And": case "Or": condition(c.left, scope); condition(c.right, scope); return;
+      case "Truthy": return value(c.value, scope);
+    }
+  };
+
+  for (const s of program.body) {
+    switch (s.kind) {
+      case "Setting": {
+        if (!SETTINGS.includes(s.name)) {
+          const close = suggest(s.name, SETTINGS);
+          report("error", s, `I don't know the setting "${s.name}:".${close ? ` Did you mean ${close}:?` : ""} App settings are ${list(SETTINGS.map((x) => x + ":"))}.`);
+        } else if (s.name === "theme") {
+          const v = s.value.kind === "Ref" ? s.value.path.join(".") : "";
+          if (!THEMES.includes(v)) report("error", s.value, `theme: can be dark, light or auto.${v ? mean(v, THEMES) : ""}`);
+        } else if (s.value.kind !== "Text") report("error", s.value, `${s.name}: needs text in quotes, like ${s.name}: "${s.name === "font" ? "fonts/MyBrand.woff2" : "Pulse Notes"}".`);
+        break;
+      }
+      case "State": value(s.value, global); break;
+      case "Call": call(s, global); break;
+      case "Item": item(s, global); break;
+    }
+  }
+
+  problems.sort((a, b) => a.start - b.start);
+  return { problems, uses, decls };
+}
