@@ -5,7 +5,7 @@ import { EditorState } from "@codemirror/state";
 import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
 import { outline, type Outline, type CheckResult } from "@glide-dev/flash";
 import { glide } from "./glide-mode";
-import { treeLines, keepIndent, folding } from "./tree-guides";
+import { treeLines, keepIndent, folding, wrapUnderBranch } from "./tree-guides";
 import counter from "@glide-dev/flash/examples/counter.glide?raw";
 import studioHome from "@glide-dev/flash/examples/studio-home.glide?raw";
 import studioSettings from "@glide-dev/flash/examples/studio-settings.glide?raw";
@@ -86,6 +86,7 @@ export function mountCode() {
         EditorView.contentAttributes.of({ "aria-label": "Glide code", spellcheck: "false" }),
         glide(onCheck),
         treeLines,
+        wrapUnderBranch,
         folding,
       ],
     }),

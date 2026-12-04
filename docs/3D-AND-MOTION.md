@@ -81,4 +81,4 @@ Read it out loud: *"a model of a shoe that spins"*, *"a scene with a planet, sun
 
 Everything follows the phone's "reduce motion" setting automatically.
 
-**Suggested place in the plan:** hover, tap, swipe-carousel and scroll-in with **batch 5** (when the components become real), since they are part of how the components feel. Swipe-to-remove and pull-to-refresh come later, with Drop Store.
+**In the plan (decided Dec 4):** hover, tap, swipe-carousel, scroll-in and the Level 1 3D looks ship with **batch 5**, when the components become real. Swipe-to-remove and pull-to-refresh come later, with Drop Store. Still to settle: which motions are built in by default, and the exact words.

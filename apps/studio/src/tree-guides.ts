@@ -121,6 +121,35 @@ export const treeLines = ViewPlugin.fromClass(
   { decorations: (v) => v.decorations },
 );
 
+// ── Long lines wrap under their own branch ────────────────────
+// When a line is too long and wraps, the rest of it lines up under the line's own
+// text (plus 2), instead of jumping back to the left edge and breaking the tree.
+const columns = (ws: string) => [...ws].reduce((n, c) => n + (c === "\t" ? 4 : 1), 0);
+const hangs = new Map<number, Decoration>();
+const hang = (n: number) => hangs.get(n) ?? (hangs.set(n, Decoration.line({
+  attributes: { style: `padding-left: calc(6px + ${n}ch); text-indent: -${n}ch` },
+})), hangs.get(n)!);
+
+function buildHang(view: EditorView): DecorationSet {
+  const b = new RangeSetBuilder<Decoration>();
+  const doc = view.state.doc;
+  for (let n = 1; n <= doc.lines; n++) {
+    const line = doc.line(n);
+    if (!line.text.trim()) continue;
+    b.add(line.from, line.from, hang(columns(/^[ \t]*/.exec(line.text)![0]) + 2));
+  }
+  return b.finish();
+}
+
+export const wrapUnderBranch = ViewPlugin.fromClass(
+  class {
+    decorations: DecorationSet;
+    constructor(view: EditorView) { this.decorations = buildHang(view); }
+    update(u: ViewUpdate) { if (u.docChanged) this.decorations = buildHang(u.view); }
+  },
+  { decorations: (v) => v.decorations },
+);
+
 /** Enter keeps the indent of the line you're on, so the next line stays on the same branch. */
 export function keepIndent(view: EditorView) {
   const { state } = view;
