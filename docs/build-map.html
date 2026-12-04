@@ -212,7 +212,7 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
     </ul></div>
     <div class="clist"><h3><span class="sdot d-wip"></span>Next up</h3><ul>
       <li class="done">Batch 1 — repo, design tokens, Studio design page, language spec v0<small>Done Dec 4 · design + spec approved</small></li>
-      <li>Batch 2 — Flash parser<small>Lexer → syntax tree · Studio Code page with syntax + bracket colors</small></li>
+      <li class="done">Batch 2 — Flash parser<small>Done Dec 4 · lexer → syntax tree · Studio Code page with syntax + bracket colors, live tree, plain-English errors · Tests page</small></li>
       <li>Batch 3 — Validator + plain-English errors<small>"Did you mean Button?" · hover-to-explain in Studio</small></li>
       <li>Batch 4 — Runtime + code generator<small>Signals, router, Data() · code on the left, working phone on the right · code ↔ screen links</small></li>
       <li>Batch 5 — the 15 Fluid components, real<small>Components gallery in Studio, dark + light</small></li>
@@ -233,6 +233,7 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
       <li>Store safety policy details</li>
     </ul></div>
     <div class="clist" id="log"><h3><span class="sdot d-ok"></span>Build log</h3><ul>
+      <li class="done">Dec 4 · Batch 2 — Flash learns to read Glide<small>Lexer (words, text, numbers, #colors, the 12 symbols, -> as →, -- comments, line + column everywhere, any language) · parser builds a tree of settings, values, components, { } looks, → actions, then:/catch:, | fallbacks, if/not/and/or · mistakes in plain English with the line ("Line 12: Put a comma before Text…") · Studio Code page: CodeMirror editor, colors, bracket depth colors, matching pair, live collapsible tree · Tests page · 117 tests passing</small></li>
       <li class="done">Dec 4 · Batch 1 — the look<small>npm workspaces + git · tokens.css (dark + light) · fluid.css with all 15 component styles · built-in nav icons · Glide Studio design page with live phones · docs/LANGUAGE.md v0 · 24 tests passing</small></li>
       <li class="done">Dec 4 · Spec v0 approved<small>All 4 open items accepted · batch 2 (Flash parser) started in a fresh session</small></li>
       <li class="done">Dec 4 · Readable panels (your feedback)<small>Rule locked: light glass for chrome (nav, cards over glows) · near-solid frosted panels (94%) for anything you read (Sheet, Toast) · screen behind a Sheet dims more · a test now fails if a reading panel drops below 90% solid · 25 tests passing</small></li>
@@ -414,8 +415,8 @@ const FW = {
     // Row 1
     {id:"f1",x:20,y:40,t:"Repo setup",s:"npm workspaces · git · Vitest",st:"ok",what:"Done in batch 1.",detail:"packages/flash (compiler), packages/runtime (signals, components, tokens), packages/cli, apps/studio. TypeScript strict. Vitest with plain-English test names. Local git. Placeholder npm scope @glide-dev/*. MIT license."},
     {id:"f2",x:240,y:40,t:"Tokens + Studio",s:"The look, dark + light",st:"ok",what:"Done in batch 1. You can see it in Glide Studio.",detail:"tokens.css holds every color, size and shape. fluid.css styles all 15 components. Studio's Design page shows swatches, size words and two live phones you can tap. Built-in nav icons picked from words."},
-    {id:"f3",x:460,y:40,t:"Flash parser",s:"Lexer → syntax tree",st:"wip",what:"Next: batch 2. Flash learns to read Glide.",detail:"The lexer splits text into words and symbols (accepting -> for →). The parser builds a tree with a line and column on every part. Studio gets a Code page with syntax colors and matching bracket colors."},
-    {id:"f4",x:680,y:40,t:"Validator",s:"Plain-English errors",st:"todo",what:"Batch 3. Flash checks your code and explains mistakes kindly.",detail:"\"Line 4: I don't know Buton. Did you mean Button?\" · px banned · unknown style words · undeclared values · 3+ animations warning · missing alt text. Studio gets hover-to-explain."},
+    {id:"f3",x:460,y:40,t:"Flash parser",s:"Lexer → syntax tree",st:"ok",what:"Done (batch 2). Flash reads Glide into a tree and explains mistakes in plain English.",detail:"The lexer splits text into words and symbols (accepting -> for →). The parser builds a tree with a line and column on every part. Studio gets a Code page with syntax colors and matching bracket colors."},
+    {id:"f4",x:680,y:40,t:"Validator",s:"Plain-English errors",st:"wip",what:"Next: batch 3. Flash checks your code and explains mistakes kindly.",detail:"\"Line 4: I don't know Buton. Did you mean Button?\" · px banned · unknown style words · undeclared values · 3+ animations warning · missing alt text. Studio gets hover-to-explain."},
     // Row 2
     {id:"c1",x:20,y:160,t:"Signals runtime",s:"~1kb, no Virtual DOM",st:"todo",what:"Batch 4. The tiny engine that updates only what changed.",detail:"signal, computed and effect. When count changes, only the text showing count updates."},
     {id:"c2",x:240,y:160,t:"Code generator",s:"Glide → tiny JS",st:"todo",what:"Batch 4. Flash writes the JavaScript for you.",detail:"One module per screen that imports only what it uses. Done when the reference Home screen runs. Studio: code on the left, working phone on the right, click code ↔ screen to link them."},
