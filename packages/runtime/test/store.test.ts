@@ -240,6 +240,26 @@ Text(installed " installed")`);
     expect(host.querySelector(".g-text")!.textContent).toBe("out");
     app.stop();
   });
+  it("Ask(\"function\", …) sends values to a Supabase function, keeps its answer, and says its error in plain words", async () => {
+    const asked: { url: string; body: unknown }[] = [];
+    $.setFetch(async (url, init) => {
+      asked.push({ url, body: init?.body ? JSON.parse(String(init.body)) : undefined });
+      const b = JSON.parse(String(init?.body ?? "{}")) as { link?: string };
+      if (b.link === "https://bad.example") throw new $.Refused(422, { error: "I couldn't find your app's details at that link." });
+      return { name: "Focus Garden", about: "Grow a plant" };
+    });
+    const tick = () => new Promise((r) => setTimeout(r, 0));
+    const { phone } = run('supabase: "https://abc.supabase.co"\nsupabaseKey: "sb_publishable_x"\nsite is ""\nappName is ""\nlink is "https://garden.example"\nScreen(Home)\n  Text(appName)\n  Button("Fill") → site is Ask("read-manifest", link: link) then: appName is site.name | appName');
+    phone.querySelector<HTMLElement>(".g-button")!.click();
+    await tick(); await tick();
+    expect(asked[0]).toEqual({ url: "https://abc.supabase.co/functions/v1/read-manifest", body: { link: "https://garden.example" } });
+    expect(phone.querySelector(".g-text")!.textContent).toBe("Focus Garden");
+    await expect($.ask("https://abc.supabase.co", "k", "read-manifest", { link: "https://bad.example" })).rejects.toThrow("I couldn't find your app's details at that link.");
+    const head = 'supabase: "https://a.supabase.co"\nsupabaseKey: "sb_publishable_x"\nsite is ""\n';
+    expect(problems(head + 'Screen(Home)\n  Text(Ask("x"))')).toEqual([expect.stringContaining("so it goes after →")]);
+    expect(problems(head + 'Screen(Home)\n  Button("a") → site is Ask(fn)')).toEqual([expect.stringContaining("Ask needs your function's name first")]);
+    expect(problems('site is ""\nScreen(Home)\n  Button("a") → site is Ask("x", link: "y")')).toEqual([expect.stringContaining("asks a Supabase function")]);
+  });
   it("Add and sign-in are checked: they need supabase:, a table name and column: values, and only go after →", () => {
     expect(problems('Screen(Home)\n  Button("a") → sendCode[email]')).toEqual(expect.arrayContaining([expect.stringContaining("signs people in through Supabase")]));
     const head = 'supabase: "https://a.supabase.co"\nsupabaseKey: "sb_publishable_x"\n';

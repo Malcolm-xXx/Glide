@@ -86,12 +86,20 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
   // ── Actions (after →) ─────────────────────────────────────
   // Sending a code, signing in and Add(…) wait for the internet, so their whole chain waits too.
   const where = () => `${q(conf.supabase ?? "")}, ${q(conf.supabaseKey ?? "")}`;
-  const waits = (a: A.SingleAction) => (a.kind === "Do" && ACCOUNT.includes(a.name)) || (a.kind === "Call" && a.name === "Add");
+  const asks = (a: A.SingleAction): a is A.SetValue & { value: A.Call } => a.kind === "Set" && a.value.kind === "Call" && a.value.name === "Ask";
+  const waits = (a: A.SingleAction) => (a.kind === "Do" && ACCOUNT.includes(a.name)) || (a.kind === "Call" && a.name === "Add") || asks(a);
   const step = (a: A.SingleAction): string => {
     switch (a.kind) {
       case "Route": return `$.go(${q(a.path)}${a.with ? `, ${value(a.with)}` : ""})`;
       case "Back": return "$.back()";
-      case "Set": return `${ident(a.target[0]!)}.set(${value(a.value)})`;
+      case "Set": {
+        if (asks(a)) { // → site is Ask("read-manifest", link: link): wait for the function's answer
+          const fn = a.value.args[0]?.kind === "Text" ? a.value.args[0].value : "";
+          const body = a.value.args.filter((x): x is A.NamedArg => x.kind === "NamedArg").map((x) => `${q(x.name)}: ${value(x.value)}`);
+          return `${ident(a.target[0]!)}.set(await $.ask(${where()}, ${q(fn)}, { ${body.join(", ")} }))`;
+        }
+        return `${ident(a.target[0]!)}.set(${value(a.value)})`;
+      }
       case "Do":
         if (ACCOUNT.includes(a.name)) return `await $.${a.name}(${where()}${a.with ? `, ${value(a.with)}` : ""})`;
         return DOINGS.includes(a.name) && a.with

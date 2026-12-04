@@ -213,6 +213,16 @@ Button("Send") → Add("submissions", name: appName, link: link) then: Toast("Se
 
 Each `column: value` fills one column. Who may add is decided by the table's rules in Supabase. If it fails, a Toast says why in plain words, unless you say what to do with `catch:`. Tables using it read again by themselves afterwards.
 
+**Asking your own function.** Some work has to happen on a server, like reading another website. Write it as a Supabase Edge Function, then `Ask` it by name and keep its answer in a value:
+
+```
+site is ""
+Button("Fill in from my app") → site is Ask("read-manifest", link: link) then: appName is site.name
+Image(site.icon | "placeholder.png", about: "")
+```
+
+Each `name: value` is sent to the function, and whoever is signed in goes with it. If the function answers `{ "error": "…" }`, those words show in a Toast (or use `catch:`).
+
 ---
 
 ## 7. Lists
@@ -247,6 +257,7 @@ Add `swipe` for slides you swipe through, or `tiles` for small tiles side by sid
 | `→ signIn[code]` | check the code and sign in |
 | `→ signOut` | sign out on this phone |
 | `→ Add("notes", text: note)` | add a row to a table |
+| `→ site is Ask("read-manifest", link: link)` | ask your Supabase function, keep its answer in `site` |
 
 After an action you can chain more with `then:`, and handle failure with `catch:`:
 

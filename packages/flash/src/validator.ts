@@ -208,6 +208,10 @@ export function validate(program: A.Program): CheckReport {
       report("error", nameOnly, `Add(…) adds a row to a table, so it goes after →, like Button("Send") → Add("${c.args[0]?.kind === "Text" ? c.args[0].value : "notes"}", …).`);
       return;
     }
+    if (c.name === "Ask") {
+      report("error", nameOnly, `Ask(…) asks one of your Supabase functions and waits for the answer, so it goes after → and keeps the answer in a value, like Button("Fill in") → site is Ask("read-manifest", link: link).`);
+      return;
+    }
     if (!COMPONENTS.has(c.name)) {
       const close = suggest(c.name, COMPONENTS);
       report("error", nameOnly, close ? `I don't know "${c.name}". Did you mean ${close}?` : `I don't know "${c.name}". The components are ${list([...COMPONENTS])}.`);
@@ -342,6 +346,20 @@ export function validate(program: A.Program): CheckReport {
     }
     needsSupabase(table, `Add("${table.value}") adds to a table`);
   };
+  // → site is Ask("read-manifest", link: link): one of the app's Supabase functions, by name, with each name: value.
+  const askFn = (a: A.Call, scope: Map<string, Decl>) => {
+    const nameOnly: A.Pos = { line: a.line, col: a.col, start: a.start, end: a.start + a.name.length };
+    const fn = a.args[0];
+    if (!(fn?.kind === "Text" && /^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(fn.value))) {
+      report("error", fn ?? nameOnly, `Ask needs your function's name first, then each name: value it needs, like Ask("read-manifest", link: link).`);
+      return;
+    }
+    for (const x of a.args.slice(1)) {
+      if (x.kind !== "NamedArg") { report("error", x, `Each part after the function's name is a name: value, like link: link.`); continue; }
+      value(x.value, scope);
+    }
+    needsSupabase(fn, `Ask("${fn.value}") asks a Supabase function`);
+  };
   const action = (a: A.Action, scope: Map<string, Decl>): void => {
     switch (a.kind) {
       case "Route": if (a.with) value(a.with, scope); return;
@@ -356,6 +374,7 @@ export function validate(program: A.Program): CheckReport {
             ? `I can't change "${head}" because it was never set up. Did you mean ${close}?`
             : `I can't change "${head}" because it was never set up. Add ${head} is 0 near the top.`);
         }
+        if (a.value.kind === "Call" && a.value.name === "Ask") return askFn(a.value, scope);
         return value(a.value, scope);
       }
       case "Do":

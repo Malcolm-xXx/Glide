@@ -217,6 +217,27 @@ export async function addRow(base: string, key: string, name: string, row: Recor
   }
   changes.set(changes.peek() + 1);
 }
+// ── → site is Ask("read-manifest", link: link): one of your Supabase functions ──
+/** Sends the named values to the function and gives back its answer. A function can explain a failure
+ *  by answering { "error": "plain words" }, which becomes the Toast. */
+export async function ask(base: string, key: string, name: string, body: Record<string, unknown>): Promise<unknown> {
+  const t = await ticket(base, key);
+  try {
+    return await fetcher(`${rest(base)}/functions/v1/${encodeURIComponent(name)}`, {
+      method: "POST",
+      headers: { apikey: key, Authorization: `Bearer ${t ?? key}`, "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  } catch (e) {
+    const { status } = said(e);
+    const words = e instanceof Refused && e.body && typeof e.body === "object" ? (e.body as { error?: unknown }).error : undefined;
+    if (typeof words === "string" && words) throw new Error(words);
+    if (status === 0) throw new Error("I couldn't reach that. Check your connection and try again.");
+    if ((status === 401 || status === 403) && !t) throw new Error("Sign in first, then try again.");
+    if (status === 404) throw new Error(`I can't find the ${name} function. Check its name in Supabase.`);
+    throw new Error("That didn't work. Try again in a moment.");
+  }
+}
 /** Run an action that waits (sending, signing in). If it fails, say why in a Toast, unless the app says what to do with catch:. */
 export function attempt(work: () => Promise<void>, failed?: (e: unknown) => void) {
   work().catch((e) => (failed ? failed(e) : toast(e instanceof Error && !(e instanceof Refused) ? e.message : "Something went wrong. Try again.")));
