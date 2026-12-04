@@ -3,7 +3,8 @@
 import { EditorView, keymap, lineNumbers, highlightActiveLine, drawSelection } from "@codemirror/view";
 import { EditorState } from "@codemirror/state";
 import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
-import { outline, type Outline, type ParseResult } from "@glide-dev/flash";
+import type { ParseResult, Program } from "@glide-dev/flash";
+import { renderTree } from "./tree-view";
 import { glide } from "./glide-mode";
 import studioHome from "@glide-dev/flash/examples/studio-home.glide?raw";
 import studioSettings from "@glide-dev/flash/examples/studio-settings.glide?raw";
@@ -25,7 +26,7 @@ export function mountCode() {
   const errEl = document.getElementById("errors")!;
   const statusEl = document.getElementById("code-status")!;
   const collapsed = new Set<string>(); // tree branches the user folded, kept across re-renders
-  let lastGood: Outline | null = null;
+  let lastGood: Program | null = null;
 
   let saved: string | null = null;
   try { saved = localStorage.getItem(SAVE_KEY); } catch { /* private mode: fine */ }
@@ -36,29 +37,22 @@ export function mountCode() {
     view.focus();
   };
 
-  function renderTree(o: Outline, stale: boolean) {
-    const node = (n: Outline, path: string): string => {
-      const kind = n.note === "component" ? "comp" : n.note === "text" ? "str" : n.note.startsWith("number") || n.note === "color" || n.note === "size" ? "num"
-        : ["does", "only when", "or, if missing", "looks like", "which is", "with this value"].includes(n.note) ? "sym" : "plain";
-      const label = `<span class="t-label t-${kind}">${esc(n.label)}</span><span class="t-note">${esc(n.note)}</span><button class="t-line" data-s="${n.start}" data-e="${n.end}" title="Show in the editor">line ${n.line}</button>`;
-      if (!n.children.length) return `<div class="t-leaf">${label}</div>`;
-      return `<details data-path="${path}"${collapsed.has(path) ? "" : " open"}><summary>${label}</summary>${n.children.map((c, i) => node(c, `${path}.${i}`)).join("")}</details>`;
-    };
+  function draw(p: Program, stale: boolean) {
     treeEl.classList.toggle("stale", stale);
-    treeEl.innerHTML = node(o, "0");
+    treeEl.innerHTML = renderTree(p, collapsed);
   }
 
   function onParse(r: ParseResult) {
     try { localStorage.setItem(SAVE_KEY, view?.state.doc.toString() ?? ""); } catch { /* ignore */ }
     if (r.program) {
-      lastGood = outline(r.program);
-      renderTree(lastGood, false);
+      lastGood = r.program;
+      draw(lastGood, false);
       const n = r.program.body.length;
       statusEl.className = "code-status ok";
       statusEl.textContent = `✓ Flash read ${n} top-level part${n === 1 ? "" : "s"} with no mistakes`;
       errEl.hidden = true;
     } else {
-      if (lastGood) renderTree(lastGood, true);
+      if (lastGood) draw(lastGood, true);
       statusEl.className = "code-status bad";
       statusEl.textContent = "✗ Flash got stuck. The tree shows the last version that made sense.";
       errEl.hidden = false;
@@ -80,17 +74,21 @@ export function mountCode() {
     }),
   });
 
-  // clicking a "line N" in the tree or an error selects that code
+  // fold a branch, or click any card or chip to select its code
   for (const el of [treeEl, errEl]) el.addEventListener("click", (e) => {
-    const b = (e.target as HTMLElement).closest<HTMLElement>("[data-s]");
+    const target = e.target as HTMLElement;
+    const fold = target.closest<HTMLElement>("[data-fold]");
+    if (fold) {
+      const path = fold.dataset.fold!;
+      collapsed.has(path) ? collapsed.delete(path) : collapsed.add(path);
+      if (lastGood) draw(lastGood, treeEl.classList.contains("stale"));
+      return;
+    }
+    const b = target.closest<HTMLElement>("[data-s]");
     if (!b) return;
     e.preventDefault();
     jumpTo(Number(b.dataset.s), Number(b.dataset.e));
   });
-  treeEl.addEventListener("toggle", (e) => {
-    const d = e.target as HTMLDetailsElement;
-    if (d.open) collapsed.delete(d.dataset.path!); else collapsed.add(d.dataset.path!);
-  }, true);
 
   // sample picker
   const picker = document.getElementById("samples")!;

@@ -138,16 +138,10 @@ figcaption { width: 100%; max-width: 440px; }
 .code-right h2 { margin: 0; }
 .code-right .hint { margin: 0; }
 .tree {
-  border: 1px solid var(--g-line); border-radius: 14px; background: var(--g-surface); padding: 10px 12px;
-  font-family: var(--g-font-mono); font-size: 13px; line-height: 1.5; max-height: 72vh; overflow: auto; transition: opacity var(--g-fast);
+  border: 1px solid var(--g-line); border-radius: 14px; background: var(--g-surface); padding: 16px;
+  font-size: 13.5px; line-height: 1.5; max-height: 76vh; overflow: auto; transition: opacity var(--g-fast);
 }
 .tree.stale { opacity: .45; }
-.tree details > details, .tree details > .t-leaf { margin-left: 18px; border-left: 1px solid var(--g-line); padding-left: 10px; }
-.tree summary { cursor: pointer; list-style: none; padding: 2px 0; }
-.tree summary::-webkit-details-marker { display: none; }
-.tree summary::before { content: "▸"; display: inline-block; width: 14px; color: var(--g-subtle); transition: transform var(--g-fast); }
-.tree details[open] > summary::before { transform: rotate(90deg); }
-.tree .t-leaf { padding: 2px 0 2px 14px; }
 .t-label { font-weight: 600; margin-right: 8px; }
 .t-comp { color: var(--syn-comp); } .t-str { color: var(--syn-str); } .t-num { color: var(--syn-num); } .t-sym { color: var(--syn-sym); }
 .t-note { color: var(--g-muted); font-family: var(--g-font); font-size: 12.5px; }
@@ -174,3 +168,56 @@ li.pass b { color: var(--syn-comp); } li.fail b { color: var(--syn-err); } li.fa
 main.page[hidden] { display: none; }
 .g-syn-note { color: var(--g-subtle); font-style: italic; }
 .errors[hidden] { display: none; }
+
+/* ── The tree: cards on branches ───────────────────────────── */
+.tree { --branch: color-mix(in srgb, var(--g-muted) 40%, transparent); }
+.tree .group + .group { margin-top: 18px; }
+.tree .glabel { margin: 0 0 8px; font: 600 11px/1 var(--g-font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--g-subtle); }
+.tree .node { position: relative; }
+.tree .group > .node + .node { margin-top: 8px; }
+.tree .card {
+  position: relative; cursor: pointer; padding: 8px 12px 9px 10px; border-radius: 12px;
+  background: var(--g-bg); border: 1px solid var(--g-line); border-left: 3px solid var(--syn-comp);
+  transition: border-color var(--g-fast), box-shadow var(--g-fast);
+}
+.tree .card:hover { border-color: color-mix(in srgb, var(--syn-comp) 55%, var(--g-line)); border-left-color: var(--syn-comp); box-shadow: 0 2px 12px color-mix(in srgb, var(--syn-comp) 12%, transparent); }
+.tree .item > .card { border-left-color: var(--syn-sym); }
+.tree .value > .card { border-left-color: var(--syn-state); display: inline-block; min-width: 60%; }
+.tree .head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 22px; }
+.tree .name { font: 700 14px var(--g-font-mono); color: var(--syn-comp); }
+.tree .ln { margin-left: auto; font: 11px var(--g-font-mono); color: var(--g-subtle); opacity: 0; transition: opacity var(--g-fast); }
+.tree .card:hover > .head .ln { opacity: 1; }
+.tree .row { display: flex; gap: 10px; align-items: flex-start; margin-top: 6px; padding-left: 28px; }
+.tree .rl { flex: none; width: 54px; padding-top: 3px; font: 600 10.5px var(--g-font); letter-spacing: .07em; text-transform: uppercase; color: var(--g-subtle); }
+.tree .rb { display: flex; flex-wrap: wrap; gap: 4px 5px; align-items: center; min-width: 0; }
+.tree .c {
+  display: inline-flex; align-items: center; gap: 5px; padding: 1px 8px; border-radius: 999px; max-width: 100%;
+  font: 12.5px/1.6 var(--g-font-mono); background: color-mix(in srgb, currentColor 13%, transparent); overflow-wrap: anywhere;
+}
+.tree .c:hover { background: color-mix(in srgb, currentColor 24%, transparent); }
+.tree .c-str { color: var(--syn-str); } .tree .c-num { color: var(--syn-num); } .tree .c-ref { color: var(--syn-state); }
+.tree .c-comp { color: var(--syn-comp); } .tree .c-route { color: var(--syn-sym); } .tree .c-word { color: var(--g-text); }
+.tree .c .c, .tree .c .c-group { background: none; padding: 0; }
+.tree .c-group { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 3px; }
+.tree .c-key { font: 12.5px var(--g-font-mono); color: var(--g-muted); margin-right: 2px; }
+.tree .k { font: 700 12.5px var(--g-font-mono); color: var(--syn-sym); padding: 0 2px; }
+.tree .w { font-size: 12px; color: var(--g-muted); padding: 0 2px; }
+.tree .w.k { font-family: var(--g-font); font-weight: 600; }
+.tree .sw { width: 10px; height: 10px; border-radius: 50%; box-shadow: 0 0 0 1px var(--g-line); }
+.tree .fold, .tree .fold-gap { flex: none; width: 20px; height: 20px; }
+.tree .fold {
+  display: inline-flex; align-items: center; justify-content: center; gap: 1px; padding: 0; border: 0; border-radius: 6px; cursor: pointer;
+  font: 12px var(--g-font); color: var(--g-muted); background: var(--g-raised);
+}
+.tree .fold:hover { color: var(--g-text); }
+.tree .fold small { font-size: 9.5px; }
+.tree .fold[aria-expanded="false"] { width: auto; padding: 0 5px; color: var(--syn-comp); }
+
+/* branch lines: ├ for every child, └ for the last one */
+.tree .kids { display: flex; flex-direction: column; gap: 8px; margin-left: 19px; padding-top: 8px; }
+.tree .kids > .node { padding-left: 22px; }
+.tree .kids > .node::before { content: ""; position: absolute; left: 0; top: -8px; bottom: 0; border-left: 1.5px solid var(--branch); }
+.tree .kids > .node::after { content: ""; position: absolute; left: 0; top: 19px; width: 20px; border-top: 1.5px solid var(--branch); }
+.tree .kids > .node:last-child::before { bottom: auto; height: 20px; width: 20px; border-bottom: 1.5px solid var(--branch); border-bottom-left-radius: 10px; }
+.tree .kids > .node:last-child::after { display: none; }
+.tree .empty { margin: 0; color: var(--g-muted); }
