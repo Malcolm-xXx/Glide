@@ -144,7 +144,19 @@ Text(installed " installed")`);
   });
   it("on a wide screen a real app's Nav shows words beside its icons", () => {
     const { phone } = run('Nav\n  Home → /\n  My Apps → /my-apps\nScreen(Home)\n  Text("hi")');
-    expect([...phone.querySelectorAll(".g-nav-label")].map((x) => x.textContent)).toEqual(["Home", "My Apps"]);
+    expect([...phone.querySelectorAll(".g-nav a .g-nav-label")].map((x) => x.textContent)).toEqual(["Home", "My Apps"]);
+  });
+  it("the dock folds into one menu icon and unfolds again (a top Nav has no fold button)", () => {
+    const { phone } = run('Nav\n  Home → /\nScreen(Home)\n  Text("hi")');
+    const nav = phone.querySelector(".g-nav")!, fold = nav.querySelector<HTMLButtonElement>(".g-nav-fold")!;
+    expect(fold.getAttribute("aria-label")).toBe("Hide menu");
+    fold.click();
+    expect(nav.classList.contains("g-nav-min")).toBe(true);
+    expect(fold.getAttribute("aria-label")).toBe("Show menu");
+    expect(fold.getAttribute("aria-expanded")).toBe("false");
+    fold.click();
+    expect(nav.classList.contains("g-nav-min")).toBe(false);
+    expect(run('Nav(top)\n  Home → /\nScreen(Home)\n  Text("hi")').phone.querySelector(".g-nav-fold")).toBeNull();
   });
 
   it("Card {clear} drops the glass, Image {round} is a circle, and each warns on the wrong component", () => {

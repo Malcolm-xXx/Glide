@@ -2,7 +2,7 @@
 // once, and signals update just the parts that change.
 
 import { signal, effect, root, untrack, onCleanup, type Signal } from "./signals";
-import { iconFor } from "./icons";
+import { iconFor, icons } from "./icons";
 
 export type Get<T> = () => T;
 /** What Flash worked out from { } and where the code came from. */
@@ -423,7 +423,29 @@ export function Nav(position: string, items: { label: string; path: string; line
     });
     nav.append(a);
   }
+  if (position !== "top") nav.append(folder(nav));
   return nav;
+}
+
+// On a wide screen the dock can fold away into one menu icon at the top, and the app remembers that.
+// On a phone the button is hidden: the bottom bar stays as it is.
+const FOLDED = "glide-menu-folded";
+function folder(nav: HTMLElement) {
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "g-nav-fold";
+  b.innerHTML = icons.menu!.replace("<svg", '<svg class="g-i-menu"') + icons.fold!.replace("<svg", '<svg class="g-i-fold"');
+  const set = (folded: boolean) => {
+    nav.classList.toggle("g-nav-min", folded);
+    b.setAttribute("aria-label", folded ? "Show menu" : "Hide menu");
+    b.setAttribute("aria-expanded", String(!folded));
+  };
+  set(keep?.getItem(FOLDED) === "1");
+  b.addEventListener("click", () => {
+    const folded = !nav.classList.contains("g-nav-min");
+    set(folded);
+    try { folded ? keep?.setItem(FOLDED, "1") : keep?.removeItem(FOLDED); } catch { /* private mode */ }
+  });
+  return b;
 }
 
 function missing(name: string, me: Run) {
