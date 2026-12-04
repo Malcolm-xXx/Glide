@@ -65,3 +65,12 @@ describe("Several apps on one page", () => {
     expect(b.textContent).toContain("Home");
   });
 });
+
+describe("Loader", () => {
+  it("shows its words beside a round spinner, and screen readers hear them", () => {
+    const l = run('Loader("Loading your apps…")').phone.querySelector<HTMLElement>(".g-loader")!;
+    expect(l.textContent).toBe("Loading your apps…");
+    expect(l.getAttribute("role")).toBe("status");
+    expect(l.querySelector(".g-loader-spin")!.getAttribute("aria-hidden")).toBe("true");
+  });
+});

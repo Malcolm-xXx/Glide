@@ -133,10 +133,16 @@ export const Text = (text: Get<unknown>, o: Opts) => live(el("p", "g-text", o), 
 export const Badge = (text: Get<unknown>, o: Opts) => live(el("span", "g-badge", o), text);
 export const Button = (text: Get<unknown>, o: Opts) => live(el("button", "g-button", o), text);
 export const Divider = (o: Opts) => el("hr", "g-divider", o);
+/** A spinner, with its words beside it: Loader("Loading your apps…"). */
 export function Loader(text: Get<unknown> | undefined, o: Opts) {
   const e = el("div", "g-loader", o);
   e.setAttribute("role", "status");
-  e.setAttribute("aria-label", str(text?.()) || "Loading");
+  const spin = document.createElement("span");
+  spin.className = "g-loader-spin";
+  spin.setAttribute("aria-hidden", "true");
+  e.append(spin);
+  if (text) live(e.appendChild(document.createElement("span")), text).className = "g-loader-text";
+  else e.setAttribute("aria-label", "Loading");
   return e;
 }
 export function Image(src: Get<unknown>, about: Get<unknown> | undefined, lazy: boolean, o: Opts) {

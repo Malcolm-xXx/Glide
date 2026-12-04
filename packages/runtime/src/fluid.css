@@ -97,11 +97,13 @@
 .g-divider { border: 0; height: 1px; background: var(--g-line); margin: var(--g-space-1) 0; width: 100%; }
 
 /* Loader */
-.g-loader {
-  width: 28px; height: 28px; border-radius: 50%;
+.g-loader { display: flex; align-items: center; gap: var(--g-space-3); flex: none; color: var(--g-muted); }
+.g-loader-spin {
+  flex: none; box-sizing: border-box; width: 28px; height: 28px; aspect-ratio: 1; border-radius: 50%;
   border: 3px solid var(--g-line); border-top-color: var(--g-accent);
   animation: g-spin .8s linear infinite;
 }
+@media (prefers-reduced-motion: reduce) { .g-loader-spin { animation-duration: 2.4s; } }
 @keyframes g-spin { to { transform: rotate(360deg); } }
 
 /* Toast: pop-up message */
