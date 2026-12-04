@@ -362,12 +362,13 @@ function screenFor(path: string, app: Run = active): string {
 }
 export function go(path: string, value?: unknown, app: Run = active) {
   const next = { name: screenFor(path, app), value };
+  closeSheets(); // going somewhere from inside a Sheet closes it
   const now = app.route.peek();
   if (next.name === now.name && next.value === now.value) return; // already there (another app's page is a new visit)
   app.history.push(app.route.peek());
   app.route.set(next);
 }
-export function back(app: Run = active) { const prev = app.history.pop(); if (prev) app.route.set(prev); }
+export function back(app: Run = active) { closeSheets(); const prev = app.history.pop(); if (prev) app.route.set(prev); }
 /** The value that came with `→ /detail[app]`. */
 export const passed = () => active.route().value;
 export const currentScreen = () => active.route().name;
@@ -451,6 +452,8 @@ export function toast(text: string) {
   (active.host ?? document.body).append(t);
   setTimeout(() => t.remove(), 2400);
 }
+const open = new Set<() => void>();
+const closeSheets = () => open.forEach((close) => close());
 export function sheet(build: () => Node[]) {
   root((stop) => {
     const back = el("div", "g-sheet-backdrop g-animate-fade");
@@ -459,7 +462,8 @@ export function sheet(build: () => Node[]) {
     s.setAttribute("aria-modal", "true");
     s.append(...build());
     back.append(s);
-    const close = () => { stop(); back.remove(); };
+    const close = () => { open.delete(close); stop(); back.remove(); };
+    open.add(close);
     back.addEventListener("click", (e) => { if (e.target === back) close(); });
     back.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
     (active.host ?? document.body).append(back);

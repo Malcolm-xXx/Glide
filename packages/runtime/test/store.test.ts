@@ -134,6 +134,14 @@ Text(installed " installed")`);
     expect(b.classList.contains("g-round")).toBe(true);
     expect(b.getAttribute("aria-label")).toBe("Back");
   });
+  it("going somewhere from inside a Sheet closes it", () => {
+    const { phone } = run('Screen(Home)\n  Button("Menu") → Sheet\n    Button("Go") → /other\nScreen(Other)\n  Text("other")');
+    (phone.querySelector(".g-button") as HTMLElement).click();
+    expect(phone.querySelector(".g-sheet")).toBeTruthy();
+    (phone.querySelector(".g-sheet .g-button") as HTMLElement).click();
+    expect(phone.querySelector(".g-sheet")).toBeNull();
+    expect(phone.querySelector(".g-text")!.textContent).toBe("other");
+  });
   it("on a wide screen a real app's Nav shows words beside its icons", () => {
     const { phone } = run('Nav\n  Home → /\n  My Apps → /my-apps\nScreen(Home)\n  Text("hi")');
     expect([...phone.querySelectorAll(".g-nav-label")].map((x) => x.textContent)).toEqual(["Home", "My Apps"]);
