@@ -335,12 +335,13 @@
   #app > .g-nav:not(.g-nav-top):hover .g-nav-label, #app > .g-nav:not(.g-nav-top):focus-within .g-nav-label { opacity: 1; translate: 0 0; }
   /* The arrow at the bottom folds the dock into one menu icon at the top left; tap it to bring the dock back. */
   #app > .g-nav:not(.g-nav-top) .g-nav-fold {
-    position: relative; display: flex; align-items: center; justify-content: flex-start; height: 40px; margin-top: 8px; padding: 0 0 0 15px;
-    border: 0; border-radius: 20px; background: none; color: var(--g-subtle); cursor: pointer; overflow: hidden;
+    position: relative; display: flex; align-items: center; justify-content: center; align-self: flex-start;
+    width: 40px; height: 40px; margin: 8px 0 0 6px; padding: 0;
+    border: 0; border-radius: 14px; background: none; color: var(--g-subtle); cursor: pointer; overflow: hidden;
     transition: background var(--g-fast), color var(--g-fast);
   }
   #app > .g-nav:not(.g-nav-top) .g-nav-fold::before {
-    content: ""; position: absolute; left: 12px; right: 12px; top: -5px; height: 1px; background: var(--g-glass-line);
+    content: ""; position: absolute; left: 0; right: 0; top: -5px; height: 1px; background: var(--g-glass-line);
   }
   #app > .g-nav:not(.g-nav-top) .g-nav-fold:hover { background: var(--g-glass); color: var(--g-text); }
   #app > .g-nav:not(.g-nav-top) .g-nav-fold:focus-visible { outline: none; box-shadow: var(--g-focus); }
@@ -352,7 +353,7 @@
   }
   #app > .g-nav.g-nav-min:not(.g-nav-top) > a,
   #app > .g-nav.g-nav-min:not(.g-nav-top) .g-i-fold, #app > .g-nav.g-nav-min:not(.g-nav-top) .g-nav-fold::before { display: none; }
-  #app > .g-nav.g-nav-min:not(.g-nav-top) .g-nav-fold { margin: 0; padding: 0; justify-content: center; height: 42px; border-radius: 14px; color: var(--g-text); }
+  #app > .g-nav.g-nav-min:not(.g-nav-top) .g-nav-fold { margin: 0; align-self: stretch; width: auto; height: 42px; border-radius: 14px; color: var(--g-text); }
   #app > .g-nav.g-nav-min:not(.g-nav-top) .g-nav-fold .g-i-menu { display: block; }
   #app:has(> .g-nav.g-nav-min:not(.g-nav-top)) .g-screen { --g-side: 56px; }
   #app:has(> .g-nav:not(.g-nav-top)) .g-screen {
