@@ -389,10 +389,28 @@ export function Nav(position: string, items: { label: string; path: string; line
   const me = active;
   const nav = el("nav", `g-nav${position === "top" ? " g-nav-top" : ""}`, o);
   nav.setAttribute("aria-label", "Main");
+  // On a wide window the Nav is a sidebar; this button makes it a slim strip of icons and back. Remembered.
+  const size = el("button", "g-nav-size");
+  const small = (on: boolean) => {
+    nav.classList.toggle("g-nav-small", on);
+    size.setAttribute("aria-label", on ? "Make the menu bigger" : "Make the menu smaller");
+    size.setAttribute("aria-expanded", String(!on));
+    size.title = size.getAttribute("aria-label")!;
+  };
+  size.type = "button";
+  size.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg>';
+  small(keep?.getItem("glide-nav-small") === "1");
+  size.addEventListener("click", () => {
+    const on = !nav.classList.contains("g-nav-small");
+    small(on);
+    try { keep?.setItem("glide-nav-small", on ? "1" : "0"); } catch { /* private mode: just this visit */ }
+  });
+  nav.append(size);
   for (const it of items) {
     const a = el("a", "", { line: it.line, tap: () => go(it.path, undefined, me) });
     a.href = "#";
     a.setAttribute("aria-label", it.label);
+    a.title = it.label; // the name shows on hover when the sidebar is just icons
     a.dataset.label = it.label.toLowerCase();
     a.innerHTML = iconFor(it.label).html;
     const word = document.createElement("span"); // shown beside the icon on wide screens

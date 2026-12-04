@@ -181,4 +181,14 @@ Text(installed " installed")`);
     expect(app.screen()).toBe("Home");
     app.stop();
   });
+  it("the sidebar's size button makes it a strip of icons and back", () => {
+    const { phone } = run('Nav\n  Home → /\nScreen(Home)\n  Text("hi")');
+    const nav = phone.querySelector(".g-nav")!, size = phone.querySelector<HTMLButtonElement>(".g-nav-size")!;
+    expect(size.getAttribute("aria-label")).toBe("Make the menu smaller");
+    size.click();
+    expect(nav.classList.contains("g-nav-small")).toBe(true);
+    expect(size.getAttribute("aria-expanded")).toBe("false");
+    size.click();
+    expect(nav.classList.contains("g-nav-small")).toBe(false);
+  });
 });

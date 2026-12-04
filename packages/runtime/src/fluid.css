@@ -313,12 +313,12 @@
    like a Mac app's: full height, see-through so the screen's glow runs under it, words beside the icons,
    and the tab you're on is a soft tint rather than a solid button. The screen keeps a comfortable reading width.
    Only the app's own page (#app) changes: Studio's phone previews stay phones. ── */
-.g-nav-label { display: none; }
+.g-nav-label, .g-nav-size { display: none; }
 @media (min-width: 900px) {
   #app > .g-nav:not(.g-nav-top) {
-    left: 0; top: 0; bottom: 0; transform: none; width: 232px; box-sizing: border-box;
+    left: 0; top: 0; bottom: 0; transform: none; width: 196px; box-sizing: border-box;
     flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 2px;
-    padding: 28px 14px; border: 0; border-radius: 0; box-shadow: none;
+    padding: 16px 12px; transition: width var(--g-slow) var(--g-ease), padding var(--g-slow) var(--g-ease); border: 0; border-radius: 0; box-shadow: none;
     border-right: 1px solid color-mix(in srgb, var(--g-glass-line) 50%, transparent);
     background: color-mix(in srgb, var(--g-bg) 35%, transparent);
   }
@@ -330,13 +330,28 @@
   #app > .g-nav:not(.g-nav-top) a:hover { background: var(--g-glass); color: var(--g-text); }
   #app > .g-nav:not(.g-nav-top) a[aria-current="page"] { background: color-mix(in srgb, var(--g-accent) 16%, transparent); color: var(--g-accent-text); }
   #app > .g-nav:not(.g-nav-top) a svg { width: 20px; height: 20px; }
-  #app > .g-nav:not(.g-nav-top) .g-nav-label { display: inline; font: 600 15px var(--g-font); white-space: nowrap; }
-  #app:has(> .g-nav:not(.g-nav-top)) .g-screen {
-    padding-top: 28px;
-    padding-left: calc(232px + max(var(--g-space-6), (100% - 232px - 820px) / 2));
-    padding-right: max(var(--g-space-6), (100% - 232px - 820px) / 2);
-    padding-bottom: var(--g-space-8);
+  #app > .g-nav:not(.g-nav-top) .g-nav-label { display: inline; font: 600 15px var(--g-font); white-space: nowrap; overflow: hidden; }
+  /* the button that makes the sidebar a slim strip of icons, and back */
+  #app > .g-nav:not(.g-nav-top) .g-nav-size {
+    display: grid; place-items: center; align-self: flex-start; width: 40px; height: 40px; margin: 0 0 10px 2px;
+    appearance: none; border: 0; border-radius: 10px; background: none; color: var(--g-subtle); cursor: pointer;
   }
+  #app > .g-nav:not(.g-nav-top) .g-nav-size:hover { background: var(--g-glass); color: var(--g-text); }
+  #app > .g-nav:not(.g-nav-top) .g-nav-size:focus-visible { outline: none; box-shadow: var(--g-focus); }
+  #app > .g-nav:not(.g-nav-top) .g-nav-size svg { width: 20px; height: 20px; }
+  #app > .g-nav.g-nav-small:not(.g-nav-top) { width: 68px; }
+  #app > .g-nav.g-nav-small:not(.g-nav-top) a { justify-content: center; padding: 0; gap: 0; }
+  #app > .g-nav.g-nav-small:not(.g-nav-top) .g-nav-label { display: none; }
+  #app > .g-nav.g-nav-small:not(.g-nav-top) .g-nav-size { align-self: center; margin-left: 0; }
+  #app:has(> .g-nav:not(.g-nav-top)) .g-screen {
+    --g-side: 196px;
+    padding-top: 28px;
+    padding-left: calc(var(--g-side) + max(var(--g-space-6), (100% - var(--g-side) - 820px) / 2));
+    padding-right: max(var(--g-space-6), (100% - var(--g-side) - 820px) / 2);
+    padding-bottom: var(--g-space-8);
+    transition: padding var(--g-slow) var(--g-ease);
+  }
+  #app:has(> .g-nav.g-nav-small:not(.g-nav-top)) .g-screen { --g-side: 68px; }
   #app .g-sticky { bottom: 24px; }
   #app .g-button.g-sticky { align-self: center; min-width: 320px; }
   /* slides: two side by side instead of one big one */
