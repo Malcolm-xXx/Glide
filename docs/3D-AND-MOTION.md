@@ -55,9 +55,12 @@ Read it out loud: *"a model of a shoe that spins"*, *"a scene with a planet, sun
 
 **Suggested place in the plan:** after Milestone 1, as its own small milestone ("Glide 3D"), before or alongside Drop Store.
 
-### To decide
-1. Names: `Model` + `Scene` (suggested), or `View3D`.
-2. When: right after Milestone 1, or after Drop Store opens.
+### Decided (Dec 4)
+1. Names: `Model`, then `Scene`, `Light`, `Camera`.
+2. When: right after Milestone 1, using three.js.
+
+### Built in Glide 3D batch 1 (Dec 4)
+`Model("file.glb", about: "…") {spin, large}`. Package `packages/3d` (three.js: GLTFLoader, OrbitControls, RoomEnvironment light), loaded with `import()` by the runtime's `Model`. Drag/pinch built in; pauses off-screen; draws nothing while still; reduced motion = no spin, no glide; no WebGL = the about: words. three.js is a separate `glide-3d` file, 149 kb gzipped. The demo gem is made by `packages/3d/scripts/make-gem.mjs`.
 
 ---
 
