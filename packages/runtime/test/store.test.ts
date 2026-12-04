@@ -318,4 +318,13 @@ Text(installed " installed")`);
     expect(problems('Screen(Home)\n  Steps(1)')).toEqual(["error: Line 2: Steps needs at least two steps after which one you're on, like Steps(2, \"Sign in\", \"Your app\", Check)."]);
     expect(problems('Screen(Home)\n  Text("Hi") {tiles}')[0]).toContain("tiles sets a Choice out as a grid");
   });
+  it("Video plays without sound on a loop, and Flash checks the file, about: and icon:", () => {
+    const { phone } = run('Screen(Home)\n  Video("intro.mp4", about: "A quick look at the app")');
+    const v = phone.querySelector<HTMLVideoElement>("video.g-video")!;
+    expect([v.muted, v.loop, v.controls, v.getAttribute("aria-label")]).toEqual([true, true, true, "A quick look at the app"]);
+    expect(v.getAttribute("src")).toBe("intro.mp4");
+    expect(problems('Screen(Home)\n  Video("intro.gif", about: "x")')[0]).toContain("Video plays files ending in .mp4, .webm or .mov");
+    expect(problems('Screen(Home)\n  Video("intro.mp4")')[0]).toContain("This Video has no description");
+    expect(problems('icon: "logo.svg"\nabout: "Grow a plant"\nScreen(Home)')).toEqual(['error: Line 1: icon: needs a square picture ending in .png, like icon: "images/logo.png". 512 by 512 works on every phone.']);
+  });
 });

@@ -367,6 +367,19 @@ export function Image(src: Get<unknown>, about: Get<unknown> | undefined, lazy: 
   effect(() => { e.alt = str(about?.()); });
   return e;
 }
+/** Video("intro.mp4", about: "…"): plays by itself, without sound and on a loop, only while it's on screen.
+ *  If the phone asks for less motion it waits for a tap on play instead. */
+export function Video(src: Get<unknown>, about: Get<unknown> | undefined, o: Opts) {
+  const e = el("video", "g-video", o) as HTMLVideoElement;
+  e.muted = true; e.loop = true; e.playsInline = true; e.controls = true; e.preload = "metadata";
+  e.setAttribute("muted", ""); e.setAttribute("playsinline", "");
+  effect(() => { e.src = str(src()); });
+  effect(() => { const a = str(about?.()); if (a) e.setAttribute("aria-label", a); else e.removeAttribute("aria-label"); });
+  if (!calm() && typeof IntersectionObserver === "function") {
+    new IntersectionObserver(([x]) => { if (x?.isIntersecting) e.play()?.catch(() => {}); else e.pause(); }, { threshold: 0.5 }).observe(e);
+  }
+  return e;
+}
 /** Model("models/gem.glb", about: "…") {spin}: a 3D model you can turn with a finger. */
 export function Model(src: Get<unknown>, about: Get<unknown> | undefined, spin: boolean, o: Opts) {
   const e = el("figure", "g-model", o);

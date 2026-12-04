@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { inflateSync } from "node:zlib";
 import { create, build, main, HELP } from "../src/cli";
 import { buildProject, glideFiles } from "../src/project";
-import { icon, manifest, serviceWorker } from "../src/pwa";
+import { icon, manifest, serviceWorker, pictureSize } from "../src/pwa";
 
 const tmp = () => mkdtempSync(join(tmpdir(), "glide-test-"));
 const quiet = async <T,>(fn: () => T | Promise<T>) => {
@@ -110,6 +110,40 @@ describe("PWA files", () => {
   it("the manifest uses the app's name and opens like an app", () => {
     const m = manifest({ name: "Pulse Notes" });
     expect([m.name, m.display, m.start_url, m.icons.length]).toEqual(["Pulse Notes", "standalone", "./", 2]);
+  });
+  it("your own logo, a line about the app and a screenshots folder go into the manifest", () => {
+    const root = tmp();
+    mkdirSync(join(root, "images")); mkdirSync(join(root, "screenshots"));
+    writeFileSync(join(root, "images", "logo.png"), icon(512));
+    writeFileSync(join(root, "screenshots", "2-wide.png"), Buffer.concat([icon(16).subarray(0, 16), Buffer.from([0, 0, 5, 0, 0, 0, 2, 208])]));
+    writeFileSync(join(root, "screenshots", "1-phone.png"), Buffer.concat([icon(16).subarray(0, 16), Buffer.from([0, 0, 1, 184, 0, 0, 3, 132])]));
+    writeFileSync(join(root, "screenshots", "notes.txt"), "not a picture");
+    const m = manifest({ name: "Focus Garden", about: "Grow a plant while you work", icon: "images/logo.png" }, root);
+    expect(m.description).toBe("Grow a plant while you work");
+    expect(m.icons).toEqual([{ src: "images/logo.png", sizes: "512x512", type: "image/png", purpose: "any" }]);
+    expect(m.screenshots).toEqual([
+      { src: "screenshots/1-phone.png", sizes: "440x900", type: "image/png", form_factor: "narrow" },
+      { src: "screenshots/2-wide.png", sizes: "1280x720", type: "image/png", form_factor: "wide" },
+    ]);
+    expect(manifest({ name: "Plain" }, root).icons.length).toBe(2); // no icon: the ◈ icons
+  });
+  it("reads the size of a .jpg and a .webp too", () => {
+    const jpg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 4, 0, 0, 0xff, 0xc0, 0, 17, 8, 0x03, 0x84, 0x01, 0xb8, 3, 0, 0, 0, 0]);
+    expect(pictureSize(jpg)).toEqual({ width: 440, height: 900, type: "image/jpeg" });
+    const webp = Buffer.alloc(32); webp.write("RIFF", 0, "latin1"); webp.write("WEBPVP8X", 8, "latin1"); webp.writeUIntLE(1279, 24, 3); webp.writeUIntLE(719, 27, 3);
+    expect(pictureSize(webp)).toEqual({ width: 1280, height: 720, type: "image/webp" });
+    expect(pictureSize(Buffer.from("hello"))).toBe(null);
+  });
+  it("a logo that's missing, not square or small gets a friendly note", async () => {
+    const dir = tmp();
+    await quiet(() => create("a", dir));
+    const app = join(dir, "a");
+    writeFileSync(join(app, "app.glide"), 'icon: "logo.png"\n' + readFileSync(join(app, "app.glide"), "utf8"));
+    expect(buildProject(app).problems[0]!.message).toContain("I can't find public/logo.png");
+    writeFileSync(join(app, "public", "logo.png"), icon(192));
+    expect(buildProject(app).problems[0]!.message).toContain("at least 512 by 512");
+    writeFileSync(join(app, "public", "logo.png"), icon(512));
+    expect(buildProject(app).problems).toEqual([]);
   });
 });
 

@@ -3,6 +3,7 @@
 
 import { readFileSync, readdirSync, existsSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { pictureSize } from "./pwa";
 import { compile, type Problem } from "@glide-dev/flash";
 
 export interface Part { file: string; first: number; lines: number }
@@ -53,6 +54,15 @@ export function buildProject(dir: string, dev = false): Built {
   const font = settings.font;
   if (font && !/^https?:/.test(font) && /\.(woff2?|ttf|otf)(\?.*)?$/i.test(font) && !existsSync(join(dir, "public", font.split("?")[0]!)))
     problems.push({ level: "warning", message: `app.glide: I can't find public/${font}. Put your font file there; until then your app uses the phone's own font.` });
+  const logo = settings.icon && /\.png(\?.*)?$/i.test(settings.icon) ? join(dir, "public", settings.icon.split("?")[0]!) : "";
+  if (logo && !existsSync(logo))
+    problems.push({ level: "warning", message: `app.glide: I can't find public/${settings.icon}. Put your logo there; until then your app uses the ◈ icon.` });
+  else if (logo) {
+    const s = pictureSize(readFileSync(logo));
+    if (!s) problems.push({ level: "warning", message: `app.glide: public/${settings.icon} doesn't look like a .png picture. Save it again as a PNG.` });
+    else if (s.width !== s.height) problems.push({ level: "warning", message: `app.glide: your logo is ${s.width} by ${s.height}. Logos need to be square, like 512 by 512, or phones squash them.` });
+    else if (s.width < 512) problems.push({ level: "warning", message: `app.glide: your logo is ${s.width} by ${s.height}. Make it at least 512 by 512 so it stays sharp on big screens.` });
+  }
   for (const m of models(r.program)) {
     const at = `${where(m.line)}:`;
     const file = join(dir, "public", m.src.split("?")[0]!);

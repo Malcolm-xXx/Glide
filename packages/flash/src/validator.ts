@@ -27,11 +27,11 @@ export const ANIMATIONS = ["fade", "slide-up", "pop"];
 export const MOTIONS: Record<string, string[]> = { animate: ANIMATIONS, hover: ["lift", "glow", "none"], tap: ["press", "none"], on: ["scroll"] };
 /** Data("apps") names a table: one plain word. "data/apps.json" or "https://…" is a file or an address. */
 export const isTable = (s: string) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(s);
-export const SETTINGS = ["name", "theme", "font", "install", "welcome", "supabase", "supabaseKey"];
+export const SETTINGS = ["name", "about", "icon", "theme", "font", "install", "welcome", "supabase", "supabaseKey"];
 const THEMES = ["dark", "light", "auto"];
 const INSTALLS = ["auto", "off"];
 /** The word: settings each component understands inside ( ). */
-export const NAMED: Record<string, string[]> = { Screen: ["fallback"], Input: ["hint"], Image: ["about", "fallback"], Model: ["about"], Scene: ["about"], Data: ["where", "sort"] };
+export const NAMED: Record<string, string[]> = { Screen: ["fallback"], Input: ["hint"], Image: ["about", "fallback"], Model: ["about"], Video: ["about"], Scene: ["about"], Data: ["where", "sort"] };
 /** Plain words a component takes as an option, not a value. */
 const OPTIONS: Record<string, string[]> = { Nav: ["bottom", "top"], Image: ["lazy"], List: ["swipe", "tiles"], Light: ["sun", "soft"], Camera: ["orbit", "still"], Data: ["newest", "highest", "one"] };
 /** Components whose plain name argument is the value they change by themselves. */
@@ -306,6 +306,13 @@ export function validate(program: A.Program): CheckReport {
         ? `This Model has no description for people who can't see it. Add about: "…" to it, or describe the whole Scene, like Scene(about: "Earth and its Moon").`
         : `This Model has no description for people who can't see it. Add about: "…", like Model("models/shoe.glb", about: "A red running shoe").`);
     }
+    if (c.name === "Video") {
+      const src = c.args.find((a) => a.kind !== "NamedArg");
+      if (!src) report("error", nameOnly, `Video needs a video file, like Video("intro.mp4", about: "A quick look at the app").`);
+      else if (src.kind === "Text" && !/\.(mp4|webm|mov|m4v)(\?.*)?$/i.test(src.value))
+        report("error", src, `Video plays files ending in .mp4, .webm or .mov, and "${src.value}" isn't one.`);
+      if (!described) report("warning", nameOnly, `This Video has no description for people who can't see it. Add about: "…", like Video("intro.mp4", about: "A quick look at the app").`);
+    }
     if (c.name === "Image" && !described)
       report("warning", nameOnly, `This Image has no description for people who can't see it. Add about: "…", like Image(app.cover, about: "The app's cover").`);
     for (const s of c.styles ?? []) style(c, s, scope);
@@ -406,6 +413,8 @@ export function validate(program: A.Program): CheckReport {
           if (!v) report("error", s.value, `welcome: names the screen to show the first time, like welcome: Welcome.`);
           else if (!names.includes(v)) report("error", s.value, `welcome: ${v} needs a Screen(${v}) to show.${mean(v, names)}`);
         } else if (s.value.kind !== "Text") report("error", s.value, `${s.name}: needs text in quotes, like ${s.name}: "${s.name === "font" ? "fonts/MyBrand.woff2" : "Pulse Notes"}".`);
+        else if (s.name === "icon" && !/\.png(\?.*)?$/i.test(s.value.value))
+          report("error", s.value, `icon: needs a square picture ending in .png, like icon: "images/logo.png". 512 by 512 works on every phone.`);
         else if (s.name === "font" && !/\.(woff2?|ttf|otf)(\?.*)?$/i.test(s.value.value))
           report("error", s.value, `font: needs a font file ending in .woff2, .woff, .ttf or .otf, like font: "fonts/MyBrand.woff2".`);
         break;

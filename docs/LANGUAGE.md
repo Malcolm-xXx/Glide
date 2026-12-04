@@ -16,14 +16,18 @@ my-app/
   screens/
     Home.glide       ← one Screen per file
     Detail.glide
-  fonts/             ← optional: your own font files
-  images/            ← optional: your pictures
+  public/
+    fonts/           ← optional: your own font files
+    images/          ← optional: your pictures and your logo
+    screenshots/     ← optional: pictures of your app, shown before people install it
 ```
 
 `app.glide` example:
 
 ```
 name: "Pulse Notes"
+about: "Notes that save before you blink."  -- optional; one or two lines, shown when people install it
+icon: "images/logo.png"             -- optional; a square .png, 512 by 512. Leave out to use ◈
 theme: auto                         -- dark, light or auto (follows the phone)
 font: "fonts/MyBrand.woff2"         -- optional; leave out to use the phone's own font
 welcome: Welcome                    -- optional; Screen(Welcome) opens the first time only, without the Nav
@@ -32,6 +36,8 @@ Nav(bottom, Home → /, Apps → /apps, Saved → /saved, Profile → /profile)
 
 signedIn is false
 ```
+
+**What people see before they install.** `glide build` puts your app's name, `about:` and `icon:` into the app's install file (its manifest), and adds every picture in `public/screenshots/` in name order (a tall picture counts as a phone screenshot, a wide one as a computer screenshot). Phones and stores like Drop read them from there. Flash says so if the logo is missing, not square, or smaller than 512 by 512.
 
 ---
 
@@ -153,6 +159,8 @@ Card if category is "All" or app.category is category
 `Stars(app.rating)` shows the number, then five stars painted up to it, out of 5: 4.7 fills four and most of the fifth. Screen readers hear "4.7 out of 5 stars".
 
 Add `{tiles}` to set a Choice out as a grid of tiles, for picking from many: `Choice(kind, Games, Tools, Health, Money) {tiles}`.
+
+`Video("intro.mp4", about: "A quick look at the app")` plays a short video without sound, on a loop, only while it's on screen. If the phone asks for less motion, it waits for a tap on play.
 
 `Steps(2, "Sign in", "Your app", Check)` shows a bar of steps: the ones before are done, the one you're on is lit. The first value is a number (1 is the first step) or a step's name, so it can follow a value: `Steps(stage, Sent, "Being checked", Live)`. Step names of more than one word go in quotes.
 

@@ -266,6 +266,7 @@
 
 /* ── Store looks: app icons, side-by-side cards, tinted cards, pills, icon tiles ── */
 /* Image {icon}: a rounded app icon. It's sized in em, so {small} … {giant} scale it. */
+.g-video { display: block; width: 100%; max-height: 70vh; border-radius: calc(var(--g-radius-card) - 6px); background: var(--g-raised); object-fit: contain; }
 .g-image.g-icon {
   width: 3.5em; height: 3.5em; aspect-ratio: 1; flex: none; object-fit: cover;
   border-radius: 24%; box-shadow: 0 6px 16px rgba(0,0,0,.28), inset 0 0 0 1px rgba(255,255,255,.08);

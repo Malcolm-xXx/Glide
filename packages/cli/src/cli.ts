@@ -55,8 +55,8 @@ function scaffold(dir: string, settings: Record<string, string>, dev: boolean) {
   <title>${esc(settings.name || "My Glide App")}</title>
   <meta name="theme-color" content="${COLORS.background}">
   <link rel="manifest" href="./manifest.json">
-  <link rel="icon" href="./icon-192.png">
-  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="icon" href="./${esc(settings.icon || "icon-192.png")}">
+  <link rel="apple-touch-icon" href="./${esc(settings.icon || "icon-192.png")}">${settings.about ? `\n  <meta name="description" content="${esc(settings.about)}">` : ""}
   <style>html,body{margin:0;height:100%;background:var(--g-bg)}#app{min-height:100%;display:flex;flex-direction:column}#app>div>.g-screen{flex:1}</style>
 </head>
 <body><div id="app"></div><script type="module" src="./main.js"></script></body>

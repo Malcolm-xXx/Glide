@@ -227,6 +227,7 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
         }).filter(Boolean);
         return `$.Scene(${getter(named(c, "about"))}, [${parts.join(", ")}], ${opts(c)})`;
       }
+      case "Video": return `$.Video(${getter(pos[0])}, ${getter(named(c, "about"))}, ${opts(c)})`;
       case "Model": {
         const spin = (c.styles ?? []).some((x) => x.kind === "Ref" && x.path.join(".") === "spin");
         return `$.Model(${getter(pos[0])}, ${getter(named(c, "about"))}, ${spin}, ${opts(c)})`;
