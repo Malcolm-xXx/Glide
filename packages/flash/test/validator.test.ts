@@ -6,6 +6,7 @@ import studioSettings from "../examples/studio-settings.glide?raw";
 import counter from "../examples/counter.glide?raw";
 import twoScreens from "../examples/two-screens.glide?raw";
 import gem from "../examples/gem.glide?raw";
+import space from "../examples/space.glide?raw";
 
 const all = (src: string) => check(src).problems.map((p) => `${p.level}: ${p.message}`);
 const one = (src: string) => {
@@ -21,6 +22,7 @@ describe("Validator: the real screens are clean", () => {
   it("the Counter sample has no problems", () => expect(all(counter)).toEqual([]));
   it("the Three screens sample has no problems", () => expect(all(twoScreens)).toEqual([]));
   it("the 3D sample has no problems", () => expect(all(gem)).toEqual([]));
+  it("the 3D Scene sample has no problems", () => expect(all(space)).toEqual([]));
   it("the old bracket-style screen has only the install note", () =>
     expect(all(referenceHome)).toEqual([expect.stringContaining("install[…] arrives with Drop Store")]));
 });
@@ -93,8 +95,26 @@ describe("Validator: Glide 3D", () => {
   it("a Model without about: gets the same kind note as an Image", () =>
     expect(one('Model("shoe.glb")')).toBe('warning: Line 1: This Model has no description for people who can\'t see it. Add about: "…", like Model("models/shoe.glb", about: "A red running shoe").'));
   it("the file can come from a value", () => expect(all('shoe is "models/shoe.glb"\nModel(shoe, about: "A shoe") {spin, huge}')).toEqual([]));
-  it("spin only turns a Model", () => expect(one('Card {spin}')).toBe("warning: Line 1: spin turns a 3D Model, so it does nothing on Card."));
+  it("spin only turns a Model (or a Scene's Camera)", () => expect(one('Card {spin}')).toBe("warning: Line 1: spin turns a 3D Model (or a Scene's Camera), so it does nothing on Card."));
   it("a typo of spin", () => expect(one('Model("a.glb", about: "x") {spn}')).toContain("Did you mean spin?"));
+});
+
+describe("Validator: Scene, Light and Camera", () => {
+  it("a Light outside a Scene", () => expect(one("Light(sun)")).toBe("error: Line 1: Light only works inside a Scene. Indent it under a Scene, next to its Models."));
+  it("a misspelled light", () =>
+    expect(one('Scene(about: "x")\n  Model("a.glb")\n  Light(sn)')).toBe("error: Line 3: Light can be sun or soft. Did you mean sun?"));
+  it("a misspelled camera", () =>
+    expect(one('Scene(about: "x")\n  Model("a.glb")\n  Camera(stil)')).toBe("error: Line 3: Camera can be orbit or still. Did you mean still?"));
+  it("only 3D things go in a Scene", () =>
+    expect(one('Scene(about: "x")\n  Model("a.glb")\n  Title("Hi")')).toBe("error: Line 3: A Scene holds Models, a Light and a Camera. Put Title above or below the Scene instead."));
+  it("a Scene with nothing to see", () => expect(one('Scene(about: "x")\n  Light(sun)')).toContain("This Scene has no Model yet"));
+  it("a second Light does nothing", () =>
+    expect(one('Scene(about: "x")\n  Model("a.glb")\n  Light\n  Light(sun)')).toBe("warning: Line 4: A Scene uses one Light, so this second one does nothing."));
+  it("the Scene's about: describes its Models too", () => expect(all('Scene(about: "Two gems")\n  Model("a.glb")\n  Model("b.glb")')).toEqual([]));
+  it("without it, each Model needs its own, and the note says both ways", () =>
+    expect(one('Scene\n  Model("a.glb")')).toContain('or describe the whole Scene, like Scene(about: "Earth and its Moon")'));
+  it("Light takes a color; Camera takes spin", () =>
+    expect(all('Scene(about: "x")\n  Model("a.glb")\n  Light(soft) {amber}\n  Camera(still) {spin}')).toEqual([]));
 });
 
 describe("Validator: friendly warnings", () => {

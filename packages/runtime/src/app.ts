@@ -152,37 +152,72 @@ export function Image(src: Get<unknown>, about: Get<unknown> | undefined, lazy: 
   effect(() => { e.alt = str(about?.()); });
   return e;
 }
+/** Model("models/gem.glb", about: "…") {spin}: a 3D model you can turn with a finger. */
+export function Model(src: Get<unknown>, about: Get<unknown> | undefined, spin: boolean, o: Opts) {
+  const e = el("figure", "g-model", o);
+  const words = () => str(about?.()) || "A 3D model";
+  view3d(e, () => ({ models: [{ src: str(src()), spin: false, scale: 1 }], camera: { kind: "orbit", spin } }), words);
+  return e;
+}
+
+/** One part of a Scene, as Flash writes it. */
+export type Part3D =
+  | { kind: "model"; src: Get<unknown>; about?: Get<unknown>; spin: boolean; size?: string }
+  | { kind: "light"; type: "sun" | "soft"; color?: string }
+  | { kind: "camera"; type: "orbit" | "still"; spin: boolean };
+const SCALE: Record<string, number> = { small: 0.5, normal: 1, large: 1.5, huge: 2, giant: 3 };
+/** {amber} on a Light arrives as var(--g-amber); three.js needs the color itself. */
+const colorOf = (c?: string) => {
+  const v = c?.match(/^var\((--[\w-]+)\)$/)?.[1];
+  return v ? getComputedStyle(document.documentElement).getPropertyValue(v).trim() || undefined : c;
+};
+
+/** Scene: several Models side by side, with a Light and a Camera. */
+export function Scene(about: Get<unknown> | undefined, parts: Part3D[], o: Opts) {
+  const e = el("figure", "g-model g-scene", o);
+  const models = parts.filter((p) => p.kind === "model");
+  const light = parts.find((p) => p.kind === "light");
+  const camera = parts.find((p) => p.kind === "camera");
+  if (camera?.type === "still") e.classList.add("g-model-still");
+  const words = () => str(about?.()) || `A 3D scene: ${models.map((m) => str(m.about?.())).filter(Boolean).join(", ") || "3D models"}`;
+  view3d(e, () => ({
+    models: models.map((m) => ({ src: str(m.src()), spin: m.spin, scale: SCALE[m.size ?? "normal"] ?? 1 })),
+    light: light && { kind: light.type, color: colorOf(light.color) },
+    camera: camera && { kind: camera.type, spin: camera.spin },
+  }), words);
+  return e;
+}
+
 /** Can this device draw 3D? (Test runners and some very old phones can't.) */
 const can3D = () => {
   if (typeof WebGLRenderingContext === "undefined") return false;
   try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") ?? c.getContext("webgl")); } catch { return false; }
 };
-/** Model("models/gem.glb", about: "…") {spin}: a 3D model you can turn with a finger.
- *  The about: words show first, and stay if the device can't draw 3D. three.js loads only now, when a Model appears. */
-export function Model(src: Get<unknown>, about: Get<unknown> | undefined, spin: boolean, o: Opts) {
-  const e = el("figure", "g-model", o);
+type Spec3D = { models: { src: string; spin: boolean; scale: number }[]; light?: { kind: "sun" | "soft"; color?: string }; camera?: { kind: "orbit" | "still"; spin: boolean } };
+/** The shared part of Model and Scene. The about: words show first, and stay if the device can't draw 3D.
+ *  three.js loads only now, when 3D appears on a screen. */
+function view3d(e: HTMLElement, spec: () => Spec3D, words: () => string) {
   e.setAttribute("role", "img");
-  const words = () => str(about?.()) || "A 3D model";
   effect(() => e.setAttribute("aria-label", words()));
   const note = e.appendChild(document.createElement("figcaption"));
   note.className = "g-model-note";
   const flat = (text: string) => { e.classList.remove("g-model-loading"); e.classList.add("g-model-flat"); note.textContent = text; };
-  if (!can3D()) { effect(() => flat(words())); return e; }
+  if (!can3D()) { effect(() => flat(words())); return; }
   const spinner = document.createElement("span");
   spinner.className = "g-loader-spin"; spinner.setAttribute("aria-hidden", "true");
   let stop = () => {}, turn = 0;
   onCleanup(() => { turn++; stop(); });
   effect(() => {
-    const url = str(src()), mine = ++turn;
+    const what = spec(), mine = ++turn;
     stop(); stop = () => {};
     e.classList.remove("g-model-flat"); e.classList.add("g-model-loading"); note.replaceChildren(spinner);
     import("@glide-dev/3d").then((three) => {
       if (mine !== turn) return; // the screen changed while three.js was on its way
-      stop = three.show(e, url, { spin, calm: calm(), done: (problem) => problem ? flat(problem) : (e.classList.remove("g-model-loading"), note.replaceChildren()) });
+      stop = three.show(e, what, { calm: calm(), done: (problem) => problem ? flat(problem) : (e.classList.remove("g-model-loading"), note.replaceChildren()) });
     }, () => { if (mine === turn) flat(`${words()} (3D couldn't start here)`); });
   });
-  return e;
 }
+
 export function Input(value: Signal<unknown>, hint: Get<unknown> | undefined, o: Opts) {
   const e = el("input", "g-input", o);
   e.type = "text";

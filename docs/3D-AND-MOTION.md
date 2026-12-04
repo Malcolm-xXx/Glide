@@ -101,3 +101,15 @@ Everything follows the phone's "reduce motion" setting automatically.
 | Float and drift while scrolling | `{depth}` |
 
 All of it stops moving when the device asks for reduced motion. The flip uses two inner Cards instead of a `back:` line, so the parser needed no new rule.
+
+### Built in Glide 3D batch 2 (Dec 4)
+```
+Scene(about: "Earth and its Moon") {large}
+  Model("models/planet.glb") {spin}
+  Model("models/moon.glb") {small}
+  Light(sun) {amber}
+  Camera(orbit)
+```
+Models stand side by side in the order written, each scaled to the same size first, then by its size word (small ½, large 1½, huge 2, giant 3). `{spin}` on a Model turns it in place; on the Camera it circles the Scene. `Light`: `sun` or `soft` (the default), with an optional color. `Camera`: `orbit` (the default) or `still` (the page scrolls past it). The Scene's `about:` describes everything in it; without one, the Models' own are joined. Only Models, a Light and a Camera go in a Scene. Sample models (gem, planet, moon) come from `packages/3d/scripts/make-models.mjs`.
+
+Not yet: placing models anywhere other than side by side (`at:`), shadows, model animations.

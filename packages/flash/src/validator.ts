@@ -27,9 +27,9 @@ export const SETTINGS = ["name", "theme", "font", "install"];
 const THEMES = ["dark", "light", "auto"];
 const INSTALLS = ["auto", "off"];
 /** The word: settings each component understands inside ( ). */
-export const NAMED: Record<string, string[]> = { Screen: ["fallback"], Input: ["hint"], Image: ["about", "fallback"], Model: ["about"] };
+export const NAMED: Record<string, string[]> = { Screen: ["fallback"], Input: ["hint"], Image: ["about", "fallback"], Model: ["about"], Scene: ["about"] };
 /** Plain words a component takes as an option, not a value. */
-const OPTIONS: Record<string, string[]> = { Nav: ["bottom", "top"], Image: ["lazy"], List: ["swipe"] };
+const OPTIONS: Record<string, string[]> = { Nav: ["bottom", "top"], Image: ["lazy"], List: ["swipe"], Light: ["sun", "soft"], Camera: ["orbit", "still"] };
 /** Components whose plain name argument is the value they change by themselves. */
 const SELF_CHANGING = new Set(["Input", "Toggle"]);
 const LITERALS = new Set(["true", "false"]);
@@ -147,7 +147,7 @@ export function validate(program: A.Program): CheckReport {
         const word = s.path.join(".");
         if (STYLE_WORDS.includes(word)) {
           if (word === "ghost" && c.name !== "Button") report("warning", s, `ghost only changes how a Button looks, so it does nothing on ${c.name}.`);
-          if (word === "spin" && c.name !== "Model") report("warning", s, `spin turns a 3D Model, so it does nothing on ${c.name}.`);
+          if (word === "spin" && c.name !== "Model" && c.name !== "Camera") report("warning", s, `spin turns a 3D Model (or a Scene's Camera), so it does nothing on ${c.name}.`);
           if (word === "flip" && c.name !== "Card") report("warning", s, `flip turns a Card over, so it does nothing on ${c.name}. Put it on a Card that holds two Cards: the front, then the back.`);
           if (word === "flip" && c.name === "Card" && c.args.filter((a) => a.kind === "Call" && a.name === "Card").length !== 2)
             report("warning", s, `A Card with {flip} needs two Cards inside it: the front first, then the back.`);
@@ -185,6 +185,7 @@ export function validate(program: A.Program): CheckReport {
     }
   };
 
+  let scene: { described: boolean } | null = null; // the Scene we're inside, if any
   const call = (c: A.Call, outer: Map<string, Decl>) => {
     const nameOnly: A.Pos = { line: c.line, col: c.col, start: c.start, end: c.start + c.name.length }; // underline just the name
     if (!COMPONENTS.has(c.name)) {
@@ -197,8 +198,33 @@ export function validate(program: A.Program): CheckReport {
       scope = new Map(outer);
       declare(scope, { name: c.each.item, line: c.each.line, start: c.each.start, end: c.each.end, how: "each" });
     }
+    if (c.name === "Light" || c.name === "Camera") {
+      if (!scene) report("error", nameOnly, `${c.name} only works inside a Scene. Indent it under a Scene, next to its Models.`);
+      const kind = c.args.find((a) => a.kind !== "NamedArg");
+      const words = OPTIONS[c.name]!;
+      if (kind && !(kind.kind === "Ref" && kind.path.length === 1 && words.includes(kind.path[0]!))) {
+        const v = kind.kind === "Ref" ? kind.path.join(".") : "";
+        report("error", kind, `${c.name} can be ${words.join(" or ")}.${v ? mean(v, words) : ""}`);
+        for (const st of c.styles ?? []) style(c, st, outer);
+        return;
+      }
+    }
+    if (c.name === "Scene") {
+      const inner = c.args.filter((a): a is A.Call => a.kind === "Call" && COMPONENTS.has(a.name));
+      for (const a of c.args) if ((a.kind === "Call" && COMPONENTS.has(a.name) && !["Model", "Light", "Camera"].includes(a.name)) || a.kind === "Item") {
+        const what = a.kind === "Call" ? a.name : "a row";
+        report("error", a, `A Scene holds Models, a Light and a Camera. Put ${what} above or below the Scene instead.`);
+      }
+      if (!inner.some((a) => a.name === "Model")) report("warning", nameOnly, `This Scene has no Model yet, so there's nothing to see. Indent a Model under it, like Model("models/shoe.glb").`);
+      for (const k of ["Light", "Camera"]) {
+        const extra = inner.filter((a) => a.name === k)[1];
+        if (extra) report("warning", extra, `A Scene uses one ${k}, so this second one does nothing.`);
+      }
+    }
     const allowed = NAMED[c.name] ?? [];
     let described = false;
+    const outerScene = scene;
+    if (c.name === "Scene") scene = { described: c.args.some((a) => a.kind === "NamedArg" && a.name === "about") };
     c.args.forEach((a, i) => {
       if (a.kind === "NamedArg") {
         if (a.name === "about") described = true;
@@ -218,12 +244,15 @@ export function validate(program: A.Program): CheckReport {
       if (c.name === "Screen" && i === 0 && a.kind === "Ref") return; // Screen(Home): its name
       value(a, scope);
     });
+    scene = outerScene;
     if (c.name === "Model") {
       const src = c.args.find((a) => a.kind !== "NamedArg");
       if (!src) report("error", nameOnly, `Model needs a 3D file, like Model("models/shoe.glb", about: "A red running shoe").`);
       else if (src.kind === "Text" && !/\.(glb|gltf)(\?.*)?$/i.test(src.value))
         report("error", src, `Model shows 3D files ending in .glb or .gltf, and "${src.value}" isn't one. Most 3D apps can save as .glb.`);
-      if (!described) report("warning", nameOnly, `This Model has no description for people who can't see it. Add about: "…", like Model("models/shoe.glb", about: "A red running shoe").`);
+      if (!described && !scene?.described) report("warning", nameOnly, scene
+        ? `This Model has no description for people who can't see it. Add about: "…" to it, or describe the whole Scene, like Scene(about: "Earth and its Moon").`
+        : `This Model has no description for people who can't see it. Add about: "…", like Model("models/shoe.glb", about: "A red running shoe").`);
     }
     if (c.name === "Image" && !described)
       report("warning", nameOnly, `This Image has no description for people who can't see it. Add about: "…", like Image(app.cover, about: "The app's cover").`);

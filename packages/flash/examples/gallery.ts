@@ -33,5 +33,7 @@ export const motions: Tile[] = [
 
 export const threeD: Tile[] = [
   { name: "Model {spin}", tall: true, code: `Model("models/gem.glb", about: "The Glide gem") {spin, large}` },
+  { name: "Scene", tall: true, code: `Scene(about: "A planet and its moon")\n  Model("models/planet.glb") {spin}\n  Model("models/moon.glb") {small}\n  Light(sun)` },
+  { name: "Light {amber}, Camera {spin}", tall: true, code: `Scene(about: "Three gems in warm light")\n  Model("models/gem.glb") {small}\n  Model("models/gem.glb")\n  Model("models/gem.glb") {small}\n  Light(soft) {amber}\n  Camera(still) {spin}` },
   { name: "Model in a Card", tall: true, code: `Card\n  Model("models/gem.glb", about: "The Glide gem")\n  Title("Drag me")\n  Text("Turn it with a finger. Pinch to zoom.") {gray}` },
 ];

@@ -175,6 +175,24 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
         const src = pos.find((a) => !isOption(a, ["lazy"]));
         return `$.Image(${getter(src)}, ${getter(named(c, "about"))}, ${pos.some((a) => isOption(a, ["lazy"]))}, ${opts(c)})`;
       }
+      case "Scene": {
+        const word = (x: A.Call) => (x.styles ?? []).filter((st): st is A.Ref => st.kind === "Ref").map((st) => st.path.join("."));
+        const kindOf = (x: A.Call, dflt: string) => { const a = x.args.find((y) => y.kind === "Ref") as A.Ref | undefined; return a ? a.path[0]! : dflt; };
+        const parts = c.args.filter((a): a is A.Call => a.kind === "Call").map((x) => {
+          const w = word(x), spin = w.includes("spin");
+          if (x.name === "Model") {
+            const size = w.find((y) => SIZES.includes(y));
+            return `{ kind: "model", src: ${getter(positional(x)[0])}, about: ${getter(named(x, "about"))}, spin: ${spin}${size ? `, size: ${q(size)}` : ""} }`;
+          }
+          if (x.name === "Light") {
+            const color = (x.styles ?? []).map((st) => st.kind === "Color" ? st.value : st.kind === "Ref" && !SIZES.includes(st.path.join(".")) && st.path.join(".") !== "spin" ? `var(--g-${st.path.join(".")})` : "").find(Boolean);
+            return `{ kind: "light", type: ${q(kindOf(x, "soft"))}${color ? `, color: ${q(color)}` : ""} }`;
+          }
+          if (x.name === "Camera") return `{ kind: "camera", type: ${q(kindOf(x, "orbit"))}, spin: ${spin} }`;
+          return "";
+        }).filter(Boolean);
+        return `$.Scene(${getter(named(c, "about"))}, [${parts.join(", ")}], ${opts(c)})`;
+      }
       case "Model": {
         const spin = (c.styles ?? []).some((x) => x.kind === "Ref" && x.path.join(".") === "spin");
         return `$.Model(${getter(pos[0])}, ${getter(named(c, "about"))}, ${spin}, ${opts(c)})`;

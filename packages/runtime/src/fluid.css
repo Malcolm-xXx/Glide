@@ -259,3 +259,4 @@
 .g-model-note:empty { display: none; }
 .g-model-flat { cursor: default; touch-action: auto; }
 .g-model .g-loader-spin { width: 28px; height: 28px; }
+.g-model-still { cursor: default; touch-action: auto; } /* Camera(still): the page scrolls past it as usual */
