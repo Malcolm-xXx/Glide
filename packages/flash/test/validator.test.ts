@@ -16,15 +16,13 @@ const one = (src: string) => {
 };
 
 describe("Validator: the real screens are clean", () => {
-  it("the Home sample has only the install note", () =>
-    expect(all(studioHome)).toEqual(["warning: Line 14: install[…] arrives with Drop Store. Until then, this does nothing."]));
+  it("the Home sample has no problems (install[app] is real now)", () => expect(all(studioHome)).toEqual([]));
   it("the Settings sample has no problems (Toggle sets up its own value)", () => expect(all(studioSettings)).toEqual([]));
   it("the Counter sample has no problems", () => expect(all(counter)).toEqual([]));
   it("the Three screens sample has no problems", () => expect(all(twoScreens)).toEqual([]));
   it("the 3D sample has no problems", () => expect(all(gem)).toEqual([]));
   it("the 3D Scene sample has no problems", () => expect(all(space)).toEqual([]));
-  it("the old bracket-style screen has only the install note", () =>
-    expect(all(referenceHome)).toEqual([expect.stringContaining("install[…] arrives with Drop Store")]));
+  it("the old bracket-style screen has no problems", () => expect(all(referenceHome)).toEqual([]));
 });
 
 describe("Validator: did you mean…?", () => {

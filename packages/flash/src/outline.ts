@@ -69,6 +69,7 @@ export function outline(n: A.Node): Outline {
       return o("steps", "one after another", kids);
     }
     case "Is": return o(n.negated ? "is not" : "is", "compare", [outline(n.left), outline(n.right)]);
+    case "Has": return o("has", "compare", [outline(n.left), outline(n.right)]);
     case "Not": return o("not", "is not true", [outline(n.value)]);
     case "And": return o("and", "both", [outline(n.left), outline(n.right)]);
     case "Or": return o("or", "either", [outline(n.left), outline(n.right)]);

@@ -24,6 +24,21 @@ export function eq(a: unknown, b: unknown) {
   return String(x) === String(y);
 }
 /** A plain value used as a condition: empty, 0, false and empty lists are "no". */
+/** `if app.name has search`: text holds text (any case; empty holds nothing back), a list holds an item. */
+export function has(a: unknown, b: unknown): boolean {
+  if (Array.isArray(a)) return a.some((x) => same(x, b));
+  if (empty(b)) return true;
+  return str(a).toLowerCase().includes(str(b).toLowerCase());
+}
+/** Two things are the same app when their id (or url, or name) match. */
+function same(x: unknown, y: unknown) {
+  if (!x || !y || typeof x !== "object" || typeof y !== "object") return typeof x !== "object" && typeof y !== "object" && eq(x, y);
+  for (const k of ["id", "url", "name"]) {
+    const a = (x as Record<string, unknown>)[k], b = (y as Record<string, unknown>)[k];
+    if (a !== undefined && b !== undefined) return a === b;
+  }
+  return false;
+}
 export const truthy = (v: unknown) => !(empty(v) || v === false || v === 0 || v === "false" || (Array.isArray(v) && !v.length));
 export function math(op: string, a: unknown, b: unknown) {
   const x = Number(a ?? 0), y = Number(b ?? 0);
@@ -50,6 +65,7 @@ export function data<T = unknown>(url: string): DataSignal<T> {
 const isData = (v: unknown): v is DataSignal => typeof v === "function" && "loading" in v;
 
 // ── Building DOM ─────────────────────────────────────────────
+let tapped: HTMLElement | null = null; // the last thing tapped: install[app] flies its icon from there
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, o: Opts = {}): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);
   e.className = [cls, ...(o.cls ?? [])].filter(Boolean).join(" ");
@@ -57,7 +73,7 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, o: Opts 
   if (o.line) e.dataset.line = String(o.line);
   if (o.tap) {
     const tap = o.tap;
-    e.addEventListener("click", (ev) => { ev.stopPropagation(); if (tag === "a") ev.preventDefault(); tap(); });
+    e.addEventListener("click", (ev) => { ev.stopPropagation(); if (tag === "a") ev.preventDefault(); tapped = e; tap(); });
     if (tag !== "button" && tag !== "a") {
       e.tabIndex = 0;
       e.setAttribute("role", "button");
@@ -143,7 +159,16 @@ export function Card(o: Opts, kids: Node[]) {
 export const Title = (text: Get<unknown>, o: Opts) => live(el("h2", "g-title", o), text);
 export const Text = (text: Get<unknown>, o: Opts) => live(el("p", "g-text", o), text);
 export const Badge = (text: Get<unknown>, o: Opts) => live(el("span", "g-badge", o), text);
-export const Button = (text: Get<unknown>, o: Opts) => live(el("button", "g-button", o), text);
+export function Button(text: Get<unknown>, o: Opts) {
+  const e = live(el("button", "g-button", o), text);
+  // Button("‹") → back: a round arrow button. Screen readers still hear "Back".
+  effect(() => {
+    const t = str(text()).trim();
+    e.classList.toggle("g-round", [...t].length === 1);
+    if (/^[‹←<]$/.test(t)) e.setAttribute("aria-label", "Back"); else e.removeAttribute("aria-label");
+  });
+  return e;
+}
 export const Divider = (o: Opts) => el("hr", "g-divider", o);
 /** A spinner, with its words beside it: Loader("Loading your apps…"). */
 export function Loader(text: Get<unknown> | undefined, o: Opts) {
@@ -355,7 +380,11 @@ export function Nav(position: string, items: { label: string; path: string; line
     const a = el("a", "", { line: it.line, tap: () => go(it.path, undefined, me) });
     a.href = "#";
     a.setAttribute("aria-label", it.label);
+    a.dataset.label = it.label.toLowerCase();
     a.innerHTML = iconFor(it.label).html;
+    const word = document.createElement("span"); // shown beside the icon on wide screens
+    word.className = "g-nav-label"; word.textContent = it.label; word.setAttribute("aria-hidden", "true");
+    a.append(word);
     effect(() => {
       if (me.route().name === screenFor(it.path, me)) a.setAttribute("aria-current", "page");
       else a.removeAttribute("aria-current");
@@ -435,4 +464,55 @@ export function sheet(build: () => Node[]) {
     back.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
     (active.host ?? document.body).append(back);
   });
+}
+
+// ── install[app], open[app], remove[app] and the installed list ──
+// installed is kept on the phone, so My Apps remembers it after the app is closed.
+const KEPT = "glide-installed";
+const keep = typeof localStorage === "object" ? localStorage : undefined;
+function kept(): unknown[] {
+  try { const v = JSON.parse(keep?.getItem(KEPT) ?? "[]"); return Array.isArray(v) ? v : []; } catch { return []; }
+}
+const installedList = signal<unknown[]>(kept());
+/** The apps install[…] has added, newest first. */
+export const installed = () => installedList();
+const save = (list: unknown[]) => { installedList.set(list); try { keep?.setItem(KEPT, JSON.stringify(list)); } catch { /* private mode: kept until the page closes */ } };
+const nameOf = (app: unknown) => str(at(app, ["name"])) || "It";
+
+export function install(app: unknown) {
+  if (empty(app)) return;
+  fly(tapped); // first: once it's saved, the button you tapped may turn into "Added"
+  if (!has(installedList.peek(), app)) save([app, ...installedList.peek()]);
+  toast(`${nameOf(app)} is in My Apps`);
+}
+export function uninstall(app: unknown) {
+  save(installedList.peek().filter((x) => !same(x, app)));
+  toast(`${nameOf(app)} is gone from My Apps`);
+}
+/** Open the app's own site. That's where a web app installs itself: Glide's install bar shows there. */
+export function openApp(app: unknown) {
+  const url = str(at(app, ["url"]));
+  if (!url) return toast(`${nameOf(app)} has no address to open yet.`);
+  window.open(url, "_blank", "noopener");
+}
+/** The icon near what you tapped flies into the My Apps tab, which bumps to say "got it". */
+function fly(from: HTMLElement | null) {
+  const nav = (active.host ?? document).querySelector<HTMLElement>(".g-nav");
+  const links = nav ? Array.from(nav.querySelectorAll<HTMLElement>("a")) : [];
+  const target = links.find((a) => /my apps|installed|library|downloads|apps/.test(a.dataset.label ?? "")) ?? links[links.length - 1];
+  if (!target) return;
+  const bump = () => { target.classList.remove("g-bump"); void target.offsetWidth; target.classList.add("g-bump"); };
+  const icon = from?.closest(".g-card")?.querySelector<HTMLElement>(".g-icon") ?? from?.closest(".g-screen")?.querySelector<HTMLElement>(".g-icon");
+  if (!icon || calm() || typeof icon.animate !== "function") return bump();
+  const a = icon.getBoundingClientRect(), b = target.getBoundingClientRect();
+  const ghost = icon.cloneNode(true) as HTMLElement;
+  ghost.className = "g-image g-icon g-flying";
+  Object.assign(ghost.style, { left: `${a.left}px`, top: `${a.top}px`, width: `${a.width}px`, height: `${a.height}px` });
+  document.body.append(ghost);
+  const dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2);
+  ghost.animate([
+    { transform: "translate(0, 0) scale(1)", opacity: 1 },
+    { transform: `translate(${dx * 0.5}px, ${dy * 0.5 - 120}px) scale(.6) rotate(-12deg)`, opacity: 1, offset: 0.5 },
+    { transform: `translate(${dx}px, ${dy}px) scale(.15)`, opacity: 0.2 },
+  ], { duration: 750, easing: "cubic-bezier(.5,0,.4,1)" }).finished.then(() => { ghost.remove(); bump(); }, () => ghost.remove());
 }

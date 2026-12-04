@@ -94,6 +94,9 @@ Trailing commas are fine.
 
 ## 4. How things look: `{ }`
 
+On a wide screen (900px and up) an app's bottom Nav becomes a rail on the left with words beside the icons, and screens keep a comfortable width. Nothing to write: it's automatic.
+
+
 | Write | Means |
 |---|---|
 | `small` `normal` `large` `huge` `giant` | text size 12 · 16 · 24 · 32 · 48 |
@@ -104,6 +107,8 @@ Trailing commas are fine.
 | `ghost` | outline-only button |
 | `icon` | an Image becomes a rounded app icon; size words make it bigger |
 | `row` | a Card's parts sit side by side; Titles and Texts next to each other stack in the middle |
+| `sticky` | stays in view at the bottom while you scroll (an Install button) |
+| `small` on a Button | a compact pill on the left. A Button with one character, like `Button("‹") → back`, is a round button (screen readers hear "Back") |
 | `animate: fade` / `slide-up` / `pop` | appears with motion (Flash warns at 3+ animations on one screen) |
 
 ---
@@ -138,6 +143,10 @@ A `Choice` is a row of pills; its value starts on the first one and changes when
 Choice(category, All, Games, Tools)
 Card if category is "All" or app.category is category
 ```
+
+`has` asks if text holds other text (any case), or a list holds an item: `Card if app.name has search`, `Badge("Added") if installed has app`.
+
+`installed` is kept for you: every app `install[app]` added, remembered on the phone.
 
 Inside `if`, `is` means "equals": `Badge("Zero") if count is 0`.
 
@@ -179,6 +188,9 @@ Add `swipe` for slides you swipe through, or `tiles` for small tiles side by sid
 | `→ Toast("Saved!")` | show a pop-up message |
 | `→ Sheet( ... )` | open a bottom drawer |
 | `→ back` | go back |
+| `→ install[app]` | add the app to `installed`; its icon flies to the My Apps tab |
+| `→ open[app]` | open the app's own site (`app.url`), where it installs itself |
+| `→ remove[app]` | take it out of `installed` |
 
 After an action you can chain more with `then:`, and handle failure with `catch:`:
 

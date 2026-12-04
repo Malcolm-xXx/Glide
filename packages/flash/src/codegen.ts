@@ -4,7 +4,7 @@
 
 import type * as A from "./ast";
 import { COMPONENTS } from "./parser";
-import { SIZES, MOTION_WORDS, LAYOUT_WORDS } from "./validator";
+import { SIZES, MOTION_WORDS, LAYOUT_WORDS, BUILT_IN, DOINGS } from "./validator";
 
 export interface CodegenOptions {
   /** "function": a function body taking the runtime as `$` (Studio runs this). "module": an ES module (the CLI writes this). */
@@ -41,7 +41,7 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
         const head = e.path[0]!;
         if (isName(head) || FILE.test(whole)) return q(whole);
         if (whole === "true" || whole === "false") return whole;
-        const base = `${ident(head)}()`;
+        const base = BUILT_IN.has(head) && !signals.has(head) ? `$.${head}()` : `${ident(head)}()`;
         return e.path.length > 1 ? `$.at(${base}, ${JSON.stringify(e.path.slice(1))})` : base;
       }
       case "Join": return e.parts.map((p) => `$.str(${value(p)})`).join(" + ");
@@ -58,6 +58,7 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
   const condition = (c: A.Condition): string => {
     switch (c.kind) {
       case "Is": return `${c.negated ? "!" : ""}$.eq(${value(c.left)}, ${value(c.right)})`;
+      case "Has": return `$.has(${value(c.left)}, ${value(c.right)})`;
       case "Not": return `!(${condition(c.value)})`;
       case "And": return `(${condition(c.left)} && ${condition(c.right)})`;
       case "Or": return `(${condition(c.left)} || ${condition(c.right)})`;
@@ -71,8 +72,8 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
       case "Route": return `$.go(${q(a.path)}${a.with ? `, ${value(a.with)}` : ""})`;
       case "Back": return "$.back()";
       case "Set": return `${ident(a.target[0]!)}.set(${value(a.value)})`;
-      case "Do": return a.name === "install"
-        ? `$.toast("Installing arrives with Drop Store.")`
+      case "Do": return DOINGS.includes(a.name) && a.with
+        ? `$.${a.name === "open" ? "openApp" : a.name === "remove" ? "uninstall" : "install"}(${value(a.with)})`
         : `$.toast(${q(`"${a.name}" isn't something Glide can do yet.`)})`;
       case "Call":
         if (a.name === "Toast") return `$.toast($.str(${a.args[0] && a.args[0].kind !== "NamedArg" ? value(a.args[0]) : '""'}))`;
@@ -97,13 +98,14 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
     for (const s of c.styles ?? []) {
       if (s.kind === "Ref") {
         const w = s.path.join(".");
-        if (SIZES.includes(w)) style["font-size"] = `var(--g-${w})`;
+        if (w === "small" && c.name === "Button") cls.push("g-compact"); // a compact pill, sized by its own look
+        else if (SIZES.includes(w)) style["font-size"] = `var(--g-${w})`;
         else if (w === "bold") cls.push("g-bold");
         else if (w === "ghost") cls.push("g-ghost");
         else if (MOTION_WORDS.includes(w)) cls.push(`g-${w}`);
         else if (LAYOUT_WORDS.includes(w)) cls.push(`g-${w === "row" ? "across" : w}`);
         else if (w === "spin") { /* Model reads it itself */ }
-        else if (w === "gray" && c.name !== "Button") cls.push("g-gray");
+        else if (w === "gray" && c.name !== "Button" && c.name !== "Badge") cls.push("g-gray");
         else if (w === "teal" && c.name === "Button") { /* teal is already the Button's color */ }
         else paint(`var(--g-${w})`);
       } else if (s.kind === "Color") paint(s.value);

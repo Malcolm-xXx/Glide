@@ -77,13 +77,15 @@ export type Action = SingleAction | Chain;
 // ── Conditions (after if) ────────────────────────────────────
 /** `count is 0`, `name is not ""` */
 export interface Is extends Pos { kind: "Is"; left: Expr; right: Expr; negated: boolean }
+/** `app.name has search`: the text holds that text (any case), or the list holds that item */
+export interface Has extends Pos { kind: "Has"; left: Expr; right: Expr }
 export interface Not extends Pos { kind: "Not"; value: Condition }
 export interface And extends Pos { kind: "And"; left: Condition; right: Condition }
 export interface Or extends Pos { kind: "Or"; left: Condition; right: Condition }
 /** A plain value used as a condition: `if signedIn` */
 export interface Truthy extends Pos { kind: "Truthy"; value: Expr }
 
-export type Condition = Is | Not | And | Or | Truthy;
+export type Condition = Is | Has | Not | And | Or | Truthy;
 
 export type Node =
   | Program | Statement | Setting | State | Call | Item | NamedArg | Each

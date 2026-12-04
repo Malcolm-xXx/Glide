@@ -20,7 +20,7 @@ export const COLORS = ["teal", "amber", "red", "blue", "purple", "coral", "green
 export const MOTION_WORDS = ["tilt", "flip", "depth"];
 export const MODEL_WORDS = ["spin"];
 /** Layout looks: {icon} makes an Image a rounded app icon, {row} lays a Card's parts side by side. */
-export const LAYOUT_WORDS = ["icon", "row"];
+export const LAYOUT_WORDS = ["icon", "row", "sticky"];
 export const STYLE_WORDS = [...SIZES, ...COLORS, "bold", "ghost", ...MOTION_WORDS, ...MODEL_WORDS, ...LAYOUT_WORDS];
 export const ANIMATIONS = ["fade", "slide-up", "pop"];
 /** The word: settings inside { }, and the words each one takes. */
@@ -35,6 +35,10 @@ const OPTIONS: Record<string, string[]> = { Nav: ["bottom", "top"], Image: ["laz
 /** Components whose plain name argument is the value they change by themselves. */
 const SELF_CHANGING = new Set(["Input", "Toggle", "Choice"]);
 const LITERALS = new Set(["true", "false"]);
+/** Values Glide keeps for you. installed: the apps install[…] has added, kept on the phone. */
+export const BUILT_IN = new Set(["installed"]);
+/** What → can do to a thing: install[app] adds it to installed, open[app] opens its url, remove[app] takes it out. */
+export const DOINGS = ["install", "open", "remove"];
 const FILE = /\.(png|jpe?g|gif|svg|webp|avif|ico|woff2?|ttf|otf)$/i;
 const MAX_ANIMATIONS = 2;
 
@@ -112,6 +116,7 @@ export function validate(program: A.Program): CheckReport {
         if (e.with) value(e.with, scope);
         if (isName(head) || LITERALS.has(whole) || FILE.test(whole)) return;
         const d = scope.get(head);
+        if (!d && BUILT_IN.has(head)) return;
         if (d) { uses.push({ name: head, start: e.start, end: e.start + head.length, decl: d }); return; }
         const s = suggest(head, scope.keys());
         report("error", e, s
@@ -297,9 +302,9 @@ export function validate(program: A.Program): CheckReport {
         return value(a.value, scope);
       }
       case "Do":
-        if (a.name === "install") report("warning", a, `install[…] arrives with Drop Store. Until then, this does nothing.`);
+        if (DOINGS.includes(a.name)) { if (!a.with) report("error", a, `${a.name} needs to know what, like → ${a.name}[app].`); }
         else {
-          const close = suggest(a.name, ["back"]);
+          const close = suggest(a.name, ["back", ...DOINGS]);
           report("warning", a, close
             ? `I don't know the action "${a.name}". Did you mean ${close}?`
             : `I don't know the action "${a.name}" yet. → can go to a screen (/apps), go back, change a value (count is count + 1), or show a Toast or Sheet.`);
@@ -313,7 +318,7 @@ export function validate(program: A.Program): CheckReport {
 
   const condition = (c: A.Condition, scope: Map<string, Decl>): void => {
     switch (c.kind) {
-      case "Is": value(c.left, scope); value(c.right, scope); return;
+      case "Is": case "Has": value(c.left, scope); value(c.right, scope); return;
       case "Not": return condition(c.value, scope);
       case "And": case "Or": condition(c.left, scope); condition(c.right, scope); return;
       case "Truthy": return value(c.value, scope);

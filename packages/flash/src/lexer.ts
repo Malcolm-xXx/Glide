@@ -47,7 +47,7 @@ export interface LexResult {
   errors: FlashError[];
 }
 
-export const KEYWORDS = new Set(["if", "not", "and", "or", "is"]);
+export const KEYWORDS = new Set(["if", "not", "and", "or", "is", "has"]);
 export const SYMBOLS = new Set(["(", ")", "{", "}", "[", "]", "→", ",", "|", ":"]);
 
 const isLetter = (c: string) => /^[\p{L}_]$/u.test(c);

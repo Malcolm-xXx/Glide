@@ -485,6 +485,11 @@ class Parser {
       if (this.eof()) this.fail(`"is" needs something to compare with, like if count is 0.`, isTok);
       return this.finish({ kind: "Is", left, right: this.fallback(), negated, ...this.pos(first) });
     }
+    if (this.kw("has")) {
+      const t = this.next();
+      if (this.eof()) this.fail(`"has" needs something after it, like if app.name has search.`, t);
+      return this.finish({ kind: "Has", left, right: this.fallback(), ...this.pos(first) });
+    }
     return this.finish({ kind: "Truthy", value: left, ...this.pos(first) });
   }
 }

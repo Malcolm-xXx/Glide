@@ -91,4 +91,51 @@ List(each x in things)
     link.click();
     expect(phone.querySelector(".g-text")!.textContent).toBe("mine");
   });
+
+  it("install[app] adds it once, has finds it by id, remove[app] takes it out, and it's kept on the phone", () => {
+    globalThis.localStorage?.removeItem("glide-installed"); // jsdom here has none; the runtime then keeps it in memory
+    $.setFetch(async () => ({ id: "pulse", name: "Pulse" }));
+    const { phone } = run(`a is Data("a.json")
+Button("Install") → install[a] if not installed has a
+Badge("Added") if installed has a
+Button("Remove") → remove[a] if installed has a
+Text(installed " installed")`);
+    return new Promise<void>((done) => setTimeout(() => {
+      const button = (label: string) => [...phone.querySelectorAll<HTMLElement>(".g-button")].find((b) => b.textContent === label);
+      const count = () => phone.querySelector(".g-text")!.textContent;
+      expect(count()).toBe("0 installed");
+      button("Install")!.click();
+      expect(count()).toBe("1 installed");
+      expect(phone.querySelector(".g-badge")!.textContent).toBe("Added");
+      if (globalThis.localStorage) expect(JSON.parse(localStorage.getItem("glide-installed")!)[0].id).toBe("pulse");
+      button("Remove")!.click();
+      expect(count()).toBe("0 installed");
+      expect(button("Install")).toBeTruthy();
+      done();
+    }, 0));
+  });
+  it("has: text holds text in any case; an empty search holds everything", () => {
+    expect($.has("Sleep Well", "sl")).toBe(true);
+    expect($.has("Sleep Well", "games")).toBe(false);
+    expect($.has("Sleep Well", "")).toBe(true);
+    expect($.has([{ id: "a", name: "A" }], { id: "b", name: "A" })).toBe(false);
+  });
+  it("install, open and remove need to know what", () => {
+    expect(problems("Button(\"Go\") → open")[0]).toBeDefined();
+    expect(problems("Button(\"Go\") → instal[x]\nx is 1")[0]).toContain("Did you mean install");
+  });
+  it("a small Button is a compact pill", () => {
+    const { phone } = run('Button("‹ Back") {ghost, small} → back');
+    expect(phone.querySelector(".g-button")!.classList.contains("g-compact")).toBe(true);
+  });
+  it("Button(\"‹\") is a round arrow that screen readers call Back", () => {
+    const { phone } = run('Button("‹") {ghost} → back');
+    const b = phone.querySelector(".g-button")!;
+    expect(b.classList.contains("g-round")).toBe(true);
+    expect(b.getAttribute("aria-label")).toBe("Back");
+  });
+  it("on a wide screen a real app's Nav shows words beside its icons", () => {
+    const { phone } = run('Nav\n  Home → /\n  My Apps → /my-apps\nScreen(Home)\n  Text("hi")');
+    expect([...phone.querySelectorAll(".g-nav-label")].map((x) => x.textContent)).toEqual(["Home", "My Apps"]);
+  });
 });
