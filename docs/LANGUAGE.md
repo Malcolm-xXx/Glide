@@ -4,7 +4,7 @@
 
 This is the rulebook Flash (the Glide compiler) follows. Every rule must pass the mantra test: **read it out loud and it makes a sentence.**
 
-Status: **draft v0, for your review.** The items marked ❓ need your decision.
+Status: **v0, approved Dec 4 2026.** This is the rulebook for batch 2 onward.
 
 ---
 
@@ -169,10 +169,10 @@ Line 9: Sizes don't use px. Write {24} or {large}.
 
 ---
 
-## 10. ❓ Decisions for you
+## 10. ✅ Decided (Dec 4 2026)
 
-1. **Comments.** Notes for humans that Flash ignores. Proposal: `--` (two dashes), like in the examples above.
+1. **Comments.** Notes for humans that Flash ignores. **Decided:** `--` (two dashes), like in the examples above.
    `Title("Hi")  -- this is the big heading`
-2. **Typing the arrow.** `→` is hard to type on most keyboards. Proposal: `->` is also accepted, and Studio turns it into `→` as you type.
-3. **Text joining.** In `Text("You tapped " count " times")`, words sit side by side with no `+`. Proposal: keep it like this (no symbol needed).
-4. **Built-in actions in Milestone 1:** go to a screen, `back`, change a value, `Toast`, `Sheet`. `install[app]` comes with Drop Store.
+2. **Typing the arrow.** `→` is hard to type on most keyboards. **Decided:** `->` is also accepted, and Studio turns it into `→` as you type.
+3. **Text joining.** In `Text("You tapped " count " times")`, words sit side by side with no `+`. **Decided:** no symbol needed.
+4. **Built-in actions in Milestone 1 (decided):** go to a screen, `back`, change a value, `Toast`, `Sheet`. `install[app]` comes with Drop Store.

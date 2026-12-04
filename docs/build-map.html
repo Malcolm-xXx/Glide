@@ -199,6 +199,7 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
       <li>Notify() — push notifications locked<small>then: Notify("message") after action · Notify("message", at: time) scheduled · Notify(when: "new order arrives") server-triggered · Notify("message", icon: app.icon) with icon · Notify("message", → /screen) tap goes to screen · permission automatic · if denied silently does nothing</small></li>
       <li>Symbol rule — word before : carries the meaning<small>then: · catch: · fallback: · when: · at: · data: · icon: · type: — : on its own means nothing · always read the word before it</small></li>
       <li>Glide Studio — the live playground<small>apps/studio · see the design, type Glide, watch the phone change · syntax colors · matching bracket colors · hover to explain · click code ↔ screen to link them · tests page</small></li>
+      <li>Language spec v0 — approved Dec 4<small>Comments start with -- · -> is accepted for → (Studio converts it) · text joins with no + : Text("You tapped " count " times") · built-in actions: go to a screen, back, change a value, Toast, Sheet · see docs/LANGUAGE.md</small></li>
       <li>Repo setup — npm workspaces + git<small>packages/flash · packages/runtime · packages/cli · apps/studio · Vitest tests with plain-English names · placeholder npm scope @glide-dev/*</small></li>
       <li>Documentation website — built on Glide itself<small>Glide docs is a PWA built with Glide · works offline · proves the framework works · live phone preview on every page · progress bar · dark mode · English search</small></li>
       <li>Docs philosophy — a journey not a manual<small>You land as a stranger · you leave as a builder · experience first, explanation second · build before you learn · stranger lands, 30 minutes later has a working app</small></li>
@@ -210,7 +211,7 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
       <li>Strategy — ship first, pitch Anthropic after</li>
     </ul></div>
     <div class="clist"><h3><span class="sdot d-wip"></span>Next up</h3><ul>
-      <li class="done">Batch 1 — repo, design tokens, Studio design page, language spec v0<small>Done Dec 4 · waiting for design + spec review</small></li>
+      <li class="done">Batch 1 — repo, design tokens, Studio design page, language spec v0<small>Done Dec 4 · design + spec approved</small></li>
       <li>Batch 2 — Flash parser<small>Lexer → syntax tree · Studio Code page with syntax + bracket colors</small></li>
       <li>Batch 3 — Validator + plain-English errors<small>"Did you mean Button?" · hover-to-explain in Studio</small></li>
       <li>Batch 4 — Runtime + code generator<small>Signals, router, Data() · code on the left, working phone on the right · code ↔ screen links</small></li>
@@ -225,7 +226,6 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
       <li>Store search + filter screen</li>
     </ul></div>
     <div class="clist"><h3><span class="sdot d-todo"></span>Still to decide</h3><ul>
-      <li>Language spec v0 open items<small>comments with -- · typing -> for → · text joining with no + · see docs/LANGUAGE.md</small></li>
       <li>Domain name<small>glide.dev? useglide.dev?</small></li>
       <li>npm package names<small>Using placeholder @glide-dev/* for now · the npm name "glide" is taken · name also clashes with Glide (glideapps.com), an existing no-code builder</small></li>
       <li>GitHub repo names<small>Repo is local git only for now</small></li>
@@ -234,6 +234,7 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
     </ul></div>
     <div class="clist" id="log"><h3><span class="sdot d-ok"></span>Build log</h3><ul>
       <li class="done">Dec 4 · Batch 1 — the look<small>npm workspaces + git · tokens.css (dark + light) · fluid.css with all 15 component styles · built-in nav icons · Glide Studio design page with live phones · docs/LANGUAGE.md v0 · 24 tests passing</small></li>
+      <li class="done">Dec 4 · Spec v0 approved<small>All 4 open items accepted · batch 2 (Flash parser) started in a fresh session</small></li>
       <li class="done">Dec 4 · Readable panels (your feedback)<small>Rule locked: light glass for chrome (nav, cards over glows) · near-solid frosted panels (94%) for anything you read (Sheet, Toast) · screen behind a Sheet dims more · a test now fails if a reading panel drops below 90% solid · 25 tests passing</small></li>
       <li class="done">Dec 4 · Nav stays put when you scroll (bug fix)<small>Nav, Toast and Sheet were "absolute" inside the scrolling content, so they moved with it · now "fixed" to the screen like a real app · Studio phones got a screen edge so fixed things pin to the phone, not the page</small></li>
       <li class="done">Dec 4 · Stronger glass (your feedback)<small>Glass needs color behind it to frost, so every screen now has soft teal + purple glows · more blur (20px) + a light edge shine · nav pill, Toast, Sheet and Input are see-through glass too</small></li>
