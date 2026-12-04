@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Glide + Drop Store — Build Map</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+:root {
+  --bg:#0A0A0F; --canvas:#12121A; --dot:#1A1A26; --fg:#F0F0FF; --muted:#A0A0C0;
+  --line:#2a2a3a; --node:#1A1A26; --node-b:#2a2a3a;
+  --accent:#00C9A7; --wire:#606080;
+  --ok:#00C9A7; --ok-bg:rgba(0,201,167,0.12);
+  --wip:#FFB340; --wip-bg:rgba(255,179,64,0.12);
+  --todo:#606080; --todo-bg:rgba(96,96,128,0.15);
+  --f-display:"Space Grotesk",system-ui,sans-serif;
+  --f-body:"IBM Plex Sans",system-ui,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,monospace;
+  color-scheme: dark;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.55}
+.wrap{max-width:1320px;margin:0 auto;padding:32px 16px 64px;display:flex;flex-direction:column;gap:44px}
+h1,h2{font-family:var(--f-display);margin:0;line-height:1.15}
+h1{font-size:clamp(24px,4vw,36px)}
+h2{font-size:20px;color:var(--fg)}
+p{margin:0;max-width:70ch}
+.muted{color:var(--muted)}
+.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:8px}
+header{display:flex;flex-direction:column;gap:10px;border-bottom:1px solid var(--line);padding-bottom:32px}
+.toc{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;margin-top:4px}
+.toc a{color:var(--fg);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:3px 12px;background:var(--node)}
+.toc a:hover{border-color:var(--accent);color:var(--accent)}
+.legend{display:flex;flex-wrap:wrap;gap:10px;margin-top:4px}
+.pill{display:inline-flex;align-items:center;gap:7px;font-size:13px;padding:4px 12px;border-radius:999px;border:1px solid var(--line);background:var(--node)}
+.sdot{width:9px;height:9px;border-radius:50%;flex:none;display:inline-block}
+.d-ok{background:var(--ok)}
+.d-wip{background:var(--wip)}
+.d-todo{background:transparent;border:2px dashed var(--todo);width:10px;height:10px}
+section{display:flex;flex-direction:column;gap:14px;scroll-margin-top:16px}
+.canvas{overflow:auto;border:1px solid var(--line);border-radius:14px;background-color:var(--canvas);background-image:radial-gradient(var(--dot) 1.2px,transparent 1.2px);background-size:22px 22px}
+.canvas svg{display:block;min-width:1000px}
+.hint{font-size:13px;color:var(--muted)}
+.panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;border:1px solid var(--line);border-radius:12px;background:var(--node);padding:18px 20px;min-height:80px}
+@media(max-width:600px){.panel{grid-template-columns:1fr}}
+.panel h3{margin:0 0 4px;font-family:var(--f-display);font-size:17px}
+.panel .k{font-family:var(--f-mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.st-tag{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;margin-bottom:8px}
+.st-ok{background:var(--ok-bg);color:var(--ok)}
+.st-wip{background:var(--wip-bg);color:var(--wip)}
+.st-todo{background:var(--todo-bg);color:var(--todo)}
+.checklist{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;align-items:start}
+.clist{border:1px solid var(--line);border-radius:12px;background:var(--node);padding:16px 18px}
+.clist h3{margin:0 0 10px;font-family:var(--f-display);font-size:16px;display:flex;align-items:center;gap:8px}
+.clist ul{list-style:none;display:flex;flex-direction:column;gap:8px}
+.clist li{font-size:14px;line-height:1.4;padding-left:14px;position:relative}
+.clist li::before{content:"";position:absolute;left:0;top:.6em;width:6px;height:6px;border-radius:50%;background:var(--line)}
+.clist li small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+.clist li.done::before{background:var(--ok)}
+/* SVG */
+svg .node{cursor:pointer}
+svg .node rect.box{fill:var(--node);stroke:var(--node-b);stroke-width:1.2;rx:10}
+svg .node.todo rect.box{stroke:var(--todo);stroke-dasharray:5 4}
+svg .node:hover rect.box,svg .node:focus rect.box{stroke:var(--accent);stroke-width:2;outline:none}
+svg .node.sel rect.box{stroke:var(--accent);stroke-width:2.5}
+svg .node .t{font-family:var(--f-body);font-weight:600;font-size:13px;fill:var(--fg)}
+svg .node .s{font-family:var(--f-body);font-size:11px;fill:var(--muted)}
+svg .wire{fill:none;stroke:var(--wire);stroke-width:1.8}
+svg .wire.todo{stroke:var(--todo);stroke-dasharray:6 5}
+svg .wire.wip{stroke:var(--wip)}
+svg .rowlab{font-family:var(--f-mono);font-size:11px;letter-spacing:.08em;fill:var(--muted);text-transform:uppercase}
+svg .sd-ok{fill:var(--ok)}
+svg .sd-wip{fill:var(--wip)}
+svg .sd-todo{fill:none;stroke:var(--todo);stroke-width:1.5;stroke-dasharray:2 2}
+svg .elab rect{fill:var(--canvas);stroke:var(--line)}
+svg .elab text{font-family:var(--f-mono);font-size:10px;fill:var(--muted)}
+svg.focus .wire:not(.glow){opacity:.12}
+svg.focus .node:not(.on){opacity:.3}
+svg.focus .elab{opacity:.25}
+svg .wire.glow{stroke:var(--accent);stroke-width:3;opacity:1;filter:drop-shadow(0 0 5px var(--accent))}
+svg .node.on rect.box{stroke:var(--accent)}
+@media(prefers-reduced-motion:no-preference){
+  svg .wire.glow{stroke-dasharray:7 5;animation:run .9s linear infinite}
+  svg .wire.flow{stroke-dasharray:4 6;animation:run 1.2s linear infinite}
+  @keyframes run{to{stroke-dashoffset:-20}}
+}
+.progress{border:1px solid var(--line);border-radius:12px;background:var(--node);padding:16px 20px;display:flex;flex-direction:column;gap:10px;max-width:700px}
+.progress .big{font-family:var(--f-display);font-size:22px;font-weight:700}
+.progress .bar{display:flex;height:8px;border-radius:999px;overflow:hidden;background:var(--todo-bg)}
+.progress .bar span{display:block;height:100%}
+.progress .nums{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--muted)}
+.progress .nums b{color:var(--fg)}
+footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:20px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="eyebrow">Glide Framework + Drop Store · Build Map · Updated Dec 4 2026 · Milestone 1, batch 1 done</div>
+  <h1>Everything to build, in order</h1>
+  <p class="muted">The full project on one page. Framework first, then store, then ecosystem. Click any box to see its details and light up its path. This map is also kept in the repo at <code>docs/build-map.html</code>.</p>
+  <div class="progress" id="prog"></div>
+  <nav class="toc">
+    <a href="#arch">Architecture</a>
+    <a href="#framework">Framework build</a>
+    <a href="#store">Drop Store build</a>
+    <a href="#ecosystem">Ecosystem loop</a>
+    <a href="#checklist">Checklist</a>
+    <a href="#log">Build log</a>
+  </nav>
+  <div class="legend">
+    <span class="pill"><span class="sdot d-ok"></span>Decided / built</span>
+    <span class="pill"><span class="sdot d-wip"></span>In progress / next</span>
+    <span class="pill"><span class="sdot d-todo"></span>Still to build</span>
+  </div>
+</header>
+
+<section id="arch">
+  <h2>1. Project architecture</h2>
+  <p class="muted">How the two products relate. Glide is the foundation. Drop Store runs on Glide. Every app in the store runs on Glide.</p>
+  <div class="canvas"><svg id="arch-svg" viewBox="0 0 1100 460" role="img" aria-label="Architecture diagram"></svg></div>
+  <div class="hint">Tap a box for details.</div>
+  <div class="panel" id="arch-panel"><div style="color:var(--muted);font-size:14px">Tap a box above</div></div>
+</section>
+
+<section id="framework">
+  <h2>2. Glide Framework — build order (Milestone 1)</h2>
+  <p class="muted">Read left to right, top to bottom. Flash, the compiler, comes first because everything else depends on it. Each row matches a set of build batches.</p>
+  <div class="canvas"><svg id="fw-svg" viewBox="0 0 1100 720" role="img" aria-label="Framework build flow"></svg></div>
+  <div class="hint">Moving wires show the main build path.</div>
+  <div class="panel" id="fw-panel"><div style="color:var(--muted);font-size:14px">Tap a box above</div></div>
+</section>
+
+<section id="store">
+  <h2>3. Drop Store — build order</h2>
+  <p class="muted">The store is itself a PWA built on Glide. Supabase powers the backend. App developers can use any backend they choose.</p>
+  <div class="canvas"><svg id="st-svg" viewBox="0 0 1150 600" role="img" aria-label="Store build flow"></svg></div>
+  <div class="panel" id="st-panel"><div style="color:var(--muted);font-size:14px">Tap a box above</div></div>
+</section>
+
+<section id="ecosystem">
+  <h2>4. Ecosystem loop</h2>
+  <p class="muted">How the framework and store feed each other over time.</p>
+  <div class="canvas"><svg id="eco-svg" viewBox="0 0 760 320" role="img" aria-label="Ecosystem loop"></svg></div>
+  <div class="panel" id="eco-panel"><div style="color:var(--muted);font-size:14px">Tap a box above</div></div>
+</section>
+
+<section id="checklist">
+  <h2>5. Full checklist</h2>
+  <div class="checklist">
+    <div class="clist"><h3><span class="sdot d-ok"></span>Locked decisions</h3><ul>
+      <li>Framework name — Glide<small>A plain-English language for PWAs, compiled by Flash · MIT · written in TypeScript under the hood</small></li>
+      <li>Store name — Drop Store<small>Built as a PWA on Glide</small></li>
+      <li>Design language — Fluid<small>Dark-first, glassmorphism, 4px grid</small></li>
+      <li>Brand color — #00C9A7 Electric Teal</li>
+      <li>Logo mark — ◈ (U+25C8)<small>Unicode diamond in square · works in nav, favicon, terminal output · no image file needed</small></li>
+      <li>Full color palette — locked<small>11 color words you can write: teal amber red blue purple coral green pink gray white black</small></li>
+      <li>Themes — dark and light, both in Milestone 1<small>theme: dark · light · auto (follows the phone) in app.glide · light mode uses a darker teal #00806B for readable text</small></li>
+      <li>Fonts — the phone's own font by default<small>0kb, works offline · your own font with one line: font: "fonts/MyBrand.woff2" · Space Grotesk + IBM Plex stay the brand fonts for Drop Store and the docs</small></li>
+      <li>Bottom nav — floating pill, icon-only, 4 tabs<small>Icons are picked automatically from the tab word: Home → house, Apps → grid, Profile → person · icon: overrides · unknown words show their first letter</small></li>
+      <li>Store layout — Hybrid Feed<small>Hero → pills → rows → ranked list</small></li>
+      <li>Store backend — Supabase<small>Framework is backend-agnostic for app devs</small></li>
+      <li>Marketing angle — Built with Claude</li>
+      <li>Mission — Everybody a developer<small>If you can describe it, you can build it.</small></li>
+      <li>THE MANTRA — Claude Code guiding rules<small>1. Everybody a developer · 2. If you can describe it, you can build it · 3. Every decision must be readable out loud · 4. Zero coding knowledge needed to use it · 5. If a beginner would be confused, simplify it · 6. We are building a better and faster way to build PWAs · Before every decision ask: does this follow the mantra?</small></li>
+      <li>PWA-first goal — every Glide app is a PWA by default<small>Installable on home screen · offline-ready · fast · works on every device · no config needed · better and faster than any other PWA approach today</small></li>
+      <li>Tagline 1 — "If you can describe it, you can build it."<small>Core brand line · use in hero, onboarding, pitch decks</small></li>
+      <li>Tagline 2 — "No App Store. No gatekeepers. Just the web."<small>Drop Store positioning · use in store marketing</small></li>
+      <li>Tagline 3 — "One codebase. Every platform. No tags."<small>Framework positioning · use in developer docs and landing page</small></li>
+      <li>Audience — Everyone<small>Not just developers · designers, students, business owners, teachers, creators</small></li>
+      <li>Language philosophy — Every symbol is a missing word<small>Read the code out loud and it makes a sentence · 12 symbols total · no coding background needed</small></li>
+      <li>Syntax approach — English approach (not HTML tags)<small>Plain English with 12 symbols · beginner-first · no coding background needed to read or write</small></li>
+      <li>12 symbols locked — () contains · {} looks like · [] with this value · → goes to · , and also · | or fallback · # color · : which is · if only when · not is not · and · or</li>
+      <li>State — say what something is<small>count is 0 · change it with → count is count + 1 · Input and Toggle change their value by themselves · inside if, "is" means equals</small></li>
+      <li>Lists — each … in<small>List(each app in apps, Card(Title(app.name))) · reads as: a list of each app in apps</small></li>
+      <li>Size words — small(12) normal(16) large(24) huge(32) giant(48)<small>Number also accepted · never write px · both ways always valid</small></li>
+      <li>Color — name or hex always valid<small>red or #FF0000 · teal or #00C9A7 · developer picks whichever is comfortable</small></li>
+      <li>Rendering engine — Signals + Compiler<small>No Virtual DOM · no Web Components / Shadow DOM · components run once · only exact nodes update · stolen from Solid.js signals + Svelte compiler approach</small></li>
+      <li>Bundle size target — under 5kb<small>Only signals used in that app ship · everything else compiled away · smaller than Svelte and Solid.js</small></li>
+      <li>Error handling — Fallbacks + English catch blocks<small>| for missing data · catch: for failed actions · compiler catches errors before app runs · no stack traces · plain English errors always</small></li>
+      <li>Offline — automatic, zero config<small>Glide detects and caches screen data automatically · syncs silently when connection returns · no keyword needed</small></li>
+      <li>Animations — one word, zero kb<small>animate: slide-up · animate: fade · animate: pop · compiler warns at 3+ animations on one screen</small></li>
+      <li>Accessibility — compiler enforced<small>Every component accessible by default · compiler warns on missing alt text · keyboard navigation built in</small></li>
+      <li>Platform detection — invisible and automatic<small>Compiler generates mobile, tablet, desktop versions · developer never writes platform code</small></li>
+      <li>Progressive loading — lazy keyword<small>Image(app.cover | placeholder.png, lazy) · loads only when visible · placeholder shows instantly</small></li>
+      <li>Interoperability — plugin system<small>Developers wrap React/JS/any code as a Glide plugin once · beginners use it in plain English · no import keyword in Glide screens</small></li>
+      <li>Compiler name — Flash<small>Internal name for the Glide compiler · package lives at packages/flash/ · "Powered by Flash" in developer docs · fast, invisible, does the work silently · runs in the browser too (for Studio and the docs' live preview)</small></li>
+      <li>Flash built first — everything else depends on it<small>Build order: Parser → Validator → English error messages → Code generator · nothing else until Flash works</small></li>
+      <li>Plain English tests<small>Test(name, tap Button(), expect Badge() to appear) · reads like instructions · Claude Code runs them automatically</small></li>
+      <li>8 language flaw fixes locked<small>1. () = contains only · [] = with this value (function args) · 2. do keyword removed — → carries the meaning · 3. raw(js) removed — plugin system replaces it · 4. px banned — bare number or size word only · 5. 5 size words only: small/normal/large/huge/giant · 6. imports hidden — optional advanced only · 7. | = missing data fallback · catch: = failed action fallback · 8. compiler warns at 3+ animations per screen</small></li>
+      <li>Glide syntax example — reference screen<small>Screen(Home) · Nav(bottom, Home→/, Apps→/apps, Profile→/profile,) · Card( Image(app.cover | placeholder.png), Badge("Editor Pick"){#00C9A7}, Title(app.name){bold, large}, Text(app.tagline){gray, normal}, Button("Install"){#00C9A7, bold} → install[app] if not app.installed, Button("Details"){ghost} → /app/id, )</small></li>
+      <li>Plugin system — exact pattern<small>Developer wraps once: GlidePlugin.register("Chart", (props) =&gt; { return &lt;YourReactChart data={props.data} /&gt; }) · Beginner uses in Glide: plugin("chart-plugin") then Chart(data: sales.weekly, type: bar) · No JS knowledge needed to use a plugin</small></li>
+      <li>Versioning — invisible and automatic<small>Glide versions itself · developer never writes a version number · Flash migrates old syntax automatically on update · apps never break from updates</small></li>
+      <li>Data fetching — just describe where<small>Data("https://api.com/apps") for a URL (Milestone 1) · Data("apps") for a Supabase table (with Drop Store) · no fetch() no async/await no useEffect · just describe where your data lives</small></li>
+      <li>Navigation with data — use [] to carry it<small>Button("View") → /app/detail[app] · [] carries the value to the next screen · same [] symbol already in the language · reads as: goes to detail with this value: app</small></li>
+      <li>15 core Fluid components — named and locked<small>Screen · Nav · Card · Title · Text · Button · Image · Badge · Input · List · Toggle · Divider · Loader · Toast · Sheet · Toast = pop-up notification · Sheet = bottom drawer · both required for real PWAs</small></li>
+      <li>Screen-level fallback — inside Screen()<small>Screen(Home, fallback: Error) · if whole screen fails load the Error screen · same fallback concept already in the language · no new syntax</small></li>
+      <li>Notify() — push notifications locked<small>then: Notify("message") after action · Notify("message", at: time) scheduled · Notify(when: "new order arrives") server-triggered · Notify("message", icon: app.icon) with icon · Notify("message", → /screen) tap goes to screen · permission automatic · if denied silently does nothing</small></li>
+      <li>Symbol rule — word before : carries the meaning<small>then: · catch: · fallback: · when: · at: · data: · icon: · type: — : on its own means nothing · always read the word before it</small></li>
+      <li>Glide Studio — the live playground<small>apps/studio · see the design, type Glide, watch the phone change · syntax colors · matching bracket colors · hover to explain · click code ↔ screen to link them · tests page</small></li>
+      <li>Repo setup — npm workspaces + git<small>packages/flash · packages/runtime · packages/cli · apps/studio · Vitest tests with plain-English names · placeholder npm scope @glide-dev/*</small></li>
+      <li>Documentation website — built on Glide itself<small>Glide docs is a PWA built with Glide · works offline · proves the framework works · live phone preview on every page · progress bar · dark mode · English search</small></li>
+      <li>Docs philosophy — a journey not a manual<small>You land as a stranger · you leave as a builder · experience first, explanation second · build before you learn · stranger lands, 30 minutes later has a working app</small></li>
+      <li>Docs writing rules — locked<small>1. One sentence max per explanation · 2. Show result before code · 3. Every example copy-pasteable and works immediately · 4. No word over 3 syllables without explanation · 5. If a 14 year old cannot read it, rewrite it · No functions, no components, no objects in any example</small></li>
+      <li>Docs hero line — on the homepage<small>No functions. No components. No objects. Just describe what you want.</small></li>
+      <li>Docs structure — 11 pages locked<small>Page 0: The Hook — 12-line app on left, live phone on right, one line: You just read your first Glide app. Now build one · Page 1: Your First App — they type, it runs, discover by building not reading · Page 2: Symbol Table — reference, 12 symbols, bookmark this · Page 3: Components — visual gallery not a list, tap to see code · Page 4: Styling — interactive panel, change size/color, see it change · Page 5: Data — connect real Supabase data, app.name becomes real content · Page 6: Navigation — animated diagram, screens connecting · Page 7: Actions — before and after every example · Page 8: Notifications — three examples, copy any one · Page 9: Plugins — gallery of community plugins · Page 10: Publish — confetti, You are now a developer, wall of real apps built with Glide</small></li>
+      <li>Docs unique features — never done before<small>Live phone preview on every code example · copy-and-edit starter app · progress bar through all 11 pages · I am stuck button on every page · English search that understands plain questions · offline works · confetti on page 10 · ends with: You are now a developer</small></li>
+      <li>Tagline — Build with Glide. Ship on Drop.</li>
+      <li>Strategy — ship first, pitch Anthropic after</li>
+    </ul></div>
+    <div class="clist"><h3><span class="sdot d-wip"></span>Next up</h3><ul>
+      <li class="done">Batch 1 — repo, design tokens, Studio design page, language spec v0<small>Done Dec 4 · waiting for design + spec review</small></li>
+      <li>Batch 2 — Flash parser<small>Lexer → syntax tree · Studio Code page with syntax + bracket colors</small></li>
+      <li>Batch 3 — Validator + plain-English errors<small>"Did you mean Button?" · hover-to-explain in Studio</small></li>
+      <li>Batch 4 — Runtime + code generator<small>Signals, router, Data() · code on the left, working phone on the right · code ↔ screen links</small></li>
+      <li>Batch 5 — the 15 Fluid components, real<small>Components gallery in Studio, dark + light</small></li>
+      <li>Batch 6 — CLI + PWA by default<small><code>glide create</code> · <code>glide run</code> · <code>glide build</code> · manifest + service worker + offline · <code>glide publish</code> stub</small></li>
+    </ul></div>
+    <div class="clist"><h3><span class="sdot d-todo"></span>Still to design</h3><ul>
+      <li>App detail page<small>Install button, screenshots, reviews</small></li>
+      <li>Developer submit page</li>
+      <li>Onboarding screen</li>
+      <li>Developer onboarding flow</li>
+      <li>Store search + filter screen</li>
+    </ul></div>
+    <div class="clist"><h3><span class="sdot d-todo"></span>Still to decide</h3><ul>
+      <li>Language spec v0 open items<small>comments with -- · typing -> for → · text joining with no + · see docs/LANGUAGE.md</small></li>
+      <li>Domain name<small>glide.dev? useglide.dev?</small></li>
+      <li>npm package names<small>Using placeholder @glide-dev/* for now · the npm name "glide" is taken · name also clashes with Glide (glideapps.com), an existing no-code builder</small></li>
+      <li>GitHub repo names<small>Repo is local git only for now</small></li>
+      <li>Monetization details<small>visibility/ad model</small></li>
+      <li>Store safety policy details</li>
+    </ul></div>
+    <div class="clist" id="log"><h3><span class="sdot d-ok"></span>Build log</h3><ul>
+      <li class="done">Dec 4 · Batch 1 — the look<small>npm workspaces + git · tokens.css (dark + light) · fluid.css with all 15 component styles · built-in nav icons · Glide Studio design page with live phones · docs/LANGUAGE.md v0 · 24 tests passing</small></li>
+      <li class="done">Dec 4 · Map corrections<small>Diagrams now match the locked checklist: Glide is the English language + Flash compiler (not a Web Components library) · 15 components (not 13) · npm workspaces (not pnpm) · @glide-dev/* placeholder (not @glide/core) · Build log added</small></li>
+    </ul></div>
+  </div>
+</section>
+
+<footer>Glide Framework + Drop Store · Milestone 1 in progress · Built in Claude Code · Repo copy: docs/build-map.html</footer>
+</div>
+
+<script>
+const NS = "http://www.w3.org/2000/svg";
+const ST = {ok:"Decided / built",wip:"Next / in progress",todo:"Still to build"};
+
+function el(tag,attrs,parent){
+  const e = document.createElementNS(NS,tag);
+  for(const k in attrs) e.setAttribute(k,attrs[k]);
+  if(parent) parent.appendChild(e);
+  return e;
+}
+function port(n,side,w,h){
+  if(side==="r") return [n.x+w, n.y+h/2];
+  if(side==="l") return [n.x,   n.y+h/2];
+  if(side==="t") return [n.x+w/2, n.y];
+  return [n.x+w/2, n.y+h];
+}
+const DIR={r:[1,0],l:[-1,0],t:[0,-1],b:[0,1]};
+function reach(G,id,dir){
+  const seen=new Set([id]),q=[id];
+  while(q.length){
+    const c=q.shift();
+    (G._w||[]).forEach(w=>{
+      const from=dir>0?w.a:w.b, to=dir>0?w.b:w.a;
+      if(from===c&&!seen.has(to)){seen.add(to);q.push(to);}
+    });
+  }
+  return seen;
+}
+function clearFocus(svg,G){
+  delete svg.dataset.focus; svg.classList.remove("focus");
+  (G._w||[]).forEach(w=>{w.pe.classList.remove("glow");w.pe.setAttribute("marker-end",w.mk);});
+  svg.querySelectorAll(".node").forEach(n=>n.classList.remove("on","sel"));
+}
+function focusPath(svg,G,id){
+  const down=reach(G,id,1), up=reach(G,id,-1), on=new Set([...down,...up]);
+  svg.dataset.focus=id; svg.classList.add("focus");
+  (G._w||[]).forEach(w=>{
+    const g=(down.has(w.a)&&down.has(w.b))||(up.has(w.a)&&up.has(w.b));
+    w.pe.classList.toggle("glow",g);
+    w.pe.setAttribute("marker-end", g?`url(#${svg.id}-arr-glow)`:w.mk);
+    if(g) w.pe.parentNode.appendChild(w.pe);
+  });
+  svg.querySelectorAll(".node").forEach(n=>n.classList.toggle("on",on.has(n.dataset.id)));
+}
+function select(svg,G,panelId,id){
+  const n=G.nodes.find(x=>x.id===id); if(!n) return;
+  svg.querySelectorAll(".node").forEach(g=>g.classList.toggle("sel",g.dataset.id===id));
+  const p=document.getElementById(panelId);
+  p.innerHTML=`<div><span class="st-tag st-${n.st}">${ST[n.st]}</span><h3></h3><p class="w"></p></div><div><div class="k">Details</div><p class="c"></p></div>`;
+  p.querySelector("h3").textContent=n.t;
+  p.querySelector(".w").textContent=n.what||"";
+  p.querySelector(".c").textContent=n.detail||"";
+}
+
+function draw(svgId, G, panelId){
+  const svg=document.getElementById(svgId);
+  const W=G.w||200, H=G.h||72;
+  const defs=el("defs",{},svg);
+  svg.addEventListener("click",e=>{if(e.target===svg)clearFocus(svg,G);});
+
+  ["base","wip","todo","glow"].forEach(k=>{
+    const m=el("marker",{id:svgId+"-arr-"+k,viewBox:"0 0 10 10",refX:"9",refY:"5",markerWidth:"6",markerHeight:"6",orient:"auto-start-reverse"},defs);
+    el("path",{d:"M0,0 L10,5 L0,10 z",style:`fill:var(--${k==="base"?"wire":k==="glow"?"accent":k})`},m);
+  });
+
+  (G.rows||[]).forEach(([y,label,x=20])=>{
+    const t=el("text",{x,y,class:"rowlab"},svg); t.textContent=label;
+  });
+  (G.cols||[]).forEach(([x,label])=>{
+    const t=el("text",{x,y:22,class:"rowlab"},svg); t.textContent=label;
+  });
+
+  const wires=el("g",{},svg), labels=el("g",{},svg), nodes=el("g",{},svg);
+  const used={};
+
+  G.edges.forEach(([a,b,sa="r",sb="l",lab])=>{
+    const A=G.nodes.find(n=>n.id===a), B=G.nodes.find(n=>n.id===b);
+    if(!A||!B) return;
+    const p0=port(A,sa,W,H), p3=port(B,sb,W,H);
+    const d=Math.hypot(p3[0]-p0[0],p3[1]-p0[1]);
+    const k=Math.max(40,Math.min(160,d*0.45));
+    const p1=[p0[0]+DIR[sa][0]*k, p0[1]+DIR[sa][1]*k];
+    const p2=[p3[0]+DIR[sb][0]*k, p3[1]+DIR[sb][1]*k];
+    const st=B.st==="todo"||A.st==="todo"?"todo":(B.st==="wip"||A.st==="wip")?"wip":"ok";
+    const flowNodes=new Set(G.flow||[]);
+    const fl=flowNodes.has(a)&&flowNodes.has(b)&&st==="ok";
+    const mk=`url(#${svgId}-arr-${st==="ok"?"base":st})`;
+    const pe=el("path",{d:`M${p0} C${p1} ${p2} ${p3}`,class:"wire "+(st!=="ok"?st:"")+(fl?" flow":""),"marker-end":mk},wires);
+    (G._w=G._w||[]).push({a,b,pe,mk});
+    (used[a]=used[a]||new Set()).add(sa);
+    (used[b]=used[b]||new Set()).add(sb);
+    if(lab){
+      const mx=(p0[0]+p3[0])/2, my=(p0[1]+p3[1])/2;
+      const tw=lab.length*6+14;
+      const g=el("g",{class:"elab"},labels);
+      el("rect",{x:mx-tw/2,y:my-9,width:tw,height:17,rx:8},g);
+      const t=el("text",{x:mx,y:my+3.5,"text-anchor":"middle"},g); t.textContent=lab;
+    }
+  });
+
+  G.nodes.forEach(n=>{
+    const g=el("g",{class:"node "+n.st,tabindex:"0",role:"button","aria-label":n.t},nodes);
+    g.dataset.id=n.id;
+    el("rect",{class:"box",x:n.x,y:n.y,width:W,height:H,rx:10},g);
+    const tx=n.x+14;
+    const t=el("text",{x:tx,y:n.y+28,class:"t"},g); t.textContent=n.t;
+    const s=el("text",{x:tx,y:n.y+46,class:"s"},g); s.textContent=n.s||"";
+    el("circle",{cx:n.x+W-14,cy:n.y+14,r:5,class:"sd-"+n.st},g);
+    (used[n.id]||[]).forEach(sd=>{
+      const p=port(n,sd,W,H);
+      el("circle",{cx:p[0],cy:p[1],r:4,fill:"var(--canvas)",stroke:"var(--wire)","stroke-width":"1.5"},g);
+    });
+    const pick=()=>{
+      if(svg.dataset.focus===n.id){clearFocus(svg,G);return;}
+      select(svg,G,panelId,n.id);
+      focusPath(svg,G,n.id);
+    };
+    g.addEventListener("click",pick);
+    g.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();pick();}});
+  });
+}
+
+// ── ARCHITECTURE ─────────────────────────────────────────────────────────────
+const ARCH = {
+  w:200, h:72,
+  cols:[[20,"Developer"],[260,"Glide Framework"],[530,"Drop Store"],[800,"End User"]],
+  nodes:[
+    {id:"dev",x:20,y:120,t:"Anyone building",s:"Writes plain-English .glide",st:"ok",what:"Anyone who can describe an app: students, designers, business owners, developers.",detail:"Writes screens in plain English with 12 symbols, e.g. Button(\"Install\") → install[app]. Uses glide create, glide run and glide build, or Glide Studio to see it live. Publishes to Drop Store."},
+    {id:"cli",x:260,y:40,t:"Glide CLI",s:"create · run · build · publish",st:"todo",what:"4 commands. That's it.",detail:"glide create my-app → starter app. glide run → live preview with plain-English errors. glide build → tiny PWA bundle with manifest + service worker. glide publish → submits to Drop Store (stub until the store exists). Batch 6."},
+    {id:"components",x:260,y:140,t:"Flash + Fluid",s:"Compiler + 15 components",st:"wip",what:"Flash turns plain English into a tiny, fast app. Fluid is how it looks.",detail:"Flash: Parser → Validator → plain-English errors → Code generator, output uses signals with no Virtual DOM. Fluid: Screen, Nav, Card, Title, Text, Button, Image, Badge, Input, List, Toggle, Divider, Loader, Toast, Sheet. Styles are done (batch 1); the compiler is next (batches 2–4)."},
+    {id:"tokens",x:260,y:240,t:"Design Tokens",s:"tokens.css · dark + light",st:"ok",what:"Every color, size and shape in one file. Built in batch 1.",detail:"#0A0A0F background, #00C9A7 accent, 11 color words, 5 size words, 4px grid, glass cards, floating pill nav. Dark, light and auto themes. Apps use the phone's own font; custom fonts with font:."},
+    {id:"manifest",x:260,y:340,t:"PWA Core",s:"Manifest + Service Worker",st:"todo",what:"What makes it installable. Automatic, never written by hand.",detail:"glide build generates the Web App Manifest (name, ◈ icon, colors, standalone) and a service worker (cache-first app shell, network-first data, offline fallback). Batch 6."},
+    {id:"store-pwa",x:530,y:40,t:"Drop Store",s:"PWA built on Glide",st:"todo",what:"The store is itself a PWA. Built using Fluid components.",detail:"Homepage: Hybrid Feed (Hero → category pills → rows → ranked list). Users install apps from here with no App Store needed."},
+    {id:"store-db",x:530,y:140,t:"App Catalogue",s:"Apps submitted by developers",st:"todo",what:"Where published apps live.",detail:"Each listing has: name, description, URL, screenshots, category, install count, reviews. Safety scanning on submit."},
+    {id:"store-safety",x:530,y:240,t:"Safety Layer",s:"Scan · verify · report",st:"todo",what:"Automated scanning + developer verification + community reporting + ToS.",detail:"Automated URL scanning on submit. Developer identity verification. Community flag system. One strike policy for violations."},
+    {id:"store-install",x:530,y:340,t:"Install Flow",s:"One tap on Android, guided iOS",st:"todo",what:"The magic moment. No APK, no IPA. Just a URL.",detail:"Android: browser shows Add to Home Screen banner. iOS: guided Share → Add to Home Screen flow. Desktop: install icon in address bar."},
+    {id:"user",x:800,y:120,t:"End User",s:"Installs from Drop Store",st:"ok",what:"Discovers apps in Drop Store. Installs with one tap. No app store account needed.",detail:"PWA lands on home screen. Opens like a native app. No browser bar. Works offline automatically."},
+  ],
+  edges:[
+    ["dev","cli"],
+    ["cli","components","b","t"],
+    ["components","tokens","b","t"],
+    ["tokens","manifest","b","t"],
+    ["cli","store-pwa","r","l","publishes to"],
+    ["store-pwa","store-db","b","t"],
+    ["store-db","store-safety","b","t"],
+    ["store-safety","store-install","b","t"],
+    ["store-install","user","r","l","installs"],
+    ["components","store-pwa","r","l","powers"],
+    ["manifest","store-pwa","r","l","PWA Core"],
+  ],
+  flow:["dev","cli","store-pwa","store-install","user"]
+};
+
+// ── FRAMEWORK BUILD ───────────────────────────────────────────────────────────
+const FW = {
+  w:190, h:68,
+  rows:[
+    [28,"Batches 1–3 · Foundation + Flash →"],
+    [148,"Batches 4–5 · Runtime + components →"],
+    [268,"Batch 6 · PWA by default →"],
+    [388,"Batch 6 · CLI →"],
+    [512,"After Milestone 1 · Publish →"],
+  ],
+  nodes:[
+    // Row 1
+    {id:"f1",x:20,y:40,t:"Repo setup",s:"npm workspaces · git · Vitest",st:"ok",what:"Done in batch 1.",detail:"packages/flash (compiler), packages/runtime (signals, components, tokens), packages/cli, apps/studio. TypeScript strict. Vitest with plain-English test names. Local git. Placeholder npm scope @glide-dev/*. MIT license."},
+    {id:"f2",x:240,y:40,t:"Tokens + Studio",s:"The look, dark + light",st:"ok",what:"Done in batch 1. You can see it in Glide Studio.",detail:"tokens.css holds every color, size and shape. fluid.css styles all 15 components. Studio's Design page shows swatches, size words and two live phones you can tap. Built-in nav icons picked from words."},
+    {id:"f3",x:460,y:40,t:"Flash parser",s:"Lexer → syntax tree",st:"wip",what:"Next: batch 2. Flash learns to read Glide.",detail:"The lexer splits text into words and symbols (accepting -> for →). The parser builds a tree with a line and column on every part. Studio gets a Code page with syntax colors and matching bracket colors."},
+    {id:"f4",x:680,y:40,t:"Validator",s:"Plain-English errors",st:"todo",what:"Batch 3. Flash checks your code and explains mistakes kindly.",detail:"\"Line 4: I don't know Buton. Did you mean Button?\" · px banned · unknown style words · undeclared values · 3+ animations warning · missing alt text. Studio gets hover-to-explain."},
+    // Row 2
+    {id:"c1",x:20,y:160,t:"Signals runtime",s:"~1kb, no Virtual DOM",st:"todo",what:"Batch 4. The tiny engine that updates only what changed.",detail:"signal, computed and effect. When count changes, only the text showing count updates."},
+    {id:"c2",x:240,y:160,t:"Code generator",s:"Glide → tiny JS",st:"todo",what:"Batch 4. Flash writes the JavaScript for you.",detail:"One module per screen that imports only what it uses. Done when the reference Home screen runs. Studio: code on the left, working phone on the right, click code ↔ screen to link them."},
+    {id:"c3",x:460,y:160,t:"Router + Data()",s:"→ /screen[value] · URLs",st:"todo",what:"Batch 4. Moving between screens, and loading data.",detail:"→ /detail[app] carries app to the next screen. apps is Data(\"https://…\") loads data with an automatic Loader and the | fallback."},
+    {id:"c4",x:680,y:160,t:"15 Fluid components",s:"Real, compiled",st:"todo",what:"Batch 5. The styles exist; now Flash builds them for real.",detail:"Screen, Nav, Card, Title, Text, Button, Image, Badge, Input, List, Toggle, Divider, Loader, Toast, Sheet. Accessible by default. Studio Components gallery in dark + light."},
+    {id:"c5",x:900,y:160,t:"BottomNav",s:"Floating pill (styled)",st:"ok",what:"The floating pill navigation. Designed and styled in batch 1.",detail:"Pill: rgba(22,22,32,0.85) dark / white light. Active tab: solid #00C9A7, 70px wide. Inactive: 52px, #606080. 20px bottom gap. Icons picked automatically from the tab word."},
+    // Row 3
+    {id:"p1",x:20,y:280,t:"Web App Manifest",s:"Generated automatically",st:"todo",what:"What makes the PWA installable.",detail:"name, short_name, ◈ icons, theme_color #00C9A7, background_color #0A0A0F, display: standalone. Written by glide build, never by hand."},
+    {id:"p2",x:240,y:280,t:"Service Worker",s:"Offline + cache strategy",st:"todo",what:"Cache-first for shell, network-first for data.",detail:"App shell cached on install. Data network-first with stale-while-revalidate. Offline fallback page. Custom fonts cached too."},
+    {id:"p3",x:460,y:280,t:"Install prompt",s:"Android 1-tap, iOS guided",st:"todo",what:"Smart install UX per platform.",detail:"Android: intercept beforeinstallprompt, show custom UI. iOS: guided Share → Add to Home Screen overlay. Desktop: install button."},
+    {id:"p4",x:680,y:280,t:"Themes + fonts",s:"theme: · font:",st:"todo",what:"Dark, light or auto, plus your own font.",detail:"theme: auto follows the phone. font: \"fonts/MyBrand.woff2\" bundles and caches your font. Tokens are already done; this wires them into app.glide."},
+    // Row 4
+    {id:"dx1",x:20,y:400,t:"glide create",s:"Starter app",st:"todo",what:"glide create my-app → a working app in seconds.",detail:"Generates app.glide and screens/Home.glide. Nothing else to configure."},
+    {id:"dx2",x:240,y:400,t:"glide run",s:"Live preview",st:"todo",what:"Hot reload with plain-English errors on screen.",detail:"Vite under the hood with a .glide plugin. Errors show as friendly messages, never stack traces."},
+    {id:"dx3",x:460,y:400,t:"glide build",s:"Under 5kb",st:"todo",what:"Optimised production bundle.",detail:"Tree shaking, manifest + service worker generation, size check against the 5kb target."},
+    // Row 5
+    {id:"pub1",x:20,y:524,t:"glide publish",s:"Submit to Drop Store",st:"todo",what:"One command to submit.",detail:"Milestone 1 ships a stub (\"Drop Store isn't open yet\"). Later: validates manifest, runs safety checks, uploads listing, submits to review queue."},
+    {id:"pub2",x:240,y:524,t:"npm publish",s:"@glide-dev/* (placeholder)",st:"todo",what:"Framework available on npm.",detail:"Final package names wait on the naming decision (npm \"glide\" is taken). Packages: flash, runtime, cli."},
+    {id:"pub3",x:460,y:524,t:"GitHub open source",s:"MIT, public repo",st:"todo",what:"The community play.",detail:"Full monorepo public on GitHub. Contribution guide. Issues template. Discussions. good-first-issue labels."},
+    {id:"pub4",x:680,y:524,t:"Docs site",s:"Built with Glide itself",st:"todo",what:"The public face of the framework.",detail:"11-page journey from stranger to builder. Live phone preview on every example (Flash runs in the browser). Offline. Built with Glide to prove it works."},
+  ],
+  edges:[
+    ["f1","f2"],["f2","f3"],["f3","f4"],
+    ["f4","c1","b","t"],["c1","c2"],["c2","c3"],["c3","c4"],["c4","c5"],
+    ["c5","p1","b","t"],["p1","p2"],["p2","p3"],["p3","p4"],
+    ["p4","dx1","b","t"],["dx1","dx2"],["dx2","dx3"],
+    ["dx3","pub1","b","t"],["pub1","pub2"],["pub2","pub3"],["pub3","pub4"],
+  ],
+  flow:["f1","f2","f3","f4","c1","c2","c3","c4","c5","p1","p2","p3","p4","dx1","dx2","dx3","pub1","pub2","pub3","pub4"]
+};
+
+// ── STORE BUILD ───────────────────────────────────────────────────────────────
+const STORE = {
+  w:190, h:68,
+  rows:[
+    [28,"Phase 1 · Store foundation →"],
+    [178,"Phase 2 · Core screens →"],
+    [298,"Phase 3 · Developer side →"],
+    [418,"Phase 4 · Launch →"],
+  ],
+  nodes:[
+    {id:"s1",x:20,y:40,t:"Store app",s:"PWA written in Glide",st:"todo",what:"The store is itself a Glide app.",detail:"apps/store in the monorepo, written in .glide files and built by Flash. Gets its manifest and service worker automatically."},
+    {id:"sdb",x:240,y:40,t:"Supabase",s:"Backend · PostgreSQL + Auth",st:"ok",what:"Drop Store's chosen backend. Open-source, PostgreSQL, 4.5M developers in 2026 — fastest-growing BaaS.",detail:"Powers the store's own DB, auth, file storage, and Edge Functions. Also unlocks Data(\"table\") in Glide. Framework is 100% backend-agnostic: app developers can use Supabase, Firebase, Convex, their own API, or anything else."},
+    {id:"s2",x:460,y:40,t:"App catalogue DB",s:"Supabase PostgreSQL",st:"todo",what:"Where app listings live — powered by Supabase.",detail:"Each app: id, name, url, description, category, screenshots, developer, install_count, rating, status (pending/live/flagged). Row Level Security keeps developer data private."},
+    {id:"s3",x:680,y:40,t:"Auth",s:"Supabase Auth · Dev accounts",st:"todo",what:"Who can submit apps — powered by Supabase Auth.",detail:"Email + password or GitHub OAuth via Supabase Auth. Developer profile: name, bio, apps published, verified badge. Users don't need accounts to install apps — just open and tap install."},
+    {id:"s4",x:900,y:40,t:"Safety scanner",s:"Supabase Edge Functions",st:"todo",what:"First line of defence — runs on Supabase Edge Functions.",detail:"Triggered automatically on new submission. Scans URL: checks manifest, service worker, HTTPS, no malware signals. Automated + manual review queue stored in Supabase DB."},
+    {id:"sc1",x:20,y:190,t:"Homepage",s:"Hybrid Feed layout",st:"ok",what:"The store front. Already designed.",detail:"Hero card (featured app). Category pills. Horizontal scroll row (New this week). Ranked list (Most installed). Built with Fluid BottomNav."},
+    {id:"sc2",x:240,y:190,t:"App detail page",s:"Install + screenshots",st:"todo",what:"What users see when they tap an app.",detail:"App name, icon, screenshots carousel, description, install button, rating/reviews, permissions list, developer info."},
+    {id:"sc3",x:460,y:190,t:"Discover screen",s:"Search + filter",st:"todo",what:"Find apps by category, keyword.",detail:"Search bar, category grid, trending chips, filter by platform (Android/iOS/Desktop), sort by rating or recency."},
+    {id:"sc4",x:680,y:190,t:"My Apps screen",s:"Installed + saved",st:"todo",what:"User's personal app library.",detail:"Installed PWAs with launch shortcuts. Saved/bookmarked apps. Update notifications when developer pushes new version."},
+    {id:"sc5",x:900,y:190,t:"Onboarding screen",s:"First-launch walkthrough",st:"todo",what:"The first thing new users see. Sets expectations and builds excitement.",detail:"3-step walkthrough on first open: (1) Welcome to Drop Store — no App Store needed. (2) Browse apps made for the web. (3) Install anything in one tap. Users can skip. Fluid animated transitions between steps."},
+    {id:"dv1",x:20,y:310,t:"Developer portal",s:"Submit + manage apps",st:"todo",what:"Where developers submit and manage listings.",detail:"Submit form: app URL, name, description, category, screenshots upload. Edit listing. View analytics: installs, ratings."},
+    {id:"dv2",x:240,y:310,t:"Developer onboarding",s:"Verify + publish flow",st:"todo",what:"Get developers from signup to live app.",detail:"Sign up → verify email → fill profile → submit app → safety review → live on store. Guided step-by-step."},
+    {id:"dv3",x:460,y:310,t:"App analytics",s:"Installs, ratings, reach",st:"todo",what:"Data developers care about.",detail:"Daily installs chart. Rating breakdown. Geographic reach. Referral sources. Update delivery stats."},
+    {id:"lv1",x:20,y:454,t:"Seed with own apps",s:"5–10 apps at launch",st:"todo",what:"The store can't launch empty.",detail:"Build 5–10 apps using Glide before launch. Showcase what the framework can do. First apps: calculator, todo, weather, notes, timer."},
+    {id:"lv2",x:240,y:454,t:"Beta developer program",s:"Early access submissions",st:"todo",what:"Get real developers before public launch.",detail:"Invite 20–50 developers from GitHub/Discord. Help them build and submit first apps. Build community before store is public."},
+    {id:"lv3",x:460,y:454,t:"Public launch",s:"Product Hunt + GitHub",st:"todo",what:"The launch moment.",detail:"Product Hunt on a Tuesday. GitHub repo public day one. Dev.to + Hashnode launch article. Tag @AnthropicAI when traction builds."},
+  ],
+  edges:[
+    ["s1","sdb"],
+    ["sdb","s2"],
+    ["sdb","s3","b","t"],
+    ["sdb","s4","b","t"],
+    ["s2","s3"],["s3","s4"],
+    ["s4","sc1","b","t"],["sc1","sc2"],["sc2","sc3"],["sc3","sc4"],
+    ["sc4","sc5"],["sc5","dv1","b","t"],["dv1","dv2"],["dv2","dv3"],
+    ["dv3","lv1","b","t"],["lv1","lv2"],["lv2","lv3"],
+  ],
+  flow:["s1","sdb","s2","s3","s4","sc1","sc2","sc3","sc4","sc5","dv1","dv2","dv3","lv1","lv2","lv3"]
+};
+
+// ── ECOSYSTEM LOOP ────────────────────────────────────────────────────────────
+const ECO = {
+  w:190, h:68,
+  nodes:[
+    {id:"e1",x:20,y:30,t:"Glide Framework",s:"Anyone builds with Glide",st:"ok",what:"The foundation. Open source, MIT, a plain-English language compiled by Flash.",detail:"People describe their app in plain English and Glide builds a PWA. The better Glide gets, the more apps get built."},
+    {id:"e2",x:270,y:30,t:"PWA is built",s:"App ready to publish",st:"wip",what:"The builder finishes their PWA using Fluid components.",detail:"glide build produces an optimised PWA. glide publish submits to Drop Store."},
+    {id:"e3",x:520,y:30,t:"Drop Store",s:"App listed for install",st:"todo",what:"The marketplace. Users discover and install apps.",detail:"Safety scan passes. App goes live. Users find it via Hybrid Feed or search."},
+    {id:"e4",x:520,y:190,t:"Users install",s:"Growth + installs",st:"todo",what:"End users install apps. Store grows. Developers get reach.",detail:"Install counts grow. Ratings come in. Developer sees analytics. Store gets more content."},
+    {id:"e5",x:270,y:190,t:"More builders",s:"Word spreads, community grows",st:"todo",what:"New people discover Glide because apps built with it are on the store.",detail:"People see the store, want to publish their own app, learn Glide. GitHub stars grow. Discord fills. Ecosystem feeds itself."},
+    {id:"e6",x:20,y:190,t:"Discord community",s:"Support · showcase · feedback",st:"todo",what:"The human layer of the ecosystem. Where builders get help, share what they built, and shape the roadmap.",detail:"Channels: #get-started, #showcase, #help, #component-ideas, #drop-store-feedback. Regular office hours. Community-voted roadmap items. The most engaged builders become contributors."},
+  ],
+  edges:[
+    ["e1","e2"],
+    ["e2","e3"],
+    ["e3","e4","b","t"],
+    ["e4","e5","l","r"],
+    ["e5","e6","l","r"],
+    ["e6","e1","t","b","builds more"],
+  ],
+  flow:["e1","e2","e3","e4","e5","e6"]
+};
+
+// ── DRAW ALL ──────────────────────────────────────────────────────────────────
+draw("arch-svg", ARCH, "arch-panel");
+draw("fw-svg",   FW,   "fw-panel");
+draw("st-svg",   STORE,"st-panel");
+draw("eco-svg",  ECO,  "eco-panel");
+
+// ── PROGRESS ─────────────────────────────────────────────────────────────────
+(function(){
+  const c={ok:0,wip:0,todo:0};
+  [ARCH,FW,STORE,ECO].forEach(G=>G.nodes.forEach(n=>c[n.st]++));
+  const total=c.ok+c.wip+c.todo, pct=Math.round(c.ok/total*100);
+  document.getElementById("prog").innerHTML=`
+    <div class="eyebrow">Progress · Milestone 1: batch 1 of 6 done</div>
+    <div class="big">${pct}% done · ${c.ok} of ${total} nodes decided or built</div>
+    <div class="bar"><span style="width:${c.ok/total*100}%;background:var(--ok)"></span><span style="width:${c.wip/total*100}%;background:var(--wip)"></span></div>
+    <div class="nums"><b>${c.ok}</b> done &nbsp; <b>${c.wip}</b> in progress &nbsp; <b>${c.todo}</b> to build</div>`;
+})();
+
+// default selections
+select(document.getElementById("arch-svg"), ARCH, "arch-panel", "components");
+select(document.getElementById("fw-svg"),   FW,   "fw-panel",   "f3");
+select(document.getElementById("st-svg"),   STORE,"st-panel",   "sdb");
+select(document.getElementById("eco-svg"),  ECO,  "eco-panel",  "e1");
+</script>
+</body>
+</html>

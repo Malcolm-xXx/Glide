@@ -1,0 +1,102 @@
+/* ◈ Fluid design tokens. Every Glide app's look lives in this one file.
+   Change a value here and every component follows. */
+
+:root {
+  /* ── Named colors: what you can write in Glide, e.g. {teal} or {red} ── */
+  --g-teal:   #00C9A7;
+  --g-amber:  #FFB340;
+  --g-red:    #FF5C6C;
+  --g-blue:   #4DA3FF;
+  --g-purple: #9B8CFF;
+  --g-coral:  #FF8A5C;
+  --g-green:  #3DDC84;
+  --g-pink:   #FF6FB5;
+  --g-gray:   #A0A0C0;
+  --g-white:  #FFFFFF;
+  --g-black:  #0A0A0F;
+
+  /* ── Size words: small · normal · large · huge · giant ── */
+  --g-small:  12px;
+  --g-normal: 16px;
+  --g-large:  24px;
+  --g-huge:   32px;
+  --g-giant:  48px;
+
+  /* ── 4px grid spacing ── */
+  --g-space-1: 4px;
+  --g-space-2: 8px;
+  --g-space-3: 12px;
+  --g-space-4: 16px;
+  --g-space-5: 20px;
+  --g-space-6: 24px;
+  --g-space-8: 32px;
+
+  /* ── Shapes ── */
+  --g-radius-card: 20px;
+  --g-radius-control: 12px;
+  --g-radius-pill: 999px;
+  --g-blur: 12px;
+
+  /* ── Type: the device's own font, 0kb and works offline ── */
+  --g-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --g-font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+
+  /* ── Motion ── */
+  --g-ease: cubic-bezier(.2, .8, .2, 1);
+  --g-fast: 150ms;
+  --g-slow: 300ms;
+}
+
+/* ── Dark theme (the default). Never pure black. ── */
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+  --g-bg:        #0A0A0F;
+  --g-surface:   #12121A;
+  --g-raised:    #1A1A26;
+  --g-line:      #2A2A3A;
+  --g-text:      #F0F0FF;
+  --g-muted:     #A0A0C0;
+  --g-subtle:    #606080;
+  --g-accent:    #00C9A7;
+  --g-on-accent: #04241E;
+  --g-accent-text: #00C9A7;
+  --g-glass:     rgba(255, 255, 255, 0.06);
+  --g-glass-line: rgba(255, 255, 255, 0.10);
+  --g-nav:       rgba(22, 22, 32, 0.85);
+  --g-shadow:    0 8px 32px rgba(0, 0, 0, 0.45);
+  --g-focus:     0 0 0 3px rgba(0, 201, 167, 0.45);
+}
+
+/* ── Light theme ── */
+[data-theme="light"] {
+  color-scheme: light;
+  --g-bg:        #F6F6FA;
+  --g-surface:   #FFFFFF;
+  --g-raised:    #EEEEF5;
+  --g-line:      #DCDCE8;
+  --g-text:      #12121A;
+  --g-muted:     #55556E;
+  --g-subtle:    #8A8AA3;
+  --g-accent:    #00C9A7;
+  --g-on-accent: #04241E;
+  --g-accent-text: #00806B; /* darker teal so text stays readable on white */
+  --g-glass:     rgba(255, 255, 255, 0.70);
+  --g-glass-line: rgba(18, 18, 26, 0.08);
+  --g-nav:       rgba(255, 255, 255, 0.88);
+  --g-shadow:    0 8px 28px rgba(18, 18, 26, 0.12);
+  --g-focus:     0 0 0 3px rgba(0, 128, 107, 0.35);
+  --g-gray:      #55556E;
+}
+
+/* theme: auto follows the device */
+@media (prefers-color-scheme: light) {
+  [data-theme="auto"] {
+    color-scheme: light;
+    --g-bg: #F6F6FA; --g-surface: #FFFFFF; --g-raised: #EEEEF5; --g-line: #DCDCE8;
+    --g-text: #12121A; --g-muted: #55556E; --g-subtle: #8A8AA3;
+    --g-accent-text: #00806B; --g-glass: rgba(255,255,255,.70); --g-glass-line: rgba(18,18,26,.08);
+    --g-nav: rgba(255,255,255,.88); --g-shadow: 0 8px 28px rgba(18,18,26,.12);
+    --g-focus: 0 0 0 3px rgba(0,128,107,.35); --g-gray: #55556E;
+  }
+}

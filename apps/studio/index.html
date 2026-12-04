@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>◈ Glide Studio</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90' fill='%2300C9A7'>◈</text></svg>">
+</head>
+<body>
+  <header class="bar">
+    <div class="brand"><span class="mark">◈</span> Glide Studio</div>
+    <nav class="tabs" aria-label="Studio pages">
+      <button class="tab on" aria-current="page">Design</button>
+      <button class="tab" disabled title="Arrives in batch 2">Code <small>batch 2</small></button>
+      <button class="tab" disabled title="Arrives in batch 5">Components <small>batch 5</small></button>
+      <button class="tab" disabled title="Arrives in batch 2">Tests <small>batch 2</small></button>
+    </nav>
+    <div class="theme" role="radiogroup" aria-label="Theme">
+      <button data-set="dark" class="on" role="radio" aria-checked="true">Dark</button>
+      <button data-set="light" role="radio" aria-checked="false">Light</button>
+      <button data-set="auto" role="radio" aria-checked="false">Auto</button>
+    </div>
+  </header>
+
+  <main class="page">
+    <section class="intro">
+      <p class="eyebrow">Batch 1 · The look</p>
+      <h1>This is what every Glide app looks like.</h1>
+      <p class="lead">Every color, size and shape below comes from one file: <code>packages/runtime/src/tokens.css</code>. Ask for a change and it updates here right away. Try the Dark / Light switch at the top.</p>
+    </section>
+
+    <section>
+      <h2>Colors you can write</h2>
+      <p class="hint">In Glide you write the name or the hex, e.g. <code>{teal}</code> or <code>{#00C9A7}</code>. Click a swatch to copy its hex.</p>
+      <div class="swatches" id="named"></div>
+    </section>
+
+    <section>
+      <h2>Theme colors</h2>
+      <p class="hint">These switch automatically between dark and light. You never write them yourself.</p>
+      <div class="swatches" id="theme"></div>
+    </section>
+
+    <section>
+      <h2>Size words</h2>
+      <p class="hint">Write the word or the number, but never <code>px</code>. <code>Title(app.name){large}</code> is the same as <code>{24}</code>.</p>
+      <div class="sizes" id="sizes"></div>
+    </section>
+
+    <section>
+      <h2>Live screens</h2>
+      <p class="hint">Tap things. These phones use the real Fluid styles. Under each phone is the Glide code that will build it once Flash works (batch 4).</p>
+      <div class="phones">
+        <figure>
+          <div class="phone"><div class="g-screen" id="home"></div></div>
+          <figcaption><pre class="code" id="home-code"></pre></figcaption>
+        </figure>
+        <figure>
+          <div class="phone"><div class="g-screen" id="forms"></div></div>
+          <figcaption><pre class="code" id="forms-code"></pre></figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section>
+      <h2>The 15 components</h2>
+      <div class="chips" id="chips"></div>
+    </section>
+  </main>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

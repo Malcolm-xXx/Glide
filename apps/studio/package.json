@@ -1,0 +1,9 @@
+{
+  "name": "@glide-dev/studio",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "dev": "vite --port 5173 --strictPort", "build": "vite build" },
+  "dependencies": { "@glide-dev/runtime": "*" },
+  "devDependencies": { "vite": "^5.4.0" }
+}
