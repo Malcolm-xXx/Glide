@@ -94,7 +94,7 @@ Trailing commas are fine.
 
 ## 4. How things look: `{ }`
 
-The layout follows the width of the window, not the kind of device. On a wide window (900px and up) an app's bottom Nav becomes a see-through sidebar down the left with words beside the icons (a button at its top makes it a slim strip of icons and back; dragging its right edge makes it wider or narrower, folding to icons if you go far enough; it remembers), screens keep a comfortable width, slides show two at a time, and Buttons in Cards are sized to their words. Narrow the window and it becomes the phone layout again. Nothing to write: it's automatic.
+The layout follows the width of the window, not the kind of device. On a wide window (900px and up) an app's bottom Nav becomes an opening dock: the phone's floating bar stood up on the left, a slim column of icons that slides open to show the names while you point at it, screens keep a comfortable width, slides show two at a time, and Buttons in Cards are sized to their words. Narrow the window and it becomes the phone layout again. Nothing to write: it's automatic.
 
 The address bar follows the screens: `/today` opens Today, refresh keeps you where you were (with the app you tapped), and the browser's Back button is the same as `→ back`. A screen that needs a value, like `Screen(App[app])`, opens the first screen when reached from a bare link.
 

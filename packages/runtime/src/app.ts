@@ -408,60 +408,10 @@ export function Nav(position: string, items: { label: string; path: string; line
   const me = active;
   const nav = el("nav", `g-nav${position === "top" ? " g-nav-top" : ""}`, o);
   nav.setAttribute("aria-label", "Main");
-  // On a wide window the Nav is a sidebar; this button makes it a slim strip of icons and back. Remembered.
-  const size = el("button", "g-nav-size");
-  const small = (on: boolean) => {
-    nav.classList.toggle("g-nav-small", on);
-    size.setAttribute("aria-label", on ? "Make the menu bigger" : "Make the menu smaller");
-    size.setAttribute("aria-expanded", String(!on));
-    size.title = size.getAttribute("aria-label")!;
-  };
-  size.type = "button";
-  size.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg>';
-  small(keep?.getItem("glide-nav-small") === "1");
-  size.addEventListener("click", () => {
-    const on = !nav.classList.contains("g-nav-small");
-    small(on);
-    try { keep?.setItem("glide-nav-small", on ? "1" : "0"); } catch { /* private mode: just this visit */ }
-  });
-  nav.append(size);
-  // Or drag the sidebar's edge: anywhere from narrow to wide, and past narrow it folds to icons. Remembered too.
-  const grip = el("div", "g-nav-grip");
-  grip.setAttribute("role", "separator");
-  grip.setAttribute("aria-orientation", "vertical");
-  grip.setAttribute("aria-label", "Drag to make the menu wider or narrower");
-  grip.tabIndex = 0;
-  const MIN = 160, MAX = 320;
-  const widthTo = (w: number) => {
-    if (w < 110) { small(true); keepSize("1"); return; }
-    small(false); keepSize("0");
-    const px = Math.round(Math.max(MIN, Math.min(MAX, w)));
-    document.documentElement.style.setProperty("--g-nav-w", `${px}px`);
-    try { keep?.setItem("glide-nav-width", String(px)); } catch { /* just this visit */ }
-  };
-  const keepSize = (v: string) => { try { keep?.setItem("glide-nav-small", v); } catch { /* just this visit */ } };
-  const saved = Number(keep?.getItem("glide-nav-width"));
-  if (saved) document.documentElement.style.setProperty("--g-nav-w", `${saved}px`);
-  grip.addEventListener("pointerdown", (e) => {
-    e.preventDefault();
-    grip.setPointerCapture(e.pointerId);
-    nav.classList.add("g-nav-dragging");
-    const move = (m: PointerEvent) => widthTo(m.clientX - nav.getBoundingClientRect().left);
-    const up = () => { nav.classList.remove("g-nav-dragging"); grip.removeEventListener("pointermove", move); grip.removeEventListener("pointerup", up); };
-    grip.addEventListener("pointermove", move);
-    grip.addEventListener("pointerup", up);
-  });
-  grip.addEventListener("keydown", (e) => {
-    const now = nav.classList.contains("g-nav-small") ? 68 : nav.getBoundingClientRect().width;
-    if (e.key === "ArrowLeft") { e.preventDefault(); widthTo(now <= MIN ? 0 : now - 24); }
-    if (e.key === "ArrowRight") { e.preventDefault(); widthTo(now <= 68 ? MIN : now + 24); }
-  });
-  nav.append(grip);
   for (const it of items) {
     const a = el("a", "", { line: it.line, tap: () => go(it.path, undefined, me) });
     a.href = "#";
     a.setAttribute("aria-label", it.label);
-    a.title = it.label; // the name shows on hover when the sidebar is just icons
     a.dataset.label = it.label.toLowerCase();
     a.innerHTML = iconFor(it.label).html;
     const word = document.createElement("span"); // shown beside the icon on wide screens

@@ -181,16 +181,6 @@ Text(installed " installed")`);
     expect(app.screen()).toBe("Home");
     app.stop();
   });
-  it("the sidebar's size button makes it a strip of icons and back", () => {
-    const { phone } = run('Nav\n  Home → /\nScreen(Home)\n  Text("hi")');
-    const nav = phone.querySelector(".g-nav")!, size = phone.querySelector<HTMLButtonElement>(".g-nav-size")!;
-    expect(size.getAttribute("aria-label")).toBe("Make the menu smaller");
-    size.click();
-    expect(nav.classList.contains("g-nav-small")).toBe(true);
-    expect(size.getAttribute("aria-expanded")).toBe("false");
-    size.click();
-    expect(nav.classList.contains("g-nav-small")).toBe(false);
-  });
   it("Stars paints five stars up to the rating and joins a row's middle column", () => {
     const { phone } = run('Screen(Home)\n  Card {row}\n    Title("Orbit")\n    Stars(4.7)\n  Stars(9)');
     const [a, b] = [...phone.querySelectorAll<HTMLElement>(".g-stars")];
@@ -199,15 +189,5 @@ Text(installed " installed")`);
     expect(a!.querySelector(".g-stars-num")!.textContent).toBe("4.7");
     expect(a!.parentElement!.className).toBe("g-col");
     expect(b!.querySelector<HTMLElement>(".g-stars-fill")!.style.width).toBe("100%");
-  });
-  it("dragging the sidebar's edge or pressing arrows on it changes its width, and far enough folds it to icons", () => {
-    const { phone } = run('Nav\n  Home → /\nScreen(Home)\n  Text("hi")');
-    const nav = phone.querySelector(".g-nav")!, grip = phone.querySelector<HTMLElement>(".g-nav-grip")!;
-    expect(grip.getAttribute("role")).toBe("separator");
-    grip.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true })); // jsdom: width 0, so it folds
-    expect(nav.classList.contains("g-nav-small")).toBe(true);
-    grip.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
-    expect(nav.classList.contains("g-nav-small")).toBe(false);
-    expect(document.documentElement.style.getPropertyValue("--g-nav-w")).toBe("160px");
   });
 });

@@ -309,56 +309,37 @@
   @keyframes g-bump { 40% { scale: 1.25; } 70% { scale: .95; } }
 }
 
-/* ── Adaptive: on a wide screen (tablet sideways, laptop) a real app's Nav becomes a sidebar down the left,
-   like a Mac app's: full height, see-through so the screen's glow runs under it, words beside the icons,
-   and the tab you're on is a soft tint rather than a solid button. The screen keeps a comfortable reading width.
-   Only the app's own page (#app) changes: Studio's phone previews stay phones. ── */
-.g-nav-label, .g-nav-size, .g-nav-grip { display: none; }
+/* ── Adaptive: on a wide screen (tablet sideways, laptop) a real app's Nav becomes an opening dock:
+   the phone's floating glass bar stood up on the left. It's a slim column of icons, and it slides open
+   to show the names while you point at it (or move into it with the keyboard). The screen keeps a
+   comfortable reading width. Only the app's own page (#app) changes: Studio's phone previews stay phones. ── */
+.g-nav-label { display: none; }
 @media (min-width: 900px) {
   #app > .g-nav:not(.g-nav-top) {
-    left: 0; top: 0; bottom: 0; transform: none; width: var(--g-nav-w, 196px); box-sizing: border-box;
-    flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 2px;
-    padding: 16px 12px; transition: width var(--g-slow) var(--g-ease), padding var(--g-slow) var(--g-ease); border: 0; border-radius: 0; box-shadow: none;
-    border-right: 1px solid color-mix(in srgb, var(--g-glass-line) 50%, transparent);
-    background: color-mix(in srgb, var(--g-bg) 35%, transparent);
+    left: 20px; top: 50%; bottom: auto; transform: translateY(-50%);
+    width: 68px; box-sizing: border-box; overflow: hidden;
+    flex-direction: column; align-items: stretch; gap: 4px; padding: 8px; border-radius: 28px;
+    transition: width var(--g-slow) var(--g-ease);
   }
+  #app > .g-nav:not(.g-nav-top):hover, #app > .g-nav:not(.g-nav-top):focus-within { width: 184px; }
   #app > .g-nav:not(.g-nav-top) a, #app > .g-nav:not(.g-nav-top) a[aria-current="page"] {
-    width: auto; height: 44px; display: flex; align-items: center; justify-content: flex-start; gap: 12px;
-    padding: 0 14px; border-radius: 12px; text-decoration: none;
+    width: auto; height: 48px; flex: none; display: flex; align-items: center; justify-content: flex-start; gap: 14px;
+    padding: 0 0 0 15px; border-radius: 20px; text-decoration: none; overflow: hidden;
   }
-  #app > .g-nav:not(.g-nav-top) a { color: var(--g-muted); }
-  #app > .g-nav:not(.g-nav-top) a:hover { background: var(--g-glass); color: var(--g-text); }
-  #app > .g-nav:not(.g-nav-top) a[aria-current="page"] { background: color-mix(in srgb, var(--g-accent) 16%, transparent); color: var(--g-accent-text); }
-  #app > .g-nav:not(.g-nav-top) a svg { width: 20px; height: 20px; }
-  #app > .g-nav:not(.g-nav-top) .g-nav-label { display: inline; font: 600 15px var(--g-font); white-space: nowrap; overflow: hidden; }
-  /* the button that makes the sidebar a slim strip of icons, and back */
-  #app > .g-nav:not(.g-nav-top) .g-nav-size {
-    display: grid; place-items: center; align-self: flex-start; width: 40px; height: 40px; margin: 0 0 10px 2px;
-    appearance: none; border: 0; border-radius: 10px; background: var(--g-glass); color: var(--g-muted); cursor: pointer;
-    box-shadow: inset 0 0 0 1px var(--g-glass-line);
+  #app > .g-nav:not(.g-nav-top) a svg { flex: none; width: 22px; height: 22px; }
+  #app > .g-nav:not(.g-nav-top) a:not([aria-current="page"]):hover { background: var(--g-glass); color: var(--g-text); }
+  #app > .g-nav:not(.g-nav-top) .g-nav-label {
+    display: inline; font: 600 15px var(--g-font); white-space: nowrap;
+    opacity: 0; translate: -6px 0; transition: opacity var(--g-fast), translate var(--g-slow) var(--g-ease);
   }
-  /* the sidebar's right edge: drag it to make the menu wider or narrower */
-  #app > .g-nav:not(.g-nav-top) .g-nav-grip { display: block; position: absolute; top: 0; bottom: 0; right: -4px; width: 8px; cursor: col-resize; touch-action: none; }
-  #app > .g-nav:not(.g-nav-top) .g-nav-grip::after { content: ""; position: absolute; top: 50%; left: 3px; width: 2px; height: 40px; margin-top: -20px; border-radius: 1px; background: var(--g-glass-line); transition: background var(--g-fast), height var(--g-fast); }
-  #app > .g-nav:not(.g-nav-top) .g-nav-grip:hover::after, #app > .g-nav.g-nav-dragging .g-nav-grip::after, #app > .g-nav:not(.g-nav-top) .g-nav-grip:focus-visible::after { background: var(--g-accent); height: 64px; margin-top: -32px; }
-  #app > .g-nav:not(.g-nav-top) .g-nav-grip:focus-visible { outline: none; }
-  #app > .g-nav.g-nav-dragging, #app:has(> .g-nav.g-nav-dragging) .g-screen { transition: none; }
-  #app > .g-nav:not(.g-nav-top) .g-nav-size:hover { background: var(--g-glass); color: var(--g-text); }
-  #app > .g-nav:not(.g-nav-top) .g-nav-size:focus-visible { outline: none; box-shadow: var(--g-focus); }
-  #app > .g-nav:not(.g-nav-top) .g-nav-size svg { width: 20px; height: 20px; }
-  #app > .g-nav.g-nav-small:not(.g-nav-top) { width: 68px; }
-  #app > .g-nav.g-nav-small:not(.g-nav-top) a { justify-content: center; padding: 0; gap: 0; }
-  #app > .g-nav.g-nav-small:not(.g-nav-top) .g-nav-label { display: none; }
-  #app > .g-nav.g-nav-small:not(.g-nav-top) .g-nav-size { align-self: center; margin-left: 0; }
+  #app > .g-nav:not(.g-nav-top):hover .g-nav-label, #app > .g-nav:not(.g-nav-top):focus-within .g-nav-label { opacity: 1; translate: 0 0; }
   #app:has(> .g-nav:not(.g-nav-top)) .g-screen {
-    --g-side: var(--g-nav-w, 196px);
+    --g-side: 100px;
     padding-top: 28px;
     padding-left: calc(var(--g-side) + max(var(--g-space-6), (100% - var(--g-side) - 820px) / 2));
     padding-right: max(var(--g-space-6), (100% - var(--g-side) - 820px) / 2);
     padding-bottom: var(--g-space-8);
-    transition: padding var(--g-slow) var(--g-ease);
   }
-  #app:has(> .g-nav.g-nav-small:not(.g-nav-top)) .g-screen { --g-side: 68px; }
   #app .g-sticky { bottom: 24px; }
   #app .g-button.g-sticky { align-self: center; min-width: 320px; }
   /* slides: two side by side instead of one big one */
