@@ -391,3 +391,10 @@
 .g-stars-box { position: relative; display: inline-block; letter-spacing: .08em; }
 .g-stars-empty { color: var(--g-subtle); opacity: .55; }
 .g-stars-fill { position: absolute; inset: 0 auto 0 0; overflow: hidden; }
+/* ── Fine finish: tighter headlines, numbers that line up, quieter "you are here" states, tinted Get buttons ── */
+.g-title { letter-spacing: -0.022em; font-weight: 680; }
+.g-screen { font-feature-settings: "tnum" 1, "cv11" 1; }
+.g-pill[aria-checked="true"] { background: color-mix(in srgb, var(--g-accent) 18%, transparent); color: var(--g-accent-text); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--g-accent) 45%, transparent); }
+.g-nav:not(.g-nav-top) a[aria-current="page"] { background: color-mix(in srgb, var(--g-accent) 20%, transparent); color: var(--g-accent-text); }
+.g-across > .g-button.g-ghost, .g-across > [data-when] > .g-button.g-ghost { background: color-mix(in srgb, var(--g-accent) 14%, transparent); color: var(--g-accent-text); box-shadow: none; font-weight: 700; }
+.g-across > .g-button.g-ghost:hover, .g-across > [data-when] > .g-button.g-ghost:hover { background: color-mix(in srgb, var(--g-accent) 22%, transparent); filter: none; }

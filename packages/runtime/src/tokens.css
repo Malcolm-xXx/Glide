@@ -62,14 +62,14 @@
   --g-on-accent: #04241E;
   --g-accent-text: #00C9A7;
   --g-glass:     rgba(255, 255, 255, 0.07);
-  --g-glass-line: rgba(255, 255, 255, 0.14);
-  --g-glass-shine: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  --g-glass-line: rgba(255, 255, 255, 0.10);
+  --g-glass-shine: inset 0 1px 0 rgba(255, 255, 255, 0.10);
   --g-glow-1:    rgba(0, 201, 167, 0.28);   /* teal glow behind the glass */
   --g-glow-2:    rgba(155, 140, 255, 0.24); /* purple glow */
   --g-panel:     rgba(26, 26, 38, 0.94);    /* frosted but readable: Sheet, Toast */
   --g-dim:       rgba(0, 0, 0, 0.55);       /* darkens the screen behind a Sheet */
   --g-nav:       rgba(22, 22, 32, 0.55);
-  --g-shadow:    0 8px 32px rgba(0, 0, 0, 0.45);
+  --g-shadow:    0 1px 2px rgba(0, 0, 0, 0.30), 0 12px 32px rgba(0, 0, 0, 0.30);
   --g-focus:     0 0 0 3px rgba(0, 201, 167, 0.45);
 }
 
