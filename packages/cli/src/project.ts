@@ -50,5 +50,8 @@ export function buildProject(dir: string, dev = false): Built {
   const settings: Record<string, string> = {};
   for (const s of r.program?.body ?? []) if (s.kind === "Setting")
     settings[s.name] = s.value.kind === "Text" ? s.value.value : s.value.kind === "Ref" ? s.value.path.join(".") : "";
+  const font = settings.font;
+  if (font && !/^https?:/.test(font) && /\.(woff2?|ttf|otf)(\?.*)?$/i.test(font) && !existsSync(join(dir, "public", font.split("?")[0]!)))
+    problems.push({ level: "warning", message: `app.glide: I can't find public/${font}. Put your font file there; until then your app uses the phone's own font.` });
   return { code: r.code, problems, settings, files };
 }

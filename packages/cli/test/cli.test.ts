@@ -13,6 +13,22 @@ const quiet = async <T,>(fn: () => T | Promise<T>) => {
   try { return await fn(); } finally { console.log = log; }
 };
 
+describe("font:", () => {
+  it("a font file that isn't in public/ gets a friendly note", async () => {
+    const dir = tmp();
+    await quiet(() => create("a", dir));
+    writeFileSync(join(dir, "a", "app.glide"), 'font: "fonts/Brand.woff2"\n' + readFileSync(join(dir, "a", "app.glide"), "utf8"));
+    expect(buildProject(join(dir, "a")).problems).toEqual([{ level: "warning",
+      message: "app.glide: I can't find public/fonts/Brand.woff2. Put your font file there; until then your app uses the phone's own font." }]);
+  });
+  it("a font from a web address isn't looked for on disk", async () => {
+    const dir = tmp();
+    await quiet(() => create("a", dir));
+    writeFileSync(join(dir, "a", "app.glide"), 'font: "https://example.com/Brand.woff2"\n' + readFileSync(join(dir, "a", "app.glide"), "utf8"));
+    expect(buildProject(join(dir, "a")).problems).toEqual([]);
+  });
+});
+
 describe("glide create", () => {
   it("makes the starter app: app.glide, two screens, a public folder", async () => {
     const dir = tmp();
@@ -142,7 +158,10 @@ describe("glide build (the real thing)", () => {
   beforeAll(async () => {
     const dir = tmp();
     await quiet(() => create("app", dir));
-    expect(await quiet(() => build(join(dir, "app")))).toBe(0);
+    const app = join(dir, "app");
+    writeFileSync(join(app, "app.glide"), 'font: "fonts/My Brand.woff2"\n' + readFileSync(join(app, "app.glide"), "utf8"));
+    mkdirSync(join(app, "public", "fonts")); writeFileSync(join(app, "public", "fonts", "My Brand.woff2"), "pretend font");
+    expect(await quiet(() => build(app))).toBe(0);
     dist = join(dir, "app", "dist");
   }, 60_000);
   it("makes the page, the code, the manifest, the icons and the service worker", () => {
@@ -160,7 +179,14 @@ describe("glide build (the real thing)", () => {
   it("leaves the Studio-only line numbers out of the finished app", () => {
     const js = readFileSync(join(dist, readFileSync(join(dist, "index.html"), "utf8").match(/assets\/[^"]+\.js/)![0]), "utf8");
     expect(js).not.toMatch(/line:\s*\d/);
-  });  it("the finished app offers to install itself", () => {
+  });  it("font: puts your font in the app, uses it everywhere, and keeps it for offline", () => {
+    expect(existsSync(join(dist, "fonts", "My Brand.woff2"))).toBe(true);
+    const js = readFileSync(join(dist, readFileSync(join(dist, "index.html"), "utf8").match(/assets\/[^"]+\.js/)![0]), "utf8");
+    expect(js).toContain("GlideCustom");
+    expect(js).toContain("fonts/My Brand.woff2");
+    expect(readFileSync(join(dist, "sw.js"), "utf8")).toContain("./fonts/My Brand.woff2");
+  });
+  it("the finished app offers to install itself", () => {
     const js = readFileSync(join(dist, readFileSync(join(dist, "index.html"), "utf8").match(/assets\/[^"]+\.js/)![0]), "utf8");
     expect(js).toContain("beforeinstallprompt");
     expect(js).toContain("Add to Home Screen");

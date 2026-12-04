@@ -77,6 +77,10 @@ describe("Validator: the word: settings", () => {
     expect(all("install: off")).toEqual([]);
     expect(one("install: of")).toBe("error: Line 1: install: can be auto (offer to install the app) or off. Did you mean off?");
   });
+  it("font: must be a font file", () => {
+    expect(all('font: "fonts/Brand.woff2"')).toEqual([]);
+    expect(one('font: "fonts/Brand.png"')).toBe('error: Line 1: font: needs a font file ending in .woff2, .woff, .ttf or .otf, like font: "fonts/MyBrand.woff2".');
+  });
   it("name: needs quotes", () => expect(one("name: Pulse")).toContain('name: needs text in quotes'));
 });
 

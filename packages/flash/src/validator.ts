@@ -276,6 +276,8 @@ export function validate(program: A.Program): CheckReport {
           const v = s.value.kind === "Ref" ? s.value.path.join(".") : "";
           if (!INSTALLS.includes(v)) report("error", s.value, `install: can be auto (offer to install the app) or off.${v ? mean(v, INSTALLS) : ""}`);
         } else if (s.value.kind !== "Text") report("error", s.value, `${s.name}: needs text in quotes, like ${s.name}: "${s.name === "font" ? "fonts/MyBrand.woff2" : "Pulse Notes"}".`);
+        else if (s.name === "font" && !/\.(woff2?|ttf|otf)(\?.*)?$/i.test(s.value.value))
+          report("error", s.value, `font: needs a font file ending in .woff2, .woff, .ttf or .otf, like font: "fonts/MyBrand.woff2".`);
         break;
       }
       case "State": value(s.value, global); break;

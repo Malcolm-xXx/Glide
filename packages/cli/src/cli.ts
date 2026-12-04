@@ -64,7 +64,7 @@ function scaffold(dir: string, settings: Record<string, string>, dev: boolean) {
 `);
   const font = settings.font
     ? `const f = document.createElement("style");
-f.textContent = \`@font-face { font-family: "GlideCustom"; src: url(\${${JSON.stringify(settings.font)}.startsWith("http") ? ${JSON.stringify(settings.font)} : import.meta.env.BASE_URL + ${JSON.stringify(settings.font)}}); font-display: swap; } :root { --g-font: "GlideCustom", system-ui, sans-serif; }\`;
+f.textContent = \`@font-face { font-family: "GlideCustom"; src: url(\"\${${JSON.stringify(settings.font)}.startsWith("http") ? ${JSON.stringify(settings.font)} : import.meta.env.BASE_URL + ${JSON.stringify(settings.font)}}\"); font-display: swap; } :root { --g-font: "GlideCustom", system-ui, sans-serif; }\`;
 document.head.append(f);
 ` : "";
   const head = `// Made by glide. Don't edit: change your .glide files instead.
