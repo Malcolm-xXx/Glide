@@ -61,11 +61,14 @@ let fetcher: (url: string, init?: RequestInit) => Promise<unknown> = async (url,
 /** Studio (and tests) can pretend to be the internet. */
 export function setFetch(fn: (url: string, init?: RequestInit) => Promise<unknown>) { fetcher = fn; }
 
+/** Reading a table that hasn't arrived yet makes an `if` unsure, so its part waits rather than show the wrong thing. */
+let unsure = 0;
+const reader = <T,>(value: Get<T | undefined>, loading: Get<boolean>) => () => { const v = value(); if (v === undefined && loading()) unsure++; return v; };
 function load<T>(url: string, init: RequestInit | undefined, problem: string, pick: (v: unknown) => unknown = (v) => v): DataSignal<T> {
   const value = signal<T | undefined>(undefined), loading = signal(true), failed = signal<string | null>(null);
   fetcher(url, init).then((v) => { value.set(pick(v) as T); loading.set(false); },
     () => { failed.set(problem); loading.set(false); });
-  return Object.assign(() => value(), { loading: () => loading(), failed: () => failed() });
+  return Object.assign(reader(value, loading), { loading: () => loading(), failed: () => failed() });
 }
 export function data<T = unknown>(url: string): DataSignal<T> {
   return load<T>(url, undefined, `I couldn't load ${url}. Check the address, or your connection.`);
@@ -81,12 +84,13 @@ export function table<T = unknown>(base: string, key: string, name: string, ask:
   if (ask.one) q.set("limit", "1");
   const url = `${rest(base)}/rest/v1/${encodeURIComponent(name)}?${q}`;
   const value = signal<T | undefined>(undefined), loading = signal(true), failed = signal<string | null>(null);
-  let asked = 0;
+  let asked = 0, who: string | undefined;
   // Read again when someone signs in or out (the table's rules may show them different rows), and after Add(…).
   effect(() => {
-    session(); changes();
+    const them = session()?.user.id; changes();
     const mine = ++asked;
     untrack(() => {
+      if (them !== who) { who = them; value.set(undefined); } // someone else now: forget what the last person could see
       loading.set(true);
       let token: string | undefined;
       ticket(base, key).then((t) => { token = t; return fetcher(url, { headers: { apikey: key, Accept: "application/json", ...(t ? { Authorization: `Bearer ${t}` } : {}) } }); }).then(
@@ -98,7 +102,7 @@ export function table<T = unknown>(base: string, key: string, name: string, ask:
           failed.set(`I couldn't load the ${name} table. Check that it exists, that people are allowed to read it, or your connection.`); loading.set(false); });
     });
   });
-  return Object.assign(() => value(), { loading: () => loading(), failed: () => failed() });
+  return Object.assign(reader(value, loading), { loading: () => loading(), failed: () => failed() });
 }
 const changes = signal(0);
 const rest = (base: string) => base.replace(/\/+$/, "");
@@ -623,7 +627,9 @@ export function when(cond: Get<boolean>, build: () => Node[]) {
   box.style.display = "contents";
   box.dataset.when = ""; // a List hides a row whose only part is hidden
   effect(() => {
-    const show = cond();
+    const before = unsure;
+    let show = cond();
+    if (unsure !== before) show = false; // it reads a table that hasn't arrived yet: wait for it
     untrack(() => box.replaceChildren(...(show ? build() : [])));
   });
   return box;
@@ -682,7 +688,9 @@ export function go(path: string, value?: unknown, app: Run = active) {
 export function back(app: Run = active) {
   closeSheets();
   if (app.url && app.history.length) { history.back(); return; } // the browser's Back and ours stay the same thing
-  const prev = app.history.pop(); if (prev) app.route.set(prev);
+  const prev = app.history.pop();
+  if (prev) app.route.set(prev);
+  else if (app.route.peek().name !== screenFor("/", app)) go("/", undefined, app); // opened straight from a link: Back goes to the first screen
 }
 /** Put a screen in the address bar, with its value, so refresh and the browser's Back find it again. */
 function remember(r: Route, how: "push" | "replace") {

@@ -322,6 +322,16 @@ Screen(Home)
     expect(sent.length).toBe(2);
     await expect($.sendFile("https://abc.supabase.co", "k", "full", new File(["x"], "a.png", { type: "image/png" }))).rejects.toThrow("too big");
   });
+  it("a part whose if reads a table waits until the table has arrived, so it never flashes the wrong thing", async () => {
+    let arrive: (v: unknown) => void = () => {};
+    $.setFetch(() => new Promise((r) => { arrive = r; }));
+    const { phone } = run('supabase: "https://abc.supabase.co"\nsupabaseKey: "sb_publishable_x"\nteam is Data("reviewers")\nScreen(Home)\n  Text("Not on the team") if not team\n  Text("Welcome") if team');
+    await new Promise((r) => setTimeout(r, 0));
+    expect(phone.querySelectorAll(".g-text").length).toBe(0);
+    arrive([{ email: "a@b.c" }]);
+    await new Promise((r) => setTimeout(r, 0));
+    expect([...phone.querySelectorAll(".g-text")].map((t) => t.textContent)).toEqual(["Welcome"]);
+  });
   it("Upload is checked: it needs a name, a bucket in to:, and supabase:", () => {
     const head = 'supabase: "https://a.supabase.co"\nsupabaseKey: "sb_publishable_x"\n';
     expect(problems(head + 'Screen(Home)\n  Upload(shots, many, to: "listings")\n  Upload(clip, video, to: "listings")\n  List(each s in shots)\n    Image(s, about: "A screenshot") {whole}\n  Video(clip, about: "A look")')).toEqual([]);
