@@ -5,3 +5,4 @@ dist
 apps/studio/public/test-results.json
 .cache
 sandbox
+docs/build-map.html
