@@ -305,4 +305,17 @@ Text(installed " installed")`);
     expect(a!.parentElement!.className).toBe("g-col");
     expect(b!.querySelector<HTMLElement>(".g-stars-fill")!.style.width).toBe("100%");
   });
+  it("Steps lights the step you're on, by number or by name, and a Choice can be tiles", () => {
+    const { phone } = run('step is 2\nScreen(Home)\n  Steps(step, \"Sign in\", \"Your app\", Check)\n  Steps("Live", Sent, \"Being checked\", Live)\n  Choice(kind, Games, Tools) {tiles}\n  Button("Next") → step is step + 1');
+    const [a, b] = [...phone.querySelectorAll<HTMLElement>(".g-steps")];
+    const state = (e: HTMLElement) => [...e.children].map((li) => li.classList.contains("g-now") ? "now" : li.classList.contains("g-done") ? "done" : "-").join(" ");
+    expect(state(a!)).toBe("done now -");
+    expect(a!.querySelector("[aria-current=step]")!.textContent).toBe("Your app");
+    expect(state(b!)).toBe("done done now");
+    expect(phone.querySelector(".g-choice")!.classList.contains("g-tiles")).toBe(true);
+    phone.querySelector<HTMLElement>(".g-button")!.click();
+    expect(state(a!)).toBe("done done now");
+    expect(problems('Screen(Home)\n  Steps(1)')).toEqual(["error: Line 2: Steps needs at least two steps after which one you're on, like Steps(2, \"Sign in\", \"Your app\", Check)."]);
+    expect(problems('Screen(Home)\n  Text("Hi") {tiles}')[0]).toContain("tiles sets a Choice out as a grid");
+  });
 });

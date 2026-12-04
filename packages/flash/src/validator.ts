@@ -19,8 +19,8 @@ export const COLORS = ["teal", "amber", "red", "blue", "purple", "coral", "green
 /** 3D-looking motion, CSS only: lean toward the finger, turn over, float while scrolling. */
 export const MOTION_WORDS = ["tilt", "flip", "depth"];
 export const MODEL_WORDS = ["spin"];
-/** Layout looks: {icon} makes an Image a rounded app icon, {row} lays a Card's parts side by side. */
-export const LAYOUT_WORDS = ["icon", "row", "sticky", "clear", "round"];
+/** Layout looks: {icon} makes an Image a rounded app icon, {row} lays a Card's parts side by side, {tiles} sets a Choice out as a grid of tiles. */
+export const LAYOUT_WORDS = ["icon", "row", "sticky", "clear", "round", "tiles"];
 export const STYLE_WORDS = [...SIZES, ...COLORS, "bold", "ghost", ...MOTION_WORDS, ...MODEL_WORDS, ...LAYOUT_WORDS];
 export const ANIMATIONS = ["fade", "slide-up", "pop"];
 /** The word: settings inside { }, and the words each one takes. */
@@ -163,6 +163,7 @@ export function validate(program: A.Program): CheckReport {
           if (word === "row" && c.name !== "Card") report("warning", s, `row lays a Card's parts side by side, so it does nothing on ${c.name}. Put it on a Card.`);
           if (word === "clear" && c.name !== "Card") report("warning", s, `clear takes the glass off a Card, so it does nothing on ${c.name}. Put it on a Card.`);
           if (word === "round" && c.name !== "Image") report("warning", s, `round makes an Image a circle, like a profile photo, so it does nothing on ${c.name}.`);
+          if (word === "tiles" && c.name !== "Choice") report("warning", s, `tiles sets a Choice out as a grid of tiles, so it does nothing on ${c.name}. For a List, write List(each app in apps, tiles).`);
           if (word === "flip" && c.name !== "Card") report("warning", s, `flip turns a Card over, so it does nothing on ${c.name}. Put it on a Card that holds two Cards: the front, then the back.`);
           if (word === "flip" && c.name === "Card" && c.args.filter((a) => a.kind === "Call" && a.name === "Card").length !== 2)
             report("warning", s, `A Card with {flip} needs two Cards inside it: the front first, then the back.`);
@@ -232,6 +233,11 @@ export function validate(program: A.Program): CheckReport {
         report("error", nameOnly, `Choice needs a name for what's picked first, then the choices, like Choice(category, All, Games, Tools).`);
       else if (opts.length < 2) report("error", nameOnly, `A Choice needs at least two choices, like Choice(category, All, Games, Tools).`);
     }
+    if (c.name === "Steps") {
+      const names = c.args.filter((a) => a.kind !== "NamedArg").slice(1);
+      if (!c.args[0] || c.args[0].kind === "NamedArg") report("error", nameOnly, `Steps needs which step you're on first, then the steps, like Steps(2, "Sign in", "Your app", Check).`);
+      else if (names.length < 2) report("error", nameOnly, `Steps needs at least two steps after which one you're on, like Steps(2, "Sign in", "Your app", Check).`);
+    }
     if (c.name === "Light" || c.name === "Camera") {
       if (!scene) report("error", nameOnly, `${c.name} only works inside a Scene. Indent it under a Scene, next to its Models.`);
       const kind = c.args.find((a) => a.kind !== "NamedArg");
@@ -282,6 +288,7 @@ export function validate(program: A.Program): CheckReport {
       if (a.kind === "Item") return item(a, scope);
       if (a.kind === "Ref" && a.path.length === 1 && OPTIONS[c.name]?.includes(a.path[0]!)) return;
       if (c.name === "Screen" && i === 0 && a.kind === "Ref") return; // Screen(Home): its name
+      if (c.name === "Steps" && i > 0 && a.kind === "Ref" && a.path.length === 1) return; // Steps(1, Sent, Checked, Live): plain step names
       value(a, scope);
     });
     scene = outerScene;

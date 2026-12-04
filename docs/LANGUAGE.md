@@ -113,6 +113,7 @@ The address bar follows the screens: `/today` opens Today, refresh keeps you whe
 | `sticky` | stays in view at the bottom while you scroll (an Install button) |
 | `clear` | a Card without its glass box: the parts alone, for a screen's header |
 | `round` | an Image becomes a circle with a thin ring, like a profile photo |
+| `tiles` | a Choice becomes a grid of tiles instead of a row of pills |
 | `small` on a Button | a compact pill on the left. A Button with one character, like `Button("‹") → back`, is a round button (screen readers hear "Back") |
 | `animate: fade` / `slide-up` / `pop` | appears with motion (Flash warns at 3+ animations on one screen) |
 
@@ -150,6 +151,10 @@ Card if category is "All" or app.category is category
 ```
 
 `Stars(app.rating)` shows the number, then five stars painted up to it, out of 5: 4.7 fills four and most of the fifth. Screen readers hear "4.7 out of 5 stars".
+
+Add `{tiles}` to set a Choice out as a grid of tiles, for picking from many: `Choice(kind, Games, Tools, Health, Money) {tiles}`.
+
+`Steps(2, "Sign in", "Your app", Check)` shows a bar of steps: the ones before are done, the one you're on is lit. The first value is a number (1 is the first step) or a step's name, so it can follow a value: `Steps(stage, Sent, "Being checked", Live)`. Step names of more than one word go in quotes.
 
 `has` asks if text holds other text (any case), or a list holds an item: `Card if app.name has search`, `Badge("Added") if installed has app`.
 

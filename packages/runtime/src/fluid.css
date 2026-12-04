@@ -289,6 +289,9 @@
 .g-choice::-webkit-scrollbar { display: none; }
 /* With a mouse there's no swipe, so on a wide window the pills wrap onto a second line instead of hiding off the edge. */
 @media (min-width: 900px) { .g-choice { flex-wrap: wrap; overflow-x: visible; margin-inline: 0; padding-inline: 0; } }
+/* Choice {tiles}: a grid of tiles instead of a row of pills, for picking from many */
+.g-choice.g-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); overflow: visible; margin-inline: 0; padding-inline: 0; gap: var(--g-space-2); }
+.g-choice.g-tiles .g-pill { min-height: 52px; border-radius: 14px; padding: 0 var(--g-space-3); }
 .g-pill {
   appearance: none; flex: none; cursor: pointer; font: inherit; font-size: 15px; font-weight: 600;
   min-height: 40px; padding: 0 var(--g-space-4); border-radius: var(--g-radius-pill);
@@ -414,3 +417,12 @@
 .g-nav:not(.g-nav-top) a[aria-current="page"] { background: color-mix(in srgb, var(--g-accent) 20%, transparent); color: var(--g-accent-text); }
 .g-across > .g-button.g-ghost, .g-across > [data-when] > .g-button.g-ghost { background: color-mix(in srgb, var(--g-accent) 14%, transparent); color: var(--g-accent-text); box-shadow: none; font-weight: 700; }
 .g-across > .g-button.g-ghost:hover, .g-across > [data-when] > .g-button.g-ghost:hover { background: color-mix(in srgb, var(--g-accent) 22%, transparent); filter: none; }
+
+/* Steps(2, Sign in, Your app, Check): a bar of steps; done ones filled, the current one lit */
+.g-steps { list-style: none; margin: 0; padding: 0; display: flex; gap: 6px; counter-reset: g-step; }
+.g-step { flex: 1 1 0; min-width: 0; counter-increment: g-step; font-size: 12px; font-weight: 600; color: var(--g-subtle); padding-top: 10px; position: relative; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color .3s; }
+.g-step::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 4px; border-radius: 4px; background: var(--g-glass-line); transition: background .4s; }
+.g-step.g-done { color: var(--g-muted); }
+.g-step.g-done::before { background: color-mix(in srgb, var(--g-accent) 55%, transparent); }
+.g-step.g-now { color: var(--g-accent-text, var(--g-accent)); }
+.g-step.g-now::before { background: var(--g-accent); box-shadow: 0 0 12px color-mix(in srgb, var(--g-accent) 60%, transparent); }

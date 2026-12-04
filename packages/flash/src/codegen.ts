@@ -245,6 +245,10 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
         const choices = pos.slice(1).map((a) => a.kind === "Ref" ? q(a.path.join(".")) : value(a));
         return `$.Choice(${v?.kind === "Ref" ? ident(v.path[0]!) : "$.signal(\"\")"}, [${choices.join(", ")}], ${opts(c)})`;
       }
+      case "Steps": {
+        const names = pos.slice(1).map((a) => a.kind === "Ref" ? q(a.path.join(".")) : value(a));
+        return `$.Steps(${getter(pos[0])}, [${names.join(", ")}], ${opts(c)})`;
+      }
       case "Loader": return `$.Loader(${getter(pos[0])}, ${opts(c)})`;
       case "Divider": return `$.Divider(${opts(c)})`;
       case "Nav": {

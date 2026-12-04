@@ -466,6 +466,25 @@ export function Choice(value: Signal<unknown>, choices: unknown[], o: Opts) {
   }
   return row;
 }
+/** Steps(2, "Sign in", "Your app", Check): a bar of steps. Earlier ones are done, the current one is lit.
+ *  The first value is a number (1 is the first step) or a step's name. */
+export function Steps(current: Get<unknown>, names: unknown[], o: Opts) {
+  const e = el("ol", "g-steps", o);
+  e.setAttribute("aria-label", "Steps");
+  const items = names.map((n) => { const li = el("li", "g-step"); li.textContent = str(n); e.append(li); return li; });
+  effect(() => {
+    const v = current();
+    const byName = names.findIndex((n) => eq(n, v));
+    const at = byName >= 0 ? byName : Math.round(Number.parseFloat(str(v)) || 0) - 1;
+    items.forEach((li, i) => {
+      li.classList.toggle("g-done", i < at);
+      li.classList.toggle("g-now", i === at);
+      if (i === at) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current");
+    });
+    e.dataset.of = at >= 0 && at < names.length ? `Step ${at + 1} of ${names.length}` : "";
+  });
+  return e;
+}
 /** A row in a List that goes somewhere: `Account → /account`. */
 export function Row(text: Get<unknown>, o: Opts) {
   const e = live(el("div", "g-row-link", o), text);
