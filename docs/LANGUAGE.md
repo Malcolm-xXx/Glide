@@ -166,7 +166,18 @@ apps is Data("https://api.example.com/apps")
 ```
 
 While it loads, a `Loader` shows by itself. If it fails, the `|` fallback is used, or Flash shows a plain-English message.
-(Supabase tables like `Data("apps")` arrive with Drop Store.)
+**Tables (Supabase).** Put your project's address and its publishable key in `app.glide`, then name a table:
+
+```
+supabase: "https://abcd.supabase.co"          -- Project Settings → Data API
+supabaseKey: "sb_publishable_…"               -- Project Settings → API Keys (never the secret key)
+
+apps is Data("apps")                          -- every row people are allowed to read
+top is Data("apps", sort: rating, highest)    -- sort: a column, smallest first; add newest or highest to flip it
+star is Data("apps", where: featured, one)    -- where: a yes/no column; one: just the first row
+```
+
+A plain word is a table; anything with `/`, `.` or `:` is a file or a web address. What people may read is decided by the table's rules in Supabase, not by the app. Flash refuses a secret key, because anyone who opens the app could read it.
 
 ---
 

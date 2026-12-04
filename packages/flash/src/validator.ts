@@ -25,13 +25,15 @@ export const STYLE_WORDS = [...SIZES, ...COLORS, "bold", "ghost", ...MOTION_WORD
 export const ANIMATIONS = ["fade", "slide-up", "pop"];
 /** The word: settings inside { }, and the words each one takes. */
 export const MOTIONS: Record<string, string[]> = { animate: ANIMATIONS, hover: ["lift", "glow", "none"], tap: ["press", "none"], on: ["scroll"] };
-export const SETTINGS = ["name", "theme", "font", "install", "welcome"];
+/** Data("apps") names a table: one plain word. "data/apps.json" or "https://…" is a file or an address. */
+export const isTable = (s: string) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(s);
+export const SETTINGS = ["name", "theme", "font", "install", "welcome", "supabase", "supabaseKey"];
 const THEMES = ["dark", "light", "auto"];
 const INSTALLS = ["auto", "off"];
 /** The word: settings each component understands inside ( ). */
-export const NAMED: Record<string, string[]> = { Screen: ["fallback"], Input: ["hint"], Image: ["about", "fallback"], Model: ["about"], Scene: ["about"] };
+export const NAMED: Record<string, string[]> = { Screen: ["fallback"], Input: ["hint"], Image: ["about", "fallback"], Model: ["about"], Scene: ["about"], Data: ["where", "sort"] };
 /** Plain words a component takes as an option, not a value. */
-const OPTIONS: Record<string, string[]> = { Nav: ["bottom", "top"], Image: ["lazy"], List: ["swipe", "tiles"], Light: ["sun", "soft"], Camera: ["orbit", "still"] };
+const OPTIONS: Record<string, string[]> = { Nav: ["bottom", "top"], Image: ["lazy"], List: ["swipe", "tiles"], Light: ["sun", "soft"], Camera: ["orbit", "still"], Data: ["newest", "highest", "one"] };
 /** Components whose plain name argument is the value they change by themselves. */
 const SELF_CHANGING = new Set(["Input", "Toggle", "Choice"]);
 const LITERALS = new Set(["true", "false"]);
@@ -263,6 +265,12 @@ export function validate(program: A.Program): CheckReport {
               : `${c.name} doesn't take any word: settings, so "${a.name}:" does nothing.${a.name === "animate" ? ` Put it in { }, like ${c.name}{animate: fade}.` : ""}`);
           return;
         }
+        if (c.name === "Data") { // where: and sort: name a column of the table, not a value
+          const src = c.args[0];
+          if (!(src?.kind === "Text" && isTable(src.value))) report("error", a, `${a.name}: only works on a table, like Data("apps", ${a.name}: ${a.name === "sort" ? "rating" : "featured"}).`);
+          else if (a.value.kind !== "Ref" || a.value.path.length !== 1) report("error", a.value, `${a.name}: takes a column name, like ${a.name}: ${a.name === "sort" ? "rating" : "featured"}.`);
+          return;
+        }
         return value(a.value, scope); // fallback: Error is a screen name, which value() lets through
       }
       if (a.kind === "Item") return item(a, scope);
@@ -271,6 +279,11 @@ export function validate(program: A.Program): CheckReport {
       value(a, scope);
     });
     scene = outerScene;
+    if (c.name === "Data" && c.args[0]?.kind === "Text" && isTable(c.args[0].value)) {
+      const has = (k: string) => program.body.some((b) => b.kind === "Setting" && b.name === k);
+      if (!has("supabase") || !has("supabaseKey"))
+        report("error", c.args[0], `Data("${c.args[0].value}") reads a table, so Glide needs to know where it lives. Add supabase: "https://….supabase.co" and supabaseKey: "sb_publishable_…" to app.glide, or give a file like Data("data/${c.args[0].value}.json").`);
+    }
     if (c.name === "Model") {
       const src = c.args.find((a) => a.kind !== "NamedArg");
       if (!src) report("error", nameOnly, `Model needs a 3D file, like Model("models/shoe.glb", about: "A red running shoe").`);
@@ -339,6 +352,14 @@ export function validate(program: A.Program): CheckReport {
         } else if (s.name === "install") {
           const v = s.value.kind === "Ref" ? s.value.path.join(".") : "";
           if (!INSTALLS.includes(v)) report("error", s.value, `install: can be auto (offer to install the app) or off.${v ? mean(v, INSTALLS) : ""}`);
+        } else if (s.name === "supabase") {
+          if (s.value.kind !== "Text" || !/^https:\/\/\S+$/.test(s.value.value))
+            report("error", s.value, `supabase: needs your project's address in quotes, like supabase: "https://abcd.supabase.co". It's under Project Settings → Data API.`);
+        } else if (s.name === "supabaseKey") {
+          const v = s.value.kind === "Text" ? s.value.value : "";
+          if (!v) report("error", s.value, `supabaseKey: needs your publishable key in quotes, like supabaseKey: "sb_publishable_…". It's under Project Settings → API Keys.`);
+          else if (/^sb_secret_/.test(v) || /c2VydmljZV9yb2xl|service_role/.test(v))
+            report("error", s.value, `This is a secret key. Never put it in an app: anyone who opens the app could read it and change everything. Use the publishable key (sb_publishable_…) instead.`);
         } else if (s.name === "welcome") {
           // welcome: Welcome — that screen opens the first time someone opens the app, never again after they leave it.
           const v = s.value.kind === "Ref" ? s.value.path.join(".") : "";

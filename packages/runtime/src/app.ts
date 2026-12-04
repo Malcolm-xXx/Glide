@@ -48,19 +48,36 @@ export function math(op: string, a: unknown, b: unknown) {
 
 // ── Data from the internet ───────────────────────────────────
 export interface DataSignal<T = unknown> extends Get<T | undefined> { loading: Get<boolean>; failed: Get<string | null> }
-let fetcher: (url: string) => Promise<unknown> = async (url) => {
-  const r = await fetch(url);
+let fetcher: (url: string, init?: RequestInit) => Promise<unknown> = async (url, init) => {
+  const r = await fetch(url, init);
   if (!r.ok) throw new Error(`${r.status}`);
   return r.json();
 };
 /** Studio (and tests) can pretend to be the internet. */
-export function setFetch(fn: (url: string) => Promise<unknown>) { fetcher = fn; }
+export function setFetch(fn: (url: string, init?: RequestInit) => Promise<unknown>) { fetcher = fn; }
 
-export function data<T = unknown>(url: string): DataSignal<T> {
+function load<T>(url: string, init: RequestInit | undefined, problem: string, pick: (v: unknown) => unknown = (v) => v): DataSignal<T> {
   const value = signal<T | undefined>(undefined), loading = signal(true), failed = signal<string | null>(null);
-  fetcher(url).then((v) => { value.set(v as T); loading.set(false); },
-    () => { failed.set(`I couldn't load ${url}. Check the address, or your connection.`); loading.set(false); });
+  fetcher(url, init).then((v) => { value.set(pick(v) as T); loading.set(false); },
+    () => { failed.set(problem); loading.set(false); });
   return Object.assign(() => value(), { loading: () => loading(), failed: () => failed() });
+}
+export function data<T = unknown>(url: string): DataSignal<T> {
+  return load<T>(url, undefined, `I couldn't load ${url}. Check the address, or your connection.`);
+}
+
+/** How Data("apps", …) reads a table. where: a yes/no column. sort: a column, smallest first, or newest/highest first. one: just the first row. */
+export interface TableAsk { where?: string; sort?: string; desc?: boolean; one?: boolean }
+/** Data("apps") with supabase: and supabaseKey: set: the rows of that Supabase table, through its Data API. */
+export function table<T = unknown>(base: string, key: string, name: string, ask: TableAsk = {}): DataSignal<T> {
+  const q = new URLSearchParams({ select: "*" });
+  if (ask.where) q.set(ask.where, "is.true");
+  if (ask.sort) q.set("order", `${ask.sort}.${ask.desc ? "desc" : "asc"}.nullslast`);
+  if (ask.one) q.set("limit", "1");
+  const url = `${base.replace(/\/+$/, "")}/rest/v1/${encodeURIComponent(name)}?${q}`;
+  return load<T>(url, { headers: { apikey: key, Accept: "application/json" } },
+    `I couldn't load the ${name} table. Check that it exists, that people are allowed to read it, or your connection.`,
+    (v) => ask.one ? (Array.isArray(v) ? v[0] : v) : v);
 }
 const isData = (v: unknown): v is DataSignal => typeof v === "function" && "loading" in v;
 

@@ -4,7 +4,7 @@
 
 import type * as A from "./ast";
 import { COMPONENTS } from "./parser";
-import { SIZES, MOTION_WORDS, LAYOUT_WORDS, BUILT_IN, DOINGS } from "./validator";
+import { SIZES, MOTION_WORDS, LAYOUT_WORDS, BUILT_IN, DOINGS, isTable } from "./validator";
 
 export interface CodegenOptions {
   /** "function": a function body taking the runtime as `$` (Studio runs this). "module": an ES module (the CLI writes this). */
@@ -29,6 +29,9 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
   const dev = options.dev ?? false;
   const out: string[] = [];
   const signals = new Map<string, string>(); // name → initial code
+  // supabase: and supabaseKey: — where Data("table") reads from
+  const conf: Record<string, string> = {};
+  for (const s of program.body) if (s.kind === "Setting" && s.value.kind === "Text") conf[s.name] = s.value.value;
 
   // ── Values ────────────────────────────────────────────────
   const value = (e: A.Expr | A.Item | A.NamedArg): string => {
@@ -48,7 +51,21 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
       case "Fallback": return `$.or(${value(e.value)}, () => ${value(e.fallback)})`;
       case "Math": return `$.math(${q(e.op)}, ${value(e.left)}, ${value(e.right)})`;
       case "Negate": return `-(${value(e.value)})`;
-      case "Call": return e.name === "Data" && e.args[0] ? `$.data(${value(e.args[0])})` : "undefined";
+      case "Call": {
+        if (e.name !== "Data" || !e.args[0]) return "undefined";
+        const src = e.args[0];
+        // Data("apps"): a plain name is a Supabase table; anything with / . or : is a file or web address.
+        if (src.kind === "Text" && isTable(src.value)) {
+          const ask: Record<string, string | boolean> = {};
+          for (const a of e.args.slice(1)) {
+            if (a.kind === "NamedArg" && (a.name === "where" || a.name === "sort") && a.value.kind === "Ref") ask[a.name] = a.value.path.join(".");
+            else if (a.kind === "Ref" && a.path.length === 1 && ["newest", "highest"].includes(a.path[0]!)) ask.desc = true;
+            else if (a.kind === "Ref" && a.path.length === 1 && a.path[0] === "one") ask.one = true;
+          }
+          return `$.table(${q(conf.supabase ?? "")}, ${q(conf.supabaseKey ?? "")}, ${q(src.value)}, ${JSON.stringify(ask)})`;
+        }
+        return `$.data(${value(src)})`;
+      }
       case "Item": return value(e.value);
       case "NamedArg": return value(e.value);
     }

@@ -156,6 +156,28 @@ Text(installed " installed")`);
     expect(phone.classList.contains("g-welcoming")).toBe(false);
     expect(problems('welcome: Hullo\nScreen(Home)\n  Text("a")\nScreen(Hello)\n  Text("b")')).toEqual([expect.stringContaining("welcome: Hullo needs a Screen(Hullo)")]);
   });
+  it("Data(\"apps\") reads a Supabase table with the publishable key, sorted, filtered or just one row", async () => {
+    const asked: { url: string; key: string }[] = [];
+    $.setFetch(async (url, init) => {
+      asked.push({ url, key: String((init?.headers as Record<string, string>)?.apikey) });
+      return [{ name: "Orbit Run" }, { name: "Pulse Notes" }];
+    });
+    const head = 'supabase: "https://abc.supabase.co"\nsupabaseKey: "sb_publishable_x"\n';
+    const { phone } = run(head + 'apps is Data("apps", sort: addedAt, newest)\nstar is Data("apps", where: featured, one)\nScreen(Home)\n  Title(star.name)\n  List(each app in apps)\n    Text(app.name)');
+    await new Promise((r) => setTimeout(r, 0));
+    expect(asked.map((a) => a.url)).toEqual([
+      "https://abc.supabase.co/rest/v1/apps?select=*&order=addedAt.desc.nullslast",
+      "https://abc.supabase.co/rest/v1/apps?select=*&featured=is.true&limit=1",
+    ]);
+    expect(asked[0]!.key).toBe("sb_publishable_x");
+    expect(phone.querySelector(".g-title")!.textContent).toBe("Orbit Run");
+    expect(phone.querySelectorAll(".g-text").length).toBe(2);
+  });
+  it("Data(table) needs supabase: settings, and a secret key is refused", () => {
+    expect(problems('apps is Data("apps")\nScreen(Home)\n  Text("a")')).toEqual([expect.stringContaining("Glide needs to know where it lives")]);
+    expect(problems('supabase: "https://a.supabase.co"\nsupabaseKey: "sb_secret_abc"\nScreen(Home)\n  Text("a")')).toEqual([expect.stringContaining("Never put it in an app")]);
+    expect(problems('x is Data("data/a.json", sort: name)\nScreen(Home)\n  Text("a")')).toEqual([expect.stringContaining("only works on a table")]);
+  });
   it("the dock folds into one menu icon and unfolds again (a top Nav has no fold button)", () => {
     const { phone } = run('Nav\n  Home → /\nScreen(Home)\n  Text("hi")');
     const nav = phone.querySelector(".g-nav")!, fold = nav.querySelector<HTMLButtonElement>(".g-nav-fold")!;
