@@ -1,0 +1,32 @@
+// The Glide code behind each tile in Studio's Components page.
+// Flash's tests check every one compiles with no problems, so the gallery never shows broken code.
+
+export interface Tile { name: string; code: string; tall?: boolean }
+
+export const components: Tile[] = [
+  { name: "Screen", code: `Screen(Home)\n  Title("A whole page")\n  Text("Everything indented under a Screen is one page of your app.") {gray}` },
+  { name: "Nav", tall: true, code: `Screen(Home)\n  Title("Home")\nScreen(Search)\n  Title("Search")\nScreen(Saved)\n  Title("Saved")\n\nNav\n  Home → /\n  Search → /search\n  Saved → /saved` },
+  { name: "Card", code: `Card\n  Title("Tidy")\n  Text("A calm home in ten minutes a day") {gray}` },
+  { name: "Title", code: `Title("Large") {large}\nTitle("Huge") {huge}` },
+  { name: "Text", code: `Text("Plain words, shown as written.")\nText("Gray for quieter notes.") {gray}` },
+  { name: "Button", code: `count is 0\n\nButton("Tapped " count " times") → count is count + 1\nButton("Start again") {ghost} → count is 0` },
+  { name: "Image", code: `app is Data("https://example.com/featured")\n\nImage(app.cover, about: "Cover of " app.name)` },
+  { name: "Badge", code: `Badge("New")\nBadge("Sale") {coral}\nBadge("Beta") {purple}` },
+  { name: "Input", code: `name is ""\n\nInput(name, hint: "Type your name")\nTitle("Hello, " name | "friend")` },
+  { name: "List", code: `List\n  Account → /account\n  Alerts → /alerts\n  Saved apps → /saved` },
+  { name: "Toggle", code: `Toggle("Dark mode", darkMode)\nText("On") {teal}\n  if darkMode` },
+  { name: "Divider", code: `Text("Above the line")\nDivider\nText("Below the line")` },
+  { name: "Loader", code: `Loader("Loading your apps…")` },
+  { name: "Toast", tall: true, code: `Button("Save") → Toast("Saved!")` },
+  { name: "Sheet", tall: true, code: `Button("Open a Sheet") → Sheet\n  Title("A drawer")\n  Text("Tap outside it to close.") {gray}` },
+];
+
+export const motions: Tile[] = [
+  { name: "Lift (built in)", code: `Card → Toast("Tapped")\n  Title("Point at me")\n  Text("A Card with → lifts and presses by itself.") {gray}` },
+  { name: "hover: glow", code: `Card {hover: glow}\n  Title("Glow")\n  Text("A soft accent glow under the mouse.") {gray}` },
+  { name: "tilt", code: `Card {tilt}\n  Title("Tilt me")\n  Text("Leans toward your mouse or finger.") {gray}` },
+  { name: "flip", code: `Card {flip}\n  Card\n    Title("Tap me")\n    Text("This is the front.") {gray}\n  Card\n    Title("The back")\n    Text("Tap again to turn back.") {gray}` },
+  { name: "swipe", tall: true, code: `apps is Data("https://example.com/apps")\n\nList(each app in apps, swipe)\n  Card\n    Image(app.cover, about: "Cover of " app.name)\n    Title(app.name)` },
+  { name: "on: scroll", tall: true, code: `Text("Scroll down inside this box.") {gray}\nDivider\nText("…") {gray}\nText("…") {gray}\nText("…") {gray}\nText("…") {gray}\nCard {animate: slide-up, on: scroll}\n  Title("Hello down here")\n  Text("I slid in when you reached me.") {gray}` },
+  { name: "depth", tall: true, code: `Text("Scroll inside this box.") {gray}\nCard {depth}\n  Title("Floating")\n  Text("Drifts above the page as you scroll.") {gray}\nText("…") {gray}\nText("…") {gray}\nText("…") {gray}` },
+];

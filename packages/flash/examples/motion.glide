@@ -1,0 +1,30 @@
+apps is Data("https://example.com/apps/new")
+
+Screen(Motion)
+  Title("Things that move") {huge}
+  Text("Hover, tap, swipe and scroll. Every motion stops if your phone asks for less motion.") {gray}
+
+  List(each app in apps, swipe)
+    Card → /detail[app]
+      Image(app.cover, about: "Cover of " app.name)
+      Title(app.name)
+
+  Card {tilt}
+    Title("Tilt me")
+    Text("Move your mouse or finger across this card.") {gray}
+
+  Card {flip}
+    Card
+      Title("Tap to turn over")
+      Text("This is the front.") {gray}
+    Card
+      Title("The back side")
+      Text("Tap again to turn it back.") {gray}
+
+  Card {depth, hover: glow}
+    Title("Floating")
+    Text("Scroll and it drifts above the page.") {gray}
+
+  Card {animate: fade, on: scroll}
+    Title("Hello down here")
+    Text("I faded in when you scrolled to me.") {gray}

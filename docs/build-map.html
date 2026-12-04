@@ -97,7 +97,7 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
 <div class="wrap">
 
 <header>
-  <div class="eyebrow">Glide Framework + Drop Store · Build Map · Updated Dec 4 2026 · Milestone 1, batch 4 done</div>
+  <div class="eyebrow">Glide Framework + Drop Store · Build Map · Updated Dec 4 2026 · Milestone 1, batch 5 done</div>
   <h1>Everything to build, in order</h1>
   <p class="muted">The full project on one page. Framework first, then store, then ecosystem. Click any box to see its details and light up its path. This map is also kept in the repo at <code>docs/build-map.html</code>.</p>
   <div class="progress" id="prog"></div>
@@ -215,7 +215,7 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
       <li class="done">Batch 2 — Flash parser<small>Done Dec 4 · lexer → syntax tree · Studio Code page with syntax + bracket colors, live tree, plain-English errors · Tests page</small></li>
       <li class="done">Batch 3 — Validator + plain-English errors<small>Done Dec 4 · "Did you mean Button?" · hover-to-explain · fold code families in Studio</small></li>
       <li class="done">Batch 4 — Runtime + code generator<small>Done Dec 4 · your code runs: type Glide, the phone in Studio works · tap a line ↔ its part glows</small></li>
-      <li>Batch 5 — the 15 Fluid components, real<small>Components gallery in Studio, dark + light · plus motion (your call, Dec 4): Cards lift on hover, things press in when tapped, swipe carousel List(each …, swipe), fade in on scroll {animate: fade, on: scroll}, 3D-looking {tilt} {flip} {depth} · all follow the phone's reduce-motion setting</small></li>
+      <li class="done">Batch 5 — the 15 Fluid components, real<small>Done Dec 4 · Components page in Studio: each component's code next to the real thing · motion: lift, press, swipe, scroll-in, {tilt} {flip} {depth}</small></li>
       <li>Batch 6 — CLI + PWA by default<small><code>glide create</code> · <code>glide run</code> · <code>glide build</code> · manifest + service worker + offline · <code>glide publish</code> stub</small></li>
       <li>After Milestone 1 — Glide 3D (proposed)<small>Checked Dec 4: possible · Model("shoe.glb") {spin} · Scene with Light and Camera · loads only where used · see docs/3D-AND-MOTION.md</small></li>
     </ul></div>
@@ -228,7 +228,7 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
     </ul></div>
     <div class="clist"><h3><span class="sdot d-todo"></span>Still to decide</h3><ul>
       <li>3D: names and timing<small>Model + Scene (suggested) or View3D · right after Milestone 1, or after Drop Store opens</small></li>
-      <li>Motion: exact words<small>Planned for batch 5. Still to settle: built in by default on Cards and Buttons with →, or written as {hover: lift} / {tap: press} · see docs/3D-AND-MOTION.md</small></li>
+      <li>Motion: the words (built in batch 5, your OK to keep)<small>Built in: anything with → presses in; a Card with → lifts on hover · written: {hover: lift | glow | none}, {tap: press | none}, {animate: fade, on: scroll}, List(…, swipe), {tilt}, {depth}, Card {flip} with two Cards inside (front, then back)</small></li>
       <li>Domain name<small>glide.dev? useglide.dev?</small></li>
       <li>npm package names<small>Using placeholder @glide-dev/* for now · the npm name "glide" is taken · name also clashes with Glide (glideapps.com), an existing no-code builder</small></li>
       <li>GitHub repo names<small>Repo is local git only for now</small></li>
@@ -236,6 +236,7 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
       <li>Store safety policy details</li>
     </ul></div>
     <div class="clist" id="log"><h3><span class="sdot d-ok"></span>Build log</h3><ul>
+      <li class="done">Dec 4 · Batch 5 — the components are real, and they move<small>Studio's new Components page shows all 15, each built by Flash from the code above it · the Design page phones are real now, not mockups · motion: Cards with → lift and press, {hover: glow}, {tilt} leans toward the mouse, Card {flip} turns over, List(…, swipe) slides, {animate: …, on: scroll} waits until you reach it, {depth} floats · all of it stops when the phone asks for reduced motion · several apps can now run on one page · 254 tests passing</small></li>
       <li class="done">Dec 4 · Batch 4 — your code runs<small>Flash now writes JavaScript · a tiny signals engine updates only the words and parts that change (no Virtual DOM) · → moves between screens, back goes back, Nav shows where you are · Data("…") loads lists with a Loader, then the rows, or a plain "I couldn't load…" · if shows and hides parts · Input, Toggle, Toast and Sheet work · Studio: a live phone next to your code, the JavaScript tab, put the cursor on a line and its part glows, tap the phone and its line lights up, a mistake keeps the last working version on the phone · 213 tests passing</small></li>
       <li class="done">Dec 4 · Motion is in the plan (your call)<small>Hover lift, tap press, swipe carousel, fade in on scroll and the free 3D-looking {tilt} {flip} {depth} are part of batch 5 · Studio: long lines now wrap under their own branch instead of breaking the tree</small></li>
       <li class="done">Dec 4 · Batch 3 — Flash checks your code<small>The validator finds mistakes the parser can't: "I don't know Buton. Did you mean Button?" · misspelled style words, animations, settings and values get a did-you-mean · px banned ("Write {24} or {large}") · values must be set up (count is 0, each app in apps, or by an Input/Toggle) · word: settings checked per component · gentle notes: 3+ animations, an Image without about: "…", install[…] waits for Drop Store · Studio: red mistakes and amber notes, hover any word to see what it means, hover a value and where it was set up lights up, fold arrows collapse a code family · 3D checked: possible as an add-on (docs/3D-AND-MOTION.md) · 176 tests passing</small></li>
@@ -428,7 +429,7 @@ const FW = {
     {id:"c1",x:20,y:160,t:"Signals runtime",s:"~1kb, no Virtual DOM",st:"ok",what:"Built in batch 4. The tiny engine that updates only what changed.",detail:"signal, computed and effect. When count changes, only the text showing count updates."},
     {id:"c2",x:240,y:160,t:"Code generator",s:"Glide → tiny JS",st:"ok",what:"Built in batch 4. Flash writes the JavaScript for you.",detail:"One module per screen that imports only what it uses. Done when the reference Home screen runs. Studio: code on the left, working phone on the right, click code ↔ screen to link them."},
     {id:"c3",x:460,y:160,t:"Router + Data()",s:"→ /screen[value] · URLs",st:"ok",what:"Built in batch 4. Moving between screens, and loading data.",detail:"→ /detail[app] carries app to the next screen. apps is Data(\"https://…\") loads data with an automatic Loader and the | fallback."},
-    {id:"c4",x:680,y:160,t:"15 Fluid components",s:"Real, compiled, with motion",st:"wip",what:"Next: batch 5. The styles exist; now Flash builds them for real, and they move.",detail:"Screen, Nav, Card, Title, Text, Button, Image, Badge, Input, List, Toggle, Divider, Loader, Toast, Sheet. Accessible by default. Motion: lift on hover, press on tap, swipe carousel, fade in on scroll, {tilt} {flip} {depth}; follows reduce-motion. Studio Components gallery in dark + light."},
+    {id:"c4",x:680,y:160,t:"15 Fluid components",s:"Real, compiled, with motion",st:"ok",what:"Built in batch 5: Flash builds all 15 for real, and they move. See them in Studio's Components page.",detail:"Screen, Nav, Card, Title, Text, Button, Image, Badge, Input, List, Toggle, Divider, Loader, Toast, Sheet. Accessible by default. Motion: lift on hover, press on tap, swipe carousel, fade in on scroll, {tilt} {flip} {depth}; follows reduce-motion. Studio Components gallery in dark + light."},
     {id:"c5",x:900,y:160,t:"BottomNav",s:"Floating pill (styled)",st:"ok",what:"The floating pill navigation. Designed and styled in batch 1.",detail:"Pill: rgba(22,22,32,0.85) dark / white light. Active tab: solid #00C9A7, 70px wide. Inactive: 52px, #606080. 20px bottom gap. Icons picked automatically from the tab word."},
     // Row 3
     {id:"p1",x:20,y:280,t:"Web App Manifest",s:"Generated automatically",st:"todo",what:"What makes the PWA installable.",detail:"name, short_name, ◈ icons, theme_color #00C9A7, background_color #0A0A0F, display: standalone. Written by glide build, never by hand."},
@@ -530,7 +531,7 @@ draw("eco-svg",  ECO,  "eco-panel");
   [ARCH,FW,STORE,ECO].forEach(G=>G.nodes.forEach(n=>c[n.st]++));
   const total=c.ok+c.wip+c.todo, pct=Math.round(c.ok/total*100);
   document.getElementById("prog").innerHTML=`
-    <div class="eyebrow">Progress · Milestone 1: batch 4 of 6 done</div>
+    <div class="eyebrow">Progress · Milestone 1: batch 5 of 6 done</div>
     <div class="big">${pct}% done · ${c.ok} of ${total} nodes decided or built</div>
     <div class="bar"><span style="width:${c.ok/total*100}%;background:var(--ok)"></span><span style="width:${c.wip/total*100}%;background:var(--wip)"></span></div>
     <div class="nums"><b>${c.ok}</b> done &nbsp; <b>${c.wip}</b> in progress &nbsp; <b>${c.todo}</b> to build</div>`;

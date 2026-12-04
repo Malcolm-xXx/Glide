@@ -16,14 +16,18 @@ export interface CheckReport { problems: Problem[]; uses: Use[]; decls: Decl[] }
 // ── What Glide knows (spec sections 4, 5 and 8) ─────────────
 export const SIZES = ["small", "normal", "large", "huge", "giant"];
 export const COLORS = ["teal", "amber", "red", "blue", "purple", "coral", "green", "pink", "gray", "white", "black"];
-export const STYLE_WORDS = [...SIZES, ...COLORS, "bold", "ghost"];
+/** 3D-looking motion, CSS only: lean toward the finger, turn over, float while scrolling. */
+export const MOTION_WORDS = ["tilt", "flip", "depth"];
+export const STYLE_WORDS = [...SIZES, ...COLORS, "bold", "ghost", ...MOTION_WORDS];
 export const ANIMATIONS = ["fade", "slide-up", "pop"];
+/** The word: settings inside { }, and the words each one takes. */
+export const MOTIONS: Record<string, string[]> = { animate: ANIMATIONS, hover: ["lift", "glow", "none"], tap: ["press", "none"], on: ["scroll"] };
 export const SETTINGS = ["name", "theme", "font"];
 const THEMES = ["dark", "light", "auto"];
 /** The word: settings each component understands inside ( ). */
 export const NAMED: Record<string, string[]> = { Screen: ["fallback"], Input: ["hint"], Image: ["about", "fallback"] };
 /** Plain words a component takes as an option, not a value. */
-const OPTIONS: Record<string, string[]> = { Nav: ["bottom", "top"], Image: ["lazy"] };
+const OPTIONS: Record<string, string[]> = { Nav: ["bottom", "top"], Image: ["lazy"], List: ["swipe"] };
 /** Components whose plain name argument is the value they change by themselves. */
 const SELF_CHANGING = new Set(["Input", "Toggle"]);
 const LITERALS = new Set(["true", "false"]);
@@ -141,6 +145,9 @@ export function validate(program: A.Program): CheckReport {
         const word = s.path.join(".");
         if (STYLE_WORDS.includes(word)) {
           if (word === "ghost" && c.name !== "Button") report("warning", s, `ghost only changes how a Button looks, so it does nothing on ${c.name}.`);
+          if (word === "flip" && c.name !== "Card") report("warning", s, `flip turns a Card over, so it does nothing on ${c.name}. Put it on a Card that holds two Cards: the front, then the back.`);
+          if (word === "flip" && c.name === "Card" && c.args.filter((a) => a.kind === "Call" && a.name === "Card").length !== 2)
+            report("warning", s, `A Card with {flip} needs two Cards inside it: the front first, then the back.`);
           return;
         }
         if (scope.has(s.path[0]!)) return value(s, scope); // a value holding a style
@@ -154,17 +161,22 @@ export function validate(program: A.Program): CheckReport {
       case "Color": return;
       case "Text": report("error", s, `Style words go without quotes. Write {${s.value}}, not {"${s.value}"}.`); return;
       case "NamedArg": {
-        if (s.name !== "animate") {
-          report("error", s, `I don't know "${s.name}:" inside { }.${mean(s.name, ["animate"])} The only one is animate:, like {animate: fade}.`);
+        const either = (xs: string[]) => xs.length > 1 ? `${xs.slice(0, -1).join(", ")} or ${xs[xs.length - 1]}` : xs.join("");
+        const words = MOTIONS[s.name];
+        if (!words) {
+          report("error", s, `I don't know "${s.name}:" inside { }.${mean(s.name, Object.keys(MOTIONS))} Use ${either(Object.keys(MOTIONS).map((k) => k + ":"))}, like {animate: fade} or {hover: lift}.`);
           return;
         }
         const v = s.value.kind === "Ref" ? s.value.path.join(".") : "";
-        if (!ANIMATIONS.includes(v)) {
-          const close = v && suggest(v, ANIMATIONS);
-          report("error", s.value, `I don't know the animation "${v || "this"}".${close ? ` Did you mean ${close}?` : ""} Use ${list(ANIMATIONS)}.`);
+        if (!words.includes(v)) {
+          const close = v && suggest(v, words);
+          const what = s.name === "animate" ? "the animation" : `"${s.name}:" with`;
+          report("error", s.value, `I don't know ${what} "${v || "this"}".${close ? ` Did you mean ${close}?` : ""} Use ${s.name === "animate" ? list(words) : either(words)}.`);
           return;
         }
-        if (++animations === MAX_ANIMATIONS + 1)
+        if (s.name === "on" && !c.styles?.some((x) => x.kind === "NamedArg" && x.name === "animate"))
+          report("error", s, `on: scroll says when an animation plays, so it needs one. Write {animate: fade, on: scroll}.`);
+        if (s.name === "animate" && ++animations === MAX_ANIMATIONS + 1)
           report("warning", s, `This screen now has ${animations} animations. More than ${MAX_ANIMATIONS} at once can feel busy, so think about removing one.`);
       }
     }

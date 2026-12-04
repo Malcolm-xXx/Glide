@@ -44,7 +44,7 @@ export function mountPhone(view: () => EditorView) {
   let timer = 0;
 
   function run(code: string) {
-    const where = runtime.currentScreen();
+    const where = app?.screen();
     app?.stop();
     try {
       const def = new Function("$", code)(runtime);

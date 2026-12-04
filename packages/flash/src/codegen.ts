@@ -4,7 +4,7 @@
 
 import type * as A from "./ast";
 import { COMPONENTS } from "./parser";
-import { SIZES } from "./validator";
+import { SIZES, MOTION_WORDS } from "./validator";
 
 export interface CodegenOptions {
   /** "function": a function body taking the runtime as `$` (Studio runs this). "module": an ES module (the CLI writes this). */
@@ -99,12 +99,16 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
         if (SIZES.includes(w)) style["font-size"] = `var(--g-${w})`;
         else if (w === "bold") cls.push("g-bold");
         else if (w === "ghost") cls.push("g-ghost");
+        else if (MOTION_WORDS.includes(w)) cls.push(`g-${w}`);
         else if (w === "gray" && c.name !== "Button") cls.push("g-gray");
         else if (w === "teal" && c.name === "Button") { /* teal is already the Button's color */ }
         else paint(`var(--g-${w})`);
       } else if (s.kind === "Color") paint(s.value);
       else if (s.kind === "Number") style["font-size"] = `${s.value}px`;
-      else if (s.kind === "NamedArg" && s.name === "animate" && s.value.kind === "Ref") cls.push(`g-animate-${s.value.path.join(".")}`);
+      else if (s.kind === "NamedArg" && s.value.kind === "Ref") {
+        const v = s.value.path.join(".");
+        cls.push(s.name === "animate" ? `g-animate-${v}` : s.name === "on" ? `g-on-${v}` : `g-${s.name}-${v}`);
+      }
     }
     const parts = [...extra];
     if (dev) parts.push(`line: ${c.line}`);
@@ -150,16 +154,19 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
     const pos = positional(c);
     switch (c.name) {
       case "Card":
-      case "Sheet":
-        return `$.Card(${opts(c)}, ${block(kids(c.args, depth), depth)})`;
+      case "Sheet": {
+        const flip = c.styles?.some((s) => s.kind === "Ref" && s.path.join(".") === "flip");
+        return `$.${flip ? "Flip" : "Card"}(${opts(c)}, ${block(kids(c.args, depth), depth)})`;
+      }
       case "List": {
+        const swipe = pos.some((a) => isOption(a, ["swipe"])) ? ", true" : "";
         if (c.each) {
           const src = c.each.source;
           const signalRef = src.path.length === 1 && signals.has(src.path[0]!) ? ident(src.path[0]!) : "null";
           const rows = `$.each(${signalRef}, ${getter(src)}, (${ident(c.each.item)}) => ${block(kids(c.args, depth + 1), depth + 1)}, true)`;
-          return `$.List(${opts(c)}, [${rows}])`;
+          return `$.List(${opts(c)}, [${rows}]${swipe})`;
         }
-        return `$.List(${opts(c)}, ${block(kids(c.args, depth), depth)})`;
+        return `$.List(${opts(c)}, ${block(kids(c.args, depth), depth)}${swipe})`;
       }
       case "Title": case "Text": case "Badge": case "Button":
         return `$.${c.name}(${getter(pos[0])}, ${opts(c)})`;

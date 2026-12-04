@@ -12,6 +12,7 @@ import studioHome from "@glide-dev/flash/examples/studio-home.glide?raw";
 import studioSettings from "@glide-dev/flash/examples/studio-settings.glide?raw";
 import referenceHome from "@glide-dev/flash/examples/reference-home.glide?raw";
 import twoScreens from "@glide-dev/flash/examples/two-screens.glide?raw";
+import motion from "@glide-dev/flash/examples/motion.glide?raw";
 
 export const samples: Record<string, string> = {
   Home: studioHome,
@@ -19,6 +20,7 @@ export const samples: Record<string, string> = {
   "Old bracket style": referenceHome,
   Counter: counter,
   "Three screens": twoScreens,
+  Motion: motion,
 };
 
 const SAVE_KEY = "glide-studio-code-v3"; // new key each time the samples change shape

@@ -12,7 +12,7 @@
     <nav class="tabs" aria-label="Studio pages">
       <button class="tab on" data-page="design" aria-current="page">Design</button>
       <button class="tab" data-page="code">Code</button>
-      <button class="tab" disabled title="Arrives in batch 5">Components <small>batch 5</small></button>
+      <button class="tab" data-page="components">Components</button>
       <button class="tab" data-page="tests">Tests</button>
     </nav>
     <div class="theme" role="radiogroup" aria-label="Theme">
@@ -49,14 +49,14 @@
 
     <section>
       <h2>Live screens</h2>
-      <p class="hint">Tap things. These phones use the real Fluid styles. Under each phone is the Glide code that will build it once Flash works (batch 4).</p>
+      <p class="hint">Tap things. These phones are real: Flash builds each one from the Glide code under it.</p>
       <div class="phones">
         <figure>
-          <div class="phone"><div class="glass-screen"><div class="g-screen" id="home"></div></div></div>
+          <div class="phone"><div class="glass-screen" id="home"></div></div>
           <figcaption><pre class="code" id="home-code"></pre></figcaption>
         </figure>
         <figure>
-          <div class="phone"><div class="glass-screen"><div class="g-screen" id="forms"></div></div></div>
+          <div class="phone"><div class="glass-screen" id="forms"></div></div>
           <figcaption><pre class="code" id="forms-code"></pre></figcaption>
         </figure>
       </div>
@@ -109,6 +109,20 @@
         </div>
       </div>
     </div>
+  </main>
+
+  <main class="page" id="page-components" hidden>
+    <section class="intro">
+      <p class="eyebrow">Batch 5 · The real components</p>
+      <h1>Fifteen components. Each one is real.</h1>
+      <p class="lead">Every box below is built by Flash from the Glide code above it, and runs live. Tap, type and point at things. Switch Dark / Light at the top to see both looks.</p>
+    </section>
+    <section><div class="gallery" id="gallery"></div></section>
+    <section>
+      <h2>Motion</h2>
+      <p class="hint">Hover, tap, swipe and scroll. If your phone or computer asks for reduced motion, the looks stay but nothing moves.</p>
+      <div class="gallery" id="gallery-motion"></div>
+    </section>
   </main>
 
   <main class="page" id="page-tests" hidden>

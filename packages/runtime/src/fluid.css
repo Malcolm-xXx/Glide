@@ -41,10 +41,10 @@
   min-height: 48px; padding: 0 var(--g-space-6);
   border-radius: var(--g-radius-pill);
   background: var(--g-accent); color: var(--g-on-accent);
-  transition: transform var(--g-fast) var(--g-ease), filter var(--g-fast);
+  transition: scale var(--g-fast) var(--g-ease), filter var(--g-fast);
 }
 .g-button:hover { filter: brightness(1.08); }
-.g-button:active { transform: scale(.97); }
+.g-button:active { scale: .97; }
 .g-button:focus-visible, .g-input:focus-visible, .g-toggle:focus-visible { outline: none; box-shadow: var(--g-focus); }
 .g-button.g-ghost { background: transparent; color: var(--g-text); box-shadow: inset 0 0 0 1px var(--g-line); }
 .g-row { display: flex; gap: var(--g-space-2); flex-wrap: wrap; }
@@ -90,8 +90,8 @@
 
 /* List */
 .g-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-.g-list > li { display: flex; align-items: center; gap: var(--g-space-3); padding: var(--g-space-3) 0; }
-.g-list > li + li { border-top: 1px solid var(--g-line); }
+.g-list > li:not([data-each]), .g-list > [data-each] > li { display: flex; align-items: center; gap: var(--g-space-3); padding: var(--g-space-3) 0; }
+.g-list > li:not([data-each]) + li, .g-list > [data-each] > li + li { border-top: 1px solid var(--g-line); }
 
 /* Divider */
 .g-divider { border: 0; height: 1px; background: var(--g-line); margin: var(--g-space-1) 0; width: 100%; }
@@ -159,7 +159,62 @@
 .g-row-link { display: flex; align-items: center; justify-content: space-between; width: 100%; cursor: pointer; }
 .g-chevron { color: var(--g-subtle); font-size: 20px; line-height: 1; }
 /* Anything with → that isn't a Button */
-.g-tappable { cursor: pointer; transition: transform var(--g-fast) var(--g-ease); }
-.g-tappable:active { transform: scale(.98); }
+.g-tappable { cursor: pointer; }
+.g-tappable:active { scale: .98; }
 .g-tappable:focus-visible { outline: none; box-shadow: var(--g-focus); }
 .g-nav.g-nav-top { bottom: auto; top: 20px; }
+
+/* ── Motion: hover, tap, scroll, swipe and 3D looks ─────────────
+   Each motion uses its own property (translate, scale, rotate, box-shadow),
+   so lift + press + tilt all work together. Nothing moves when the phone asks
+   for reduced motion; the looks stay, the movement goes. */
+.g-card, .g-tappable, .g-flip { transition: translate var(--g-slow) var(--g-ease), scale var(--g-fast) var(--g-ease), box-shadow var(--g-slow) var(--g-ease); }
+.g-tap-none:active { scale: none; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  /* built in: a Card with → lifts when the mouse is on it */
+  .g-card.g-tappable:not(.g-hover-none, .g-hover-glow):hover,
+  .g-hover-lift:hover { translate: 0 -4px; box-shadow: var(--g-shadow-lift, 0 18px 40px rgba(0,0,0,.35)), var(--g-glass-shine); }
+}
+@media (hover: hover) {
+  .g-hover-glow:hover { box-shadow: 0 0 0 1px var(--g-accent), 0 0 28px color-mix(in srgb, var(--g-accent) 45%, transparent); }
+}
+
+/* {animate: fade, on: scroll}: waits off-screen, plays when it scrolls in */
+@media (prefers-reduced-motion: no-preference) {
+  .g-on-scroll:not(.g-in) { animation-play-state: paused; }
+}
+
+/* List(each app in apps, swipe): slides you swipe through */
+.g-list.g-swipe {
+  flex-direction: row; overflow-x: auto; gap: var(--g-space-3);
+  scroll-snap-type: x mandatory; scroll-padding-inline: var(--g-space-1);
+  margin-inline: calc(-1 * var(--g-space-4)); padding: var(--g-space-1) var(--g-space-4) var(--g-space-3);
+  scrollbar-width: none; overscroll-behavior-x: contain;
+}
+.g-list.g-swipe::-webkit-scrollbar { display: none; }
+/* each row is a slide (rows made by each sit one level down, inside a display: contents wrapper) */
+.g-list.g-swipe > li:not([data-each]), .g-list.g-swipe > [data-each] > li { flex: 0 0 82%; scroll-snap-align: center; padding: 0; display: block; border-top: 0; }
+.g-list.g-swipe:focus-visible { outline: none; box-shadow: var(--g-focus); border-radius: var(--g-radius-card); }
+@media (prefers-reduced-motion: no-preference) { .g-list.g-swipe { scroll-behavior: smooth; } }
+
+/* {tilt}: leans toward the finger (the runtime sets --g-rx / --g-ry) */
+.g-tilt { transform: perspective(800px) rotateX(var(--g-rx, 0deg)) rotateY(var(--g-ry, 0deg)); transition: transform 180ms var(--g-ease), translate var(--g-slow) var(--g-ease), scale var(--g-fast) var(--g-ease), box-shadow var(--g-slow) var(--g-ease); will-change: transform; }
+
+/* Card {flip}: tap to turn it over */
+.g-flip { perspective: 1000px; display: grid; border-radius: var(--g-radius-card); }
+.g-flip-inner { display: grid; transform-style: preserve-3d; transition: transform 600ms var(--g-ease); }
+.g-flip-inner > * { grid-area: 1 / 1; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.g-flip-inner > :nth-child(2) { transform: rotateY(180deg); }
+.g-flip.g-flipped .g-flip-inner { transform: rotateY(180deg); }
+@media (prefers-reduced-motion: reduce) {
+  .g-flip-inner { transition: none; }
+}
+
+/* {depth}: floats above the screen and drifts as you scroll */
+.g-depth { box-shadow: 0 24px 48px rgba(0,0,0,.38), 0 6px 14px rgba(0,0,0,.22), var(--g-glass-shine); }
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .g-depth { animation: g-depth linear both; animation-timeline: view(); }
+  }
+}
+@keyframes g-depth { from { translate: 0 18px; } to { translate: 0 -18px; } }

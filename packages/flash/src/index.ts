@@ -11,7 +11,7 @@ export { lex, KEYWORDS, SYMBOLS } from "./lexer";
 export type { Token, TokenType, FlashError, LexResult } from "./lexer";
 export { parse, ParseError, COMPONENTS } from "./parser";
 export type { ParseResult } from "./parser";
-export { validate, suggest, SIZES, COLORS, STYLE_WORDS, ANIMATIONS, SETTINGS } from "./validator";
+export { validate, suggest, SIZES, COLORS, STYLE_WORDS, ANIMATIONS, MOTION_WORDS, MOTIONS, SETTINGS } from "./validator";
 export type { Problem, Use, Decl, CheckReport } from "./validator";
 export { explainToken, SYMBOL_HELP, KEYWORD_HELP, COMPONENT_HELP, WORD_HELP } from "./help";
 export { generate, ident } from "./codegen";

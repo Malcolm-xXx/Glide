@@ -82,3 +82,19 @@ Read it out loud: *"a model of a shoe that spins"*, *"a scene with a planet, sun
 Everything follows the phone's "reduce motion" setting automatically.
 
 **In the plan (decided Dec 4):** hover, tap, swipe-carousel, scroll-in and the Level 1 3D looks ship with **batch 5**, when the components become real. Swipe-to-remove and pull-to-refresh come later, with Drop Store. Still to settle: which motions are built in by default, and the exact words.
+
+---
+
+## Built in batch 5 (Dec 4)
+
+| Motion | Glide |
+|---|---|
+| Press in when tapped | built in on anything with →; turn off with `{tap: none}` |
+| Lift when the mouse is on it | built in on a Card with →; or `{hover: lift}`; `{hover: glow}`; `{hover: none}` |
+| Slides you swipe through | `List(each app in apps, swipe)` |
+| Play an animation when scrolled to | `{animate: fade, on: scroll}` |
+| Lean toward the finger | `{tilt}` |
+| Turn over when tapped | `Card {flip}` holding two Cards: the front, then the back |
+| Float and drift while scrolling | `{depth}` |
+
+All of it stops moving when the device asks for reduced motion. The flip uses two inner Cards instead of a `back:` line, so the parser needed no new rule.

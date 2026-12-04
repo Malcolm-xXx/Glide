@@ -65,7 +65,57 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, o: Opts 
       e.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); tap(); } });
     }
   }
+  if (e.classList.contains("g-tilt")) tilt(e);
+  if (e.classList.contains("g-on-scroll")) whenSeen(e);
   return e;
+}
+
+// ── Motion (all of it follows the phone's "reduce motion" setting) ──
+const calm = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+/** {tilt}: lean toward the finger or mouse. */
+function tilt(e: HTMLElement) {
+  e.addEventListener("pointermove", (ev) => {
+    if (calm()) return;
+    const r = e.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    const x = (ev.clientX - r.left) / r.width - 0.5, y = (ev.clientY - r.top) / r.height - 0.5;
+    e.style.setProperty("--g-ry", `${(x * 14).toFixed(2)}deg`);
+    e.style.setProperty("--g-rx", `${(-y * 12).toFixed(2)}deg`);
+  });
+  e.addEventListener("pointerleave", () => { e.style.removeProperty("--g-rx"); e.style.removeProperty("--g-ry"); });
+}
+/** {animate: fade, on: scroll}: wait until it scrolls into view, then play. */
+let seen: IntersectionObserver | null = null;
+function whenSeen(e: HTMLElement) {
+  if (typeof IntersectionObserver !== "function") { e.classList.add("g-in"); return; }
+  seen ??= new IntersectionObserver((all) => {
+    for (const x of all) if (x.isIntersecting) { x.target.classList.add("g-in"); seen!.unobserve(x.target); }
+  }, { threshold: 0.15 });
+  seen.observe(e);
+}
+/** Card {flip}: tap to turn it over. The first Card inside is the front, the second the back. */
+export function Flip(o: Opts, kids: Node[]) {
+  const tap = o.tap;
+  const box = el("div", "g-flip", { ...o, tap: () => { turn(); tap?.(); } });
+  box.setAttribute("aria-pressed", "false");
+  box.setAttribute("aria-roledescription", "card you can turn over");
+  const inner = document.createElement("div");
+  inner.className = "g-flip-inner";
+  const front = kids[0] ?? Card({}, []), backSide = kids.length > 1 ? kids[1]! : Card({}, []);
+  const extra = kids.slice(2);
+  if (backSide instanceof HTMLElement) backSide.append(...extra);
+  inner.append(front, backSide);
+  box.append(inner);
+  const faces = [front, backSide].filter((f): f is HTMLElement => f instanceof HTMLElement);
+  const show = (turned: boolean) => {
+    box.classList.toggle("g-flipped", turned);
+    box.setAttribute("aria-pressed", String(turned));
+    faces.forEach((f, i) => { f.inert = (i === 1) !== turned; f.setAttribute("aria-hidden", String((i === 1) !== turned)); });
+  };
+  let turned = false;
+  const turn = () => show((turned = !turned));
+  show(false);
+  return box;
 }
 /** Text that keeps itself up to date. */
 function live(e: HTMLElement, text: Get<unknown>) {
@@ -122,8 +172,9 @@ export function Row(text: Get<unknown>, o: Opts) {
   return e;
 }
 /** A List: each child gets its own row. */
-export function List(o: Opts, kids: Node[]) {
-  const ul = el("ul", "g-list", o);
+export function List(o: Opts, kids: Node[], swipe = false) {
+  const ul = el("ul", swipe ? "g-list g-swipe" : "g-list", o);
+  if (swipe) { ul.tabIndex = 0; ul.setAttribute("aria-roledescription", "slides"); }
   for (const k of kids) {
     if (k instanceof HTMLElement && k.dataset.each !== undefined) { ul.append(k); continue; } // each makes its own rows
     const li = document.createElement("li");
@@ -169,42 +220,43 @@ export function each(source: unknown, items: Get<unknown>, build: (item: Get<unk
 }
 
 // ── Screens and moving between them ──────────────────────────
+// Each started app keeps its own screens and history, so a page can hold several
+// (Studio's gallery). go() and back() act on the app you last touched.
 interface Route { name: string; value?: unknown }
-let host: HTMLElement | null = null;
-const route = signal<Route>({ name: "" });
-let history: Route[] = [];
-let screens: Record<string, () => Node> = {};
+interface Run { host: HTMLElement; route: Signal<Route>; history: Route[]; screens: Record<string, () => Node> }
+const none: Run = { host: null as unknown as HTMLElement, route: signal<Route>({ name: "" }), history: [], screens: {} };
+let active: Run = none;
 
 /** The screen name a path points at: / is the first screen, /app/detail is Detail. */
-function screenFor(path: string): string {
+function screenFor(path: string, app: Run = active): string {
   const parts = path.split("/").filter(Boolean);
-  const names = Object.keys(screens);
+  const names = Object.keys(app.screens);
   if (!parts.length) return names.find((n) => n.toLowerCase() === "home") ?? names[0] ?? "";
-  const want = parts[parts.length - 1]!.toLowerCase();
   const last = parts[parts.length - 1]!;
-  return names.find((n) => n.toLowerCase() === want) ?? last.charAt(0).toUpperCase() + last.slice(1);
+  return names.find((n) => n.toLowerCase() === last.toLowerCase()) ?? last.charAt(0).toUpperCase() + last.slice(1);
 }
-export function go(path: string, value?: unknown) {
-  const next = { name: screenFor(path), value };
-  if (next.name === route.peek().name) return;
-  history.push(route.peek());
-  route.set(next);
+export function go(path: string, value?: unknown, app: Run = active) {
+  const next = { name: screenFor(path, app), value };
+  if (next.name === app.route.peek().name) return;
+  app.history.push(app.route.peek());
+  app.route.set(next);
 }
-export function back() { const prev = history.pop(); if (prev) route.set(prev); }
+export function back(app: Run = active) { const prev = app.history.pop(); if (prev) app.route.set(prev); }
 /** The value that came with `→ /detail[app]`. */
-export const passed = () => route().value;
-export const currentScreen = () => route().name;
+export const passed = () => active.route().value;
+export const currentScreen = () => active.route().name;
 
 export function Nav(position: string, items: { label: string; path: string; line?: number }[], o: Opts) {
+  const me = active;
   const nav = el("nav", `g-nav${position === "top" ? " g-nav-top" : ""}`, o);
   nav.setAttribute("aria-label", "Main");
   for (const it of items) {
-    const a = el("a", "", { line: it.line, tap: () => go(it.path) });
+    const a = el("a", "", { line: it.line, tap: () => go(it.path, undefined, me) });
     a.href = "#";
     a.setAttribute("aria-label", it.label);
     a.innerHTML = iconFor(it.label).html;
     effect(() => {
-      if (route().name === screenFor(it.path)) a.setAttribute("aria-current", "page");
+      if (me.route().name === screenFor(it.path, me)) a.setAttribute("aria-current", "page");
       else a.removeAttribute("aria-current");
     });
     nav.append(a);
@@ -212,37 +264,52 @@ export function Nav(position: string, items: { label: string; path: string; line
   return nav;
 }
 
-function missing(name: string) {
+function missing(name: string, me: Run) {
   return Screen({}, [
     Title(() => `There's no ${name} screen yet`, {}),
     Text(() => `Add Screen(${name}) to see it here.`, { cls: ["g-gray"] }),
-    Button(() => "Go back", { tap: back, cls: ["g-ghost"] }),
+    Button(() => "Go back", { tap: () => back(me), cls: ["g-ghost"] }),
   ]);
 }
 
-export interface App { stop(): void; go: typeof go }
+export interface App { stop(): void; go(path: string): void; screen(): string }
 /** Start an app inside `target`: show the first screen, and switch when → goes somewhere. */
 export function start(target: HTMLElement, app: { screens: Record<string, () => Node>; shared?: () => Node[]; first?: string }): App {
-  host = target;
-  screens = app.screens;
-  history = [];
+  const me: Run = { host: target, route: signal<Route>({ name: "" }), history: [], screens: app.screens };
+  const touch = () => { active = me; };
+  target.addEventListener("pointerdown", touch, true);
+  target.addEventListener("focusin", touch, true);
+  active = me;
   return root((stopAll) => {
     const slot = document.createElement("div");
     slot.style.display = "contents";
     target.replaceChildren(slot, ...(app.shared?.() ?? []));
-    route.set({ name: app.first ?? screenFor("/") });
+    me.route.set({ name: app.first ?? screenFor("/", me) });
     let stopScreen = () => {};
     effect(() => {
-      const name = route().name;
+      const name = me.route().name;
       untrack(() => {
         stopScreen();
-        root((stop) => {
-          stopScreen = stop;
-          slot.replaceChildren(screens[name] ? screens[name]!() : missing(name));
-        });
+        const prev = active;
+        active = me; // passed() and Nav read this app while the screen is built
+        try {
+          root((stop) => {
+            stopScreen = stop;
+            slot.replaceChildren(me.screens[name] ? me.screens[name]!() : missing(name, me));
+          });
+        } finally { active = prev === none ? me : prev; }
       });
     });
-    return { stop: () => { stopScreen(); stopAll(); target.replaceChildren(); }, go };
+    return {
+      stop: () => {
+        stopScreen(); stopAll(); target.replaceChildren();
+        target.removeEventListener("pointerdown", touch, true);
+        target.removeEventListener("focusin", touch, true);
+        if (active === me) active = none;
+      },
+      go: (path: string) => go(path, undefined, me),
+      screen: () => me.route.peek().name,
+    };
   });
 }
 
@@ -251,7 +318,7 @@ export function toast(text: string) {
   const t = el("div", "g-toast g-animate-slide-up");
   t.setAttribute("role", "status");
   t.textContent = text;
-  (host ?? document.body).append(t);
+  (active.host ?? document.body).append(t);
   setTimeout(() => t.remove(), 2400);
 }
 export function sheet(build: () => Node[]) {
@@ -265,6 +332,6 @@ export function sheet(build: () => Node[]) {
     const close = () => { stop(); back.remove(); };
     back.addEventListener("click", (e) => { if (e.target === back) close(); });
     back.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
-    (host ?? document.body).append(back);
+    (active.host ?? document.body).append(back);
   });
 }
