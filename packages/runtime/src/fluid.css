@@ -440,4 +440,5 @@
 .g-upload-off:hover, .g-upload-off:focus-visible { background: rgb(0 0 0 / .85); outline: none; box-shadow: var(--g-focus); }
 
 /* Image {whole}: the whole picture, not cropped, like a phone screenshot */
+.g-image.g-empty { color: transparent; font-size: 0; }
 .g-image.g-whole { width: auto; max-width: 100%; height: min(24em, 60vh); aspect-ratio: auto; object-fit: contain; }

@@ -418,7 +418,10 @@ export function Loader(text: Get<unknown> | undefined, o: Opts) {
 export function Image(src: Get<unknown>, about: Get<unknown> | undefined, lazy: boolean, o: Opts) {
   const e = el("img", "g-image", o);
   if (lazy) e.loading = "lazy";
-  effect(() => { e.src = str(src()); });
+  // No picture, or one that won't load: an empty tile, not the browser's broken-picture mark.
+  e.addEventListener("error", () => e.classList.add("g-empty"));
+  e.addEventListener("load", () => e.classList.remove("g-empty"));
+  effect(() => { const s = str(src()); e.classList.toggle("g-empty", !s); if (s) e.src = s; else e.removeAttribute("src"); });
   effect(() => { e.alt = str(about?.()); });
   return e;
 }
@@ -683,7 +686,7 @@ export function go(path: string, value?: unknown, app: Run = active) {
   if (next.name === now.name && next.value === now.value) return; // already there (another app's page is a new visit)
   app.history.push(app.route.peek());
   app.route.set(next);
-  if (app.url) remember(next, "push");
+  if (app.url) { remember(next, "push"); if (scrollY) scrollTo({ top: 0 }); } // a new screen starts at its top
 }
 export function back(app: Run = active) {
   closeSheets();

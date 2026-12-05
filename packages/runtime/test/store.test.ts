@@ -438,4 +438,16 @@ Screen(Home)
     expect(problems('Screen(Home)\n  Video("intro.mp4")')[0]).toContain("This Video has no description");
     expect(problems('icon: "logo.svg"\nabout: "Grow a plant"\nScreen(Home)')).toEqual(['error: Line 1: icon: needs a square picture ending in .png, like icon: "images/logo.png". 512 by 512 works on every phone.']);
   });
+  it("an Image with no picture, or one that won't load, is an empty tile instead of a broken-picture mark", () => {
+    const { phone, app } = run('pic is ""\nScreen(Home)\n  Image(pic, about: "Logo") {icon}\n  Button("Set") → pic is "https://x.example/a.png"');
+    const img = phone.querySelector<HTMLImageElement>(".g-image")!;
+    expect(img.classList.contains("g-empty")).toBe(true);
+    expect(img.hasAttribute("src")).toBe(false);
+    phone.querySelector<HTMLElement>(".g-button")!.click();
+    expect(img.classList.contains("g-empty")).toBe(false);
+    img.dispatchEvent(new Event("error"));
+    expect(img.classList.contains("g-empty")).toBe(true);
+    expect(img.alt).toBe("Logo");
+    app.stop();
+  });
 });
