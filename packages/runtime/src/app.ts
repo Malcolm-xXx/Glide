@@ -94,7 +94,7 @@ export function table<T = unknown>(base: string, key: string, name: string, ask:
       loading.set(true);
       let token: string | undefined;
       ticket(base, key).then((t) => { token = t; return fetcher(url, { headers: { apikey: key, Accept: "application/json", ...(t ? { Authorization: `Bearer ${t}` } : {}) } }); }).then(
-        (v) => { if (mine !== asked) return; value.set((ask.one ? (Array.isArray(v) ? v[0] : v) : v) as T); failed.set(null); loading.set(false); },
+        (v) => { if (mine !== asked) return; value.set((ask.one ? (Array.isArray(v) ? v[0] : v) : v) as T); failed.set(null); loading.set(false); freshRows(v); },
         (e) => {
           if (mine !== asked) return;
           // A sign-in the server no longer accepts: sign out here and read again, rather than fail the whole screen.
@@ -754,8 +754,26 @@ function remember(r: Route, how: "push" | "replace") {
   const put = (state: Route) => how === "push" ? history.pushState(state, "", path) : history.replaceState(state, "", path);
   try { put(r); } catch { put({ name: r.name, path }); } // a value the browser can't keep: the screen alone
 }
+// A screen keeps the row it was opened with (→ /detail[app]). When that row's table is read again (after
+// Change, Add or someone acting on it), the screen shows the new copy: the same id, from the same kind of rows.
+const fresh = new Map<string, unknown>();
+const freshness = signal(0);
+const rowKey = (r: unknown) => r && typeof r === "object" && !Array.isArray(r) && "id" in r
+  ? `${Object.keys(r).sort().join(",")}|${String((r as { id: unknown }).id)}` : undefined;
+function freshRows(v: unknown) {
+  let any = false;
+  for (const r of Array.isArray(v) ? v : [v]) { const k = rowKey(r); if (k) { fresh.set(k, r); any = true; } }
+  if (any) freshness.set(freshness.peek() + 1);
+}
 /** The value that came with `→ /detail[app]`. */
 export const passed = () => active.route().value;
+/** That value kept up to date: the newest copy of the same row, once its table has been read again. */
+export const latest = (v: unknown) => {
+  const k = rowKey(v);
+  if (!k) return v;
+  freshness();
+  return fresh.get(k) ?? v;
+};
 export const currentScreen = () => active.route().name;
 
 export function Nav(position: string, items: { label: string; path: string; line?: number }[], o: Opts) {

@@ -308,6 +308,31 @@ Screen(Home)
     expect(problems(head + 'Screen(Home)\n  Button("a") → Delete("notes", note, done: true)')).toEqual([expect.stringContaining("Delete removes the whole row")]);
     expect(problems('note is 1\nScreen(Home)\n  Button("a") → Delete("notes", note)')).toEqual([expect.stringContaining('Delete("notes") deletes a row in a table')]);
   });
+  it("a screen's row follows its table: after a Change, the screen shows the new copy", async () => {
+    const tick = () => new Promise((r) => setTimeout(r, 0));
+    let status = "live";
+    $.setFetch(async (url, init) => {
+      if (init?.method === "PATCH") { status = "pulled"; return [{ id: "a1" }]; }
+      return [{ id: "a1", name: "Focus", status }];
+    });
+    const s = run(`supabase: "https://abc.supabase.co"
+supabaseKey: "sb_publishable_x"
+apps is Data("apps")
+Screen(Home)
+  List(each app in apps)
+    Button(app.name) → /detail[app]
+Screen(Detail[app])
+  Text(app.status)
+  Button("Pull") → Change("apps", app.id, status: "pulled")`);
+    await tick(); await tick();
+    s.phone.querySelector<HTMLElement>(".g-button")!.click();
+    await tick();
+    expect(s.phone.querySelector(".g-text")!.textContent).toBe("live");
+    s.phone.querySelector<HTMLElement>(".g-button")!.click();
+    for (let i = 0; i < 6; i++) await tick();
+    expect(s.phone.querySelector(".g-text")!.textContent).toBe("pulled");
+    s.app.stop();
+  });
   it("Stars(myStars, pick) are five stars to tap: tapping one sets the value and does what → says", () => {
     const s = run('Screen(Home)\n  Stars(myStars, pick) → Toast("Thanks")\n  Text(myStars)');
     const stars = [...s.phone.querySelectorAll<HTMLElement>(".g-star")];

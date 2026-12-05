@@ -349,7 +349,7 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
     const given = (s as { given?: string }).given;
     const made = `$.Screen(${dev && line ? `{ line: ${line} }` : "{}"}, ${block(s.parts, 1)})`;
     // Screen(App[app]): app is what came with → /app[…]. It's read once: going to another app builds the screen again.
-    out.push(given ? `  ${q(s.name)}: () => { const $given = $.passed(), ${ident(given)} = () => $given; return ${made}; },` : `  ${q(s.name)}: () => ${made},`);
+    out.push(given ? `  ${q(s.name)}: () => { const $given = $.passed(), ${ident(given)} = () => $.latest($given); return ${made}; },` : `  ${q(s.name)}: () => ${made},`);
   }
   out.push("};");
   // given: screens that only make sense with a value (Screen(App[app])), so a bare link to one opens the first screen instead
