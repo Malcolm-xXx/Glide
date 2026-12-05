@@ -33,6 +33,7 @@ describe("Nav picks icons from words", () => {
   it("Overview and Log get icons, not letters", () => expect(["Overview", "Log"].map((w) => iconFor(w).kind)).toEqual(["icon", "icon"]));
   it("Builders and Users get the people icon", () => expect(["Builders", "Users"].map((w) => iconFor(w).html)).toEqual([iconFor("Team").html, iconFor("Team").html]));
   it("Reported gets a flag, not the chart Overview has", () => expect(iconFor("Reported").html).not.toBe(iconFor("Overview").html));
+  it("Ads and Promotions get the megaphone", () => { expect(iconFor("Ads").html).toContain("<path"); expect(iconFor("Ads").html).toBe(iconFor("Promotions").html); expect(iconFor("Ads").html).not.toBe(iconFor("Top").html); });
   it("Ratings and Reviews get the star", () => { expect(iconFor("Ratings").html).toBe(iconFor("Top").html); expect(iconFor("Reviews").html).toBe(iconFor("Top").html); });
   it("an unknown word falls back to its first letter", () => {
     const r = iconFor("Zebra");

@@ -26,6 +26,7 @@ export const icons: Record<string, string> = {
   check: svg('<path d="M9 6h11M9 12h11M9 18h11"/><path d="m3 6 1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/>'),
   flag: svg('<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>'),
   chart: svg('<path d="M4 20h16"/><path d="M7 16v-5M12 16V7M17 16v-8"/>'),
+  megaphone: svg('<path d="M3 10v4h4l7 4V6l-7 4H3z"/><path d="M17.5 9a4 4 0 0 1 0 6"/><path d="M7.5 14.5 9 19h2.5l-1.2-4"/>'),
   calendar: svg('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'),
 };
 
@@ -46,6 +47,7 @@ const words: Record<string, string> = {
   top: "star", featured: "star", ratings: "star", reviews: "star", stars: "star",
   new: "plus", add: "plus", create: "plus",
   calendar: "calendar", events: "calendar", schedule: "calendar",
+  ads: "megaphone", adverts: "megaphone", promoted: "megaphone", promotions: "megaphone", campaigns: "megaphone", marketing: "megaphone", announcements: "megaphone",
   history: "clock", recent: "clock", activity: "clock", log: "clock",
   overview: "chart", dashboard: "chart", stats: "chart", insights: "chart",
   team: "people", people: "people", users: "people", builders: "people", creators: "people", makers: "people", customers: "people", members: "people", friends: "people", contacts: "people",
