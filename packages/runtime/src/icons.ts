@@ -48,7 +48,7 @@ const words: Record<string, string> = {
   calendar: "calendar", events: "calendar", schedule: "calendar",
   history: "clock", recent: "clock", activity: "clock", log: "clock",
   overview: "chart", dashboard: "chart", stats: "chart", insights: "chart",
-  team: "people", people: "people", members: "people", friends: "people", contacts: "people",
+  team: "people", people: "people", users: "people", builders: "people", creators: "people", makers: "people", customers: "people", members: "people", friends: "people", contacts: "people",
   reported: "flag", flagged: "flag", flags: "flag", reports: "chart", complaints: "flag",
   queue: "check", review: "check", tasks: "check", "to do": "check", todo: "check",
 };
