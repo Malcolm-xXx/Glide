@@ -222,6 +222,21 @@ Button("Save") → Save("profiles", name: myName, bio: bio) then: Toast("Saved")
 
 The table's rules in Supabase need to let people both add and change their own row.
 
+**Changing or deleting a row.** `Change` changes one row and `Delete` deletes one. Both take the table's name, then the row's `id`; `Change` also takes each column: its new value:
+
+```
+Button("Done") → Change("notes", note.id, done: true)
+Button("Delete") → Delete("notes", note.id) then: Toast("Deleted")
+```
+
+The table's rules in Supabase decide who may change or delete which rows. If the row isn't there, or isn't yours, Glide says so. To ask "are you sure?" first, put the button in a `Sheet`: tapping a button in a Sheet does its thing and closes the Sheet.
+
+```
+Button("Delete") {ghost} → Sheet
+  Title("Delete this note?")
+  Button("Delete it") {red} → Delete("notes", note.id)
+```
+
 **Asking your own function.** Some work has to happen on a server, like reading another website. Write it as a Supabase Edge Function, then `Ask` it by name and keep its answer in a value:
 
 ```
@@ -280,6 +295,8 @@ Add `swipe` for slides you swipe through, or `tiles` for small tiles side by sid
 | `→ signOut` | sign out on this phone |
 | `→ Add("notes", text: note)` | add a row to a table |
 | `→ Save("profiles", name: myName)` | add a row, or change it if it's already there |
+| `→ Change("notes", note.id, done: true)` | change the row with that id |
+| `→ Delete("notes", note.id)` | delete the row with that id |
 | `→ site is Ask("read-manifest", link: link)` | ask your Supabase function, keep its answer in `site` |
 
 After an action you can chain more with `then:`, and handle failure with `catch:`:

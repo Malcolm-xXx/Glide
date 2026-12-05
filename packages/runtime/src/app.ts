@@ -222,6 +222,38 @@ export async function addRow(base: string, key: string, name: string, row: Recor
   }
   changes.set(changes.peek() + 1);
 }
+// ── → Change("table", row.id, column: value) and → Delete("table", row.id): the one row with that id ──
+export async function changeRow(base: string, key: string, name: string, id: unknown, row: Record<string, unknown>) {
+  await oneRow(base, key, name, id, "PATCH", row);
+}
+export async function deleteRow(base: string, key: string, name: string, id: unknown) {
+  await oneRow(base, key, name, id, "DELETE");
+}
+async function oneRow(base: string, key: string, name: string, id: unknown, method: "PATCH" | "DELETE", row?: Record<string, unknown>) {
+  const doing = method === "PATCH" ? "change" : "delete";
+  if (id === undefined || id === null || id === "") throw new Error(`I don't know which row to ${doing}. Check the id you gave.`);
+  const t = await ticket(base, key);
+  let back: unknown;
+  try {
+    back = await fetcher(`${rest(base)}/rest/v1/${encodeURIComponent(name)}?id=eq.${encodeURIComponent(String(id))}`, {
+      method,
+      headers: { apikey: key, Authorization: `Bearer ${t ?? key}`, "Content-Type": "application/json", Prefer: "return=representation" },
+      body: row ? JSON.stringify(row) : undefined,
+    });
+  } catch (e) {
+    const { status, code, text } = said(e);
+    if (status === 0) throw new Error(`I couldn't ${doing} that. Check your connection and try again.`);
+    if (code === "P0001" && text) throw new Error(text); // the table's own rule explains itself (raise exception '…')
+    if ((status === 401 || status === 403 || code === "42501") && !t) throw new Error("Sign in first, then try again.");
+    if (status === 401 || status === 403 || code === "42501") throw new Error(`The ${name} table doesn't let you ${doing} that. Its rules in Supabase decide who can.`);
+    if (code === "23514" || code === "23502" || code === "22P02") throw new Error("Something here doesn't fit what's allowed. Check each part and try again.");
+    if (code === "23503") throw new Error("Other things still point to this, so it can't go yet.");
+    throw new Error(`I couldn't ${doing} that. Try again in a moment.`);
+  }
+  // The table's rules hide rows you can't touch, so nothing coming back means it wasn't yours (or is already gone).
+  if (Array.isArray(back) && !back.length) throw new Error(`That isn't there any more, or it isn't yours to ${doing}.`);
+  changes.set(changes.peek() + 1);
+}
 // ── → site is Ask("read-manifest", link: link): one of your Supabase functions ──
 /** Sends the named values to the function and gives back its answer. A function can explain a failure
  *  by answering { "error": "plain words" }, which becomes the Toast. */
@@ -840,6 +872,8 @@ export function sheet(build: () => Node[]) {
     s.setAttribute("role", "dialog");
     s.setAttribute("aria-modal", "true");
     s.append(...build());
+    // A button in a Sheet does its thing and the Sheet closes, like an action sheet.
+    s.addEventListener("click", (e) => { if ((e.target as Element | null)?.closest?.(".g-button")) queueMicrotask(() => close()); }, true);
     back.append(s);
     const close = () => { open.delete(close); stop(); back.remove(); };
     open.add(close);

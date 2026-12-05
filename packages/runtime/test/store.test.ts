@@ -272,6 +272,42 @@ Text(installed " installed")`);
     expect(problems(head + 'Screen(Home)\n  Button("a") → site is Ask(fn)')).toEqual([expect.stringContaining("Ask needs your function's name first")]);
     expect(problems('site is ""\nScreen(Home)\n  Button("a") → site is Ask("x", link: "y")')).toEqual([expect.stringContaining("asks a Supabase function")]);
   });
+  it("Change(…) and Delete(…) touch the one row with that id, say so when it isn't yours, and a button in a Sheet closes it", async () => {
+    const tick = () => new Promise((r) => setTimeout(r, 0));
+    const sent: { url: string; method?: string; body?: unknown }[] = [];
+    let found = true;
+    $.setFetch(async (url, init) => {
+      if (init?.method === "PATCH" || init?.method === "DELETE") { sent.push({ url, method: init.method, body: init.body ? JSON.parse(String(init.body)) : undefined }); return found ? [{ id: "a1" }] : []; }
+      return [];
+    });
+    const s = run(`supabase: "https://abc.supabase.co"
+supabaseKey: "sb_publishable_x"
+pick is "a1"
+Screen(Home)
+  Button("Hide") → Change("apps", pick, status: "hidden") then: Toast("Hidden")
+  Button("More") → Sheet
+    Button("Delete") → Delete("apps", pick)`);
+    const buttons = () => [...s.phone.querySelectorAll<HTMLElement>(".g-button")];
+    buttons()[0]!.click();
+    await tick(); await tick();
+    expect(sent[0]).toEqual({ url: "https://abc.supabase.co/rest/v1/apps?id=eq.a1", method: "PATCH", body: { status: "hidden" } });
+    expect(document.body.textContent).toContain("Hidden");
+    buttons()[1]!.click();
+    document.querySelector<HTMLElement>(".g-sheet .g-button")!.click();
+    await tick(); await tick();
+    expect(sent[1]).toMatchObject({ url: "https://abc.supabase.co/rest/v1/apps?id=eq.a1", method: "DELETE" });
+    expect(document.querySelector(".g-sheet")).toBeNull();
+    found = false;
+    await expect($.deleteRow("https://abc.supabase.co", "k", "apps", "a1")).rejects.toThrow("That isn't there any more, or it isn't yours to delete.");
+    await expect($.changeRow("https://abc.supabase.co", "k", "apps", "", { a: 1 })).rejects.toThrow("I don't know which row to change.");
+    s.app.stop();
+    const head = 'supabase: "https://a.supabase.co"\nsupabaseKey: "sb_publishable_x"\nnote is 1\n';
+    expect(problems(head + 'Screen(Home)\n  Text(Delete("x", 1))')).toEqual([expect.stringContaining("Delete(…) deletes a row in a table, so it goes after →")]);
+    expect(problems(head + 'Screen(Home)\n  Button("a") → Change("notes", done: true)')).toEqual([expect.stringContaining("Change needs to know which row")]);
+    expect(problems(head + 'Screen(Home)\n  Button("a") → Change("notes", note)')).toEqual([expect.stringContaining("Change needs at least one column: value")]);
+    expect(problems(head + 'Screen(Home)\n  Button("a") → Delete("notes", note, done: true)')).toEqual([expect.stringContaining("Delete removes the whole row")]);
+    expect(problems('note is 1\nScreen(Home)\n  Button("a") → Delete("notes", note)')).toEqual([expect.stringContaining('Delete("notes") deletes a row in a table')]);
+  });
   it("Upload(…) picks pictures, sends each to Supabase Storage as the signed-in person, keeps their web addresses, and can take one off", async () => {
     const sent: { url: string; type?: string; auth?: string }[] = [];
     $.setFetch(async (url, init) => {

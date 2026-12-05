@@ -209,6 +209,10 @@ export function validate(program: A.Program): CheckReport {
       report("error", nameOnly, `${c.name}(…) ${c.name === "Add" ? "adds a row to" : "saves a row in"} a table, so it goes after →, like Button("${c.name === "Add" ? "Send" : "Save"}") → ${c.name}("${c.args[0]?.kind === "Text" ? c.args[0].value : "notes"}", …).`);
       return;
     }
+    if (c.name === "Change" || c.name === "Delete") {
+      report("error", nameOnly, `${c.name}(…) ${c.name === "Change" ? "changes" : "deletes"} a row in a table, so it goes after →, like Button("${c.name === "Change" ? "Hide" : "Delete"}") → ${c.name === "Change" ? `Change("notes", note.id, done: true)` : `Delete("notes", note.id)`}.`);
+      return;
+    }
     if (c.name === "Ask") {
       report("error", nameOnly, `Ask(…) asks one of your Supabase functions and waits for the answer, so it goes after → and keeps the answer in a value, like Button("Fill in") → site is Ask("read-manifest", link: link).`);
       return;
@@ -356,6 +360,31 @@ export function validate(program: A.Program): CheckReport {
     }
     needsSupabase(table, `${a.name}("${table.value}") ${a.name === "Add" ? "adds to" : "saves in"} a table`);
   };
+  // → Change("notes", note.id, done: true) / → Delete("notes", note.id): the row whose id is that value.
+  const editRow = (a: A.Call, scope: Map<string, Decl>) => {
+    const nameOnly: A.Pos = { line: a.line, col: a.col, start: a.start, end: a.start + a.name.length };
+    const like = a.name === "Change" ? `Change("notes", note.id, done: true)` : `Delete("notes", note.id)`;
+    const table = a.args[0];
+    if (!(table?.kind === "Text" && isTable(table.value))) {
+      report("error", table ?? nameOnly, `${a.name} needs the table's name first, then which row (its id), like ${like}.`);
+      return;
+    }
+    const which = a.args[1];
+    if (!which || which.kind === "NamedArg") {
+      report("error", which ?? nameOnly, `${a.name} needs to know which row, so put its id after the table's name, like ${like}.`);
+      return;
+    }
+    value(which, scope);
+    const cols = a.args.slice(2);
+    if (a.name === "Change" && !cols.length) report("error", nameOnly, `Change needs at least one column: value to change, like Change("${table.value}", …, done: true).`);
+    if (a.name === "Delete" && cols.length) report("error", cols[0]!, `Delete removes the whole row, so it needs only the table and the row's id, like Delete("${table.value}", …).`);
+    else for (const c of cols) {
+      if (c.kind !== "NamedArg") { report("error", c, `Each part after the row's id is a column: value, like done: true.`); continue; }
+      if (!isTable(c.name)) report("error", c, `"${c.name}" can't be a column name. Use letters, numbers and _.`);
+      value(c.value, scope);
+    }
+    needsSupabase(table, `${a.name}("${table.value}") ${a.name === "Change" ? "changes" : "deletes"} a row in a table`);
+  };
   // → site is Ask("read-manifest", link: link): one of the app's Supabase functions, by name, with each name: value.
   const askFn = (a: A.Call, scope: Map<string, Decl>) => {
     const nameOnly: A.Pos = { line: a.line, col: a.col, start: a.start, end: a.start + a.name.length };
@@ -401,7 +430,7 @@ export function validate(program: A.Program): CheckReport {
         }
         if (a.with) value(a.with, scope);
         return;
-      case "Call": return a.name === "Add" || a.name === "Save" ? addRow(a, scope) : call(a, scope);
+      case "Call": return a.name === "Add" || a.name === "Save" ? addRow(a, scope) : a.name === "Change" || a.name === "Delete" ? editRow(a, scope) : call(a, scope);
       case "Chain": a.steps.forEach((s) => action(s, scope)); if (a.catch) action(a.catch, scope); return;
     }
   };

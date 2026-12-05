@@ -37,6 +37,8 @@ export const COMPONENT_HELP: Record<string, string> = {
   Button: "something to tap. Say what happens with →",
   Image: "a picture. Add about: \"…\" to describe it for people who can't see it",
   Upload: "a button to pick a picture and send it to your Supabase Storage. Upload(logo, to: \"pictures\") keeps its web address in logo. Add many for several pictures (a list), or video for a video",
+  Change: "Change(\"table\", row.id, column: value) changes one row, the one with that id: → Change(\"notes\", note.id, done: true)",
+  Delete: "Delete(\"table\", row.id) deletes one row, the one with that id: → Delete(\"notes\", note.id)",
   Save: "Save(\"table\", …) adds a row, or changes it if it's already there (the same key, like your own profile): → Save(\"profiles\", name: name)",
   Ask: "Ask(\"name\", …) asks one of your Supabase functions and waits for its answer: → site is Ask(\"read-manifest\", link: link)",
   Video: "a short video. It plays by itself, without sound, while it's on screen. Add about: \"…\" to describe it",
