@@ -21,6 +21,14 @@ export const components: Tile[] = [
   { name: "Sheet", tall: true, code: `Button("Open a Sheet") → Sheet\n  Title("A drawer")\n  Text("Tap outside it to close.") {gray}` },
 ];
 
+/** Components that came after the first 15, while building Drop. */
+export const more: Tile[] = [
+  { name: "Meter", code: `left is 14\n\nMeter(left, of: 20) {green}\nMeter(5, of: 20) {amber}\nMeter(1, of: 20) {red}\nButton("Spend 2") {ghost} → left is left - 2` },
+  { name: "Stars", code: `Stars(4.7)\nStars(myStars, pick) → Toast("Thanks for rating")` },
+  { name: "Steps", code: `Steps(2, "Sign in", "Your app", Check)` },
+  { name: "Choice", code: `kind is "Games"\n\nChoice(kind, Games, Tools, Health)\nText("Showing " kind) {gray}` },
+];
+
 export const motions: Tile[] = [
   { name: "Lift (built in)", code: `Card → Toast("Tapped")\n  Title("Point at me")\n  Text("A Card with → lifts and presses by itself.") {gray}` },
   { name: "hover: glow", code: `Card {hover: glow}\n  Title("Glow")\n  Text("A soft accent glow under the mouse.") {gray}` },

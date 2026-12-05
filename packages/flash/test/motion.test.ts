@@ -40,9 +40,9 @@ describe("Motion: mistakes in plain English", () => {
     expect(all('Card {tlit}\n  Title("A")')[0]).toContain("Did you mean tilt?"));
 });
 
-import { components, motions, threeD } from "../examples/gallery";
+import { components, more, motions, threeD } from "../examples/gallery";
 describe("Studio's Components page: every tile's code is clean", () => {
   it("there is a tile for each of the 15 components", () => expect(components.map((t) => t.name)).toHaveLength(15));
-  for (const t of [...components, ...motions, ...threeD])
+  for (const t of [...components, ...more, ...motions, ...threeD])
     it(`${t.name} compiles with no problems`, () => expect(all(t.code)).toEqual([]));
 });

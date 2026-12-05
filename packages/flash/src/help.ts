@@ -49,6 +49,8 @@ export const COMPONENT_HELP: Record<string, string> = {
   Toggle: "an on/off switch. It changes its value by itself: Toggle(\"Dark mode\", darkMode)",
   Stars: "a rating out of 5, painted in stars: Stars(app.rating). Add pick to let people tap one: Stars(myStars, pick) → Save(\"ratings\", stars: myStars)",
   Meter: "a bar filled by how much there is, out of a whole: Meter(balance, of: 50) {green}. Without of:, it's out of 100",
+  Steps: "a bar of steps, with the one you're on lit: Steps(2, \"Sign in\", \"Your app\", Check)",
+  Choice: "pills to pick one from. It changes its value by itself: Choice(kind, Games, Tools)",
   Divider: "a thin line between things",
   Loader: "a spinner that shows something is loading",
   Toast: "a short pop-up message, usually after →",

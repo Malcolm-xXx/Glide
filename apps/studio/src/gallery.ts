@@ -3,7 +3,7 @@
 
 import * as runtime from "@glide-dev/runtime/src/index";
 import { compile, lex, COMPONENT_HELP } from "@glide-dev/flash";
-import { components, motions, threeD, type Tile } from "@glide-dev/flash/examples/gallery";
+import { components, more, motions, threeD, type Tile } from "@glide-dev/flash/examples/gallery";
 import "./phone"; // pretend internet for example.com
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -51,6 +51,7 @@ export function mountGallery() {
   if (done) return;
   done = true;
   document.getElementById("gallery")!.replaceChildren(...components.map((t, i) => tile(t, i, false)));
+  document.getElementById("gallery-more")!.replaceChildren(...more.map((t, i) => tile(t, components.length + i, false)));
   document.getElementById("gallery-motion")!.replaceChildren(...motions.map((t, i) => tile(t, i, true)));
   document.getElementById("gallery-3d")!.replaceChildren(...threeD.map((t, i) => tile(t, i, true)));
 }
