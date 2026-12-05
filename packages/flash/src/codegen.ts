@@ -87,7 +87,7 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
   // Sending a code, signing in and Add(…) wait for the internet, so their whole chain waits too.
   const where = () => `${q(conf.supabase ?? "")}, ${q(conf.supabaseKey ?? "")}`;
   const asks = (a: A.SingleAction): a is A.SetValue & { value: A.Call } => a.kind === "Set" && a.value.kind === "Call" && a.value.name === "Ask";
-  const waits = (a: A.SingleAction) => (a.kind === "Do" && ACCOUNT.includes(a.name)) || (a.kind === "Call" && a.name === "Add") || asks(a);
+  const waits = (a: A.SingleAction) => (a.kind === "Do" && ACCOUNT.includes(a.name)) || (a.kind === "Call" && (a.name === "Add" || a.name === "Save")) || asks(a);
   const step = (a: A.SingleAction): string => {
     switch (a.kind) {
       case "Route": return `$.go(${q(a.path)}${a.with ? `, ${value(a.with)}` : ""})`;
@@ -108,10 +108,10 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
       case "Call":
         if (a.name === "Toast") return `$.toast($.str(${a.args[0] && a.args[0].kind !== "NamedArg" ? value(a.args[0]) : '""'}))`;
         if (a.name === "Sheet") return `$.sheet(() => [${kids(a.args, 3).join(", ")}])`;
-        if (a.name === "Add") {
+        if (a.name === "Add" || a.name === "Save") { // Save: add the row, or change it if it's already there (same key)
           const name = a.args[0]?.kind === "Text" ? a.args[0].value : "";
           const row = a.args.filter((x): x is A.NamedArg => x.kind === "NamedArg").map((x) => `${q(x.name)}: ${value(x.value)}`);
-          return `await $.addRow(${where()}, ${q(name)}, { ${row.join(", ")} })`;
+          return `await $.addRow(${where()}, ${q(name)}, { ${row.join(", ")} }${a.name === "Save" ? ", true" : ""})`;
         }
         return "";
     }

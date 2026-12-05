@@ -205,8 +205,8 @@ export function validate(program: A.Program): CheckReport {
   let scene: { described: boolean } | null = null; // the Scene we're inside, if any
   const call = (c: A.Call, outer: Map<string, Decl>) => {
     const nameOnly: A.Pos = { line: c.line, col: c.col, start: c.start, end: c.start + c.name.length }; // underline just the name
-    if (c.name === "Add") {
-      report("error", nameOnly, `Add(…) adds a row to a table, so it goes after →, like Button("Send") → Add("${c.args[0]?.kind === "Text" ? c.args[0].value : "notes"}", …).`);
+    if (c.name === "Add" || c.name === "Save") {
+      report("error", nameOnly, `${c.name}(…) ${c.name === "Add" ? "adds a row to" : "saves a row in"} a table, so it goes after →, like Button("${c.name === "Add" ? "Send" : "Save"}") → ${c.name}("${c.args[0]?.kind === "Text" ? c.args[0].value : "notes"}", …).`);
       return;
     }
     if (c.name === "Ask") {
@@ -344,17 +344,17 @@ export function validate(program: A.Program): CheckReport {
     const nameOnly: A.Pos = { line: a.line, col: a.col, start: a.start, end: a.start + a.name.length };
     const table = a.args[0];
     if (!(table?.kind === "Text" && isTable(table.value))) {
-      report("error", table ?? nameOnly, `Add needs the table's name first, then each column: value, like Add("notes", text: note).`);
+      report("error", table ?? nameOnly, `${a.name} needs the table's name first, then each column: value, like ${a.name}("notes", text: note).`);
       return;
     }
     const cols = a.args.slice(1);
-    if (!cols.length) report("error", nameOnly, `Add needs at least one column: value after the table, like Add("${table.value}", name: name).`);
+    if (!cols.length) report("error", nameOnly, `${a.name} needs at least one column: value after the table, like ${a.name}("${table.value}", name: name).`);
     for (const c of cols) {
-      if (c.kind !== "NamedArg") { report("error", c, `Each part of Add is a column: value, like name: appName.`); continue; }
+      if (c.kind !== "NamedArg") { report("error", c, `Each part of ${a.name} is a column: value, like name: appName.`); continue; }
       if (!isTable(c.name)) report("error", c, `"${c.name}" can't be a column name. Use letters, numbers and _.`);
       value(c.value, scope);
     }
-    needsSupabase(table, `Add("${table.value}") adds to a table`);
+    needsSupabase(table, `${a.name}("${table.value}") ${a.name === "Add" ? "adds to" : "saves in"} a table`);
   };
   // → site is Ask("read-manifest", link: link): one of the app's Supabase functions, by name, with each name: value.
   const askFn = (a: A.Call, scope: Map<string, Decl>) => {
@@ -401,7 +401,7 @@ export function validate(program: A.Program): CheckReport {
         }
         if (a.with) value(a.with, scope);
         return;
-      case "Call": return a.name === "Add" ? addRow(a, scope) : call(a, scope);
+      case "Call": return a.name === "Add" || a.name === "Save" ? addRow(a, scope) : call(a, scope);
       case "Chain": a.steps.forEach((s) => action(s, scope)); if (a.catch) action(a.catch, scope); return;
     }
   };

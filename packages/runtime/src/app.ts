@@ -201,13 +201,13 @@ async function ticket(base: string, key: string): Promise<string | undefined> {
   } catch { holdSession(null); return undefined; }
 }
 
-// ── → Add("table", column: value): a new row ─────────────────
-export async function addRow(base: string, key: string, name: string, row: Record<string, unknown>) {
+// ── → Add("table", column: value): a new row. → Save(…): the same, or changes the row already there with that key ──
+export async function addRow(base: string, key: string, name: string, row: Record<string, unknown>, save = false) {
   const t = await ticket(base, key);
   try {
     await fetcher(`${rest(base)}/rest/v1/${encodeURIComponent(name)}`, {
       method: "POST",
-      headers: { apikey: key, Authorization: `Bearer ${t ?? key}`, "Content-Type": "application/json", Prefer: "return=minimal" },
+      headers: { apikey: key, Authorization: `Bearer ${t ?? key}`, "Content-Type": "application/json", Prefer: save ? "resolution=merge-duplicates,return=minimal" : "return=minimal" },
       body: JSON.stringify(row),
     });
   } catch (e) {
@@ -215,7 +215,7 @@ export async function addRow(base: string, key: string, name: string, row: Recor
     if (status === 0) throw new Error("I couldn't send that. Check your connection and try again.");
     if (code === "P0001" && text) throw new Error(text); // the table's own rule explains itself (raise exception '…')
     if ((status === 401 || status === 403 || code === "42501") && !t) throw new Error("Sign in first, then try again.");
-    if (status === 401 || status === 403 || code === "42501") throw new Error(`The ${name} table doesn't let you add to it. Its rules in Supabase decide who can.`);
+    if (status === 401 || status === 403 || code === "42501") throw new Error(`The ${name} table doesn't let you ${save ? "save" : "add"} to it. Its rules in Supabase decide who can.`);
     if (code === "23514" || code === "23502" || code === "22P02") throw new Error("Something here doesn't fit what's allowed. Check each part and try again.");
     if (code === "23505") throw new Error("This is already there.");
     throw new Error("I couldn't send that. Try again in a moment.");

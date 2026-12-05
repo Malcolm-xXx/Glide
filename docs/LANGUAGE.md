@@ -214,6 +214,14 @@ Button("Send") → Add("submissions", name: appName, link: link) then: Toast("Se
 
 Each `column: value` fills one column. Who may add is decided by the table's rules in Supabase. If it fails, a Toast says why in plain words, unless you say what to do with `catch:`. Tables using it read again by themselves afterwards.
 
+**Saving a row.** `Save` is like `Add`, but if the row is already there (the same key), it changes it instead of adding another. It suits one-per-person rows, like a profile whose key is whoever is signed in:
+
+```
+Button("Save") → Save("profiles", name: myName, bio: bio) then: Toast("Saved")
+```
+
+The table's rules in Supabase need to let people both add and change their own row.
+
 **Asking your own function.** Some work has to happen on a server, like reading another website. Write it as a Supabase Edge Function, then `Ask` it by name and keep its answer in a value:
 
 ```
@@ -271,6 +279,7 @@ Add `swipe` for slides you swipe through, or `tiles` for small tiles side by sid
 | `→ signIn[code]` | check the code and sign in |
 | `→ signOut` | sign out on this phone |
 | `→ Add("notes", text: note)` | add a row to a table |
+| `→ Save("profiles", name: myName)` | add a row, or change it if it's already there |
 | `→ site is Ask("read-manifest", link: link)` | ask your Supabase function, keep its answer in `site` |
 
 After an action you can chain more with `then:`, and handle failure with `catch:`:
