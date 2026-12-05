@@ -31,6 +31,7 @@ describe("Nav picks icons from words", () => {
   it("Apps gets a grid", () => expect(iconFor("Apps").html).toContain("rect"));
   it("Queue, History and Team get icons, not letters", () => expect(["Queue", "History", "Team"].map((w) => iconFor(w).kind)).toEqual(["icon", "icon", "icon"]));
   it("Overview and Log get icons, not letters", () => expect(["Overview", "Log"].map((w) => iconFor(w).kind)).toEqual(["icon", "icon"]));
+  it("Reported gets a flag, not the chart Overview has", () => expect(iconFor("Reported").html).not.toBe(iconFor("Overview").html));
   it("an unknown word falls back to its first letter", () => {
     const r = iconFor("Zebra");
     expect(r.kind).toBe("letter");
