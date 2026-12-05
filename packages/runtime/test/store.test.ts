@@ -225,6 +225,41 @@ Text(installed " installed")`);
     expect(asked.some((a) => a.url === "https://abc.supabase.co/auth/v1/logout" && a.auth === "Bearer tok")).toBe(true);
     expect([...phone.querySelectorAll(".g-text")].some((t) => t.textContent?.startsWith("Hi"))).toBe(false);
   });
+  it("an expired sign-in is renewed once, however many tables ask at the same time", async () => {
+    const asked: { url: string; auth?: string }[] = [];
+    $.setFetch(async (url, init) => {
+      asked.push({ url, auth: ((init?.headers ?? {}) as Record<string, string>).Authorization });
+      if (url.endsWith("/auth/v1/verify")) return { access_token: "old", refresh_token: "r1", expires_at: Date.now() / 1000 - 10, user: { id: "u3", email: "lee@example.com" } };
+      if (url.includes("grant_type=refresh_token")) {
+        await new Promise((r) => setTimeout(r, 5));
+        return { access_token: "new", refresh_token: "r2", expires_at: Date.now() / 1000 + 3600, user: { id: "u3", email: "lee@example.com" } };
+      }
+      return [];
+    });
+    const tick = () => new Promise((r) => setTimeout(r, 0));
+    const { phone } = run(`supabase: "https://abc.supabase.co"
+supabaseKey: "sb_publishable_x"
+notes is Data("notes")
+tasks is Data("tasks")
+pins is Data("pins")
+Screen(Home)
+  Input(email, hint: "Email")
+  Input(code, hint: "Code")
+  Button("Code") → sendCode[email]
+  Button("In") → signIn[code]`);
+    const [emailIn, codeIn] = [...phone.querySelectorAll<HTMLInputElement>("input")];
+    emailIn!.value = "lee@example.com"; emailIn!.dispatchEvent(new Event("input"));
+    const [codeBtn, inBtn] = [...phone.querySelectorAll<HTMLElement>(".g-button")];
+    codeBtn!.click(); await tick();
+    codeIn!.value = "123456"; codeIn!.dispatchEvent(new Event("input"));
+    inBtn!.click();
+    for (let i = 0; i < 6; i++) { await tick(); await new Promise((r) => setTimeout(r, 5)); }
+    expect(asked.filter((a) => a.url.includes("grant_type=refresh_token")).length).toBe(1);
+    const reads = asked.filter((a) => a.url.includes("/rest/v1/") && a.auth?.startsWith("Bearer ") && a.auth !== "Bearer sb_publishable_x");
+    expect(reads.length).toBeGreaterThan(0);
+    expect(reads.every((a) => a.auth === "Bearer new")).toBe(true);
+    $.signOut("https://abc.supabase.co", "sb_publishable_x");
+  });
   it("opening the email's sign-in link signs in, tidies the address, and a rejected sign-in signs out quietly", async () => {
     $.setFetch(async (url) => (url.endsWith("/auth/v1/user") ? { id: "u2", email: "kim@example.com" } : []));
     const host = document.createElement("div"); host.id = "app";

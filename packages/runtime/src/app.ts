@@ -189,16 +189,22 @@ export async function signOut(base: string, key: string) {
   if (s) auth(base, key, "logout", {}, s.access_token).catch(() => { /* signed out here either way */ });
 }
 
-/** A fresh sign-in token, renewed when the old one has run out. */
+/** A fresh sign-in token, renewed when the old one has run out.
+ *  Everything asking at once shares one renewal: each refresh token works once, so a second renewal would sign people out. */
+let renewing: Promise<string | undefined> | null = null;
 async function ticket(base: string, key: string): Promise<string | undefined> {
   const s = session.peek();
   if (!s) return undefined;
   if (s.expires_at - 60 > Date.now() / 1000) return s.access_token;
-  try {
-    const next = await auth(base, key, "token?grant_type=refresh_token", { refresh_token: s.refresh_token }) as Session;
-    holdSession(next);
-    return next.access_token;
-  } catch { holdSession(null); return undefined; }
+  renewing ??= (async () => {
+    try {
+      const next = await auth(base, key, "token?grant_type=refresh_token", { refresh_token: s.refresh_token }) as Session;
+      holdSession(next);
+      return next.access_token;
+    } catch { holdSession(null); return undefined; }
+    finally { renewing = null; }
+  })();
+  return renewing;
 }
 
 // ── → Add("table", column: value): a new row. → Save(…): the same, or changes the row already there with that key ──
