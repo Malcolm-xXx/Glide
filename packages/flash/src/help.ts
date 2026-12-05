@@ -40,7 +40,7 @@ export const COMPONENT_HELP: Record<string, string> = {
   Change: "Change(\"table\", row.id, column: value) changes one row, the one with that id: → Change(\"notes\", note.id, done: true)",
   Delete: "Delete(\"table\", row.id) deletes one row, the one with that id: → Delete(\"notes\", note.id)",
   Save: "Save(\"table\", …) adds a row, or changes it if it's already there (the same key, like your own profile): → Save(\"profiles\", name: name)",
-  Ask: "Ask(\"name\", …) asks one of your Supabase functions and waits for its answer: → site is Ask(\"read-manifest\", link: link)",
+  Ask: "Ask(\"name\", …) asks one of your Supabase functions and waits for its answer, then reads your tables again: → site is Ask(\"read-manifest\", link: link)",
   Video: "a short video. It plays by itself, without sound, while it's on screen. Add about: \"…\" to describe it",
   Model: "a 3D model (.glb or .gltf) you can turn with a finger and pinch to zoom. Add about: \"…\" to describe it",
   Badge: "a small label, like \"New\"",

@@ -240,6 +240,19 @@ Text(installed " installed")`);
     expect(host.querySelector(".g-text")!.textContent).toBe("out");
     app.stop();
   });
+  it("after Ask(…) the tables are read again, since a function may have changed them", async () => {
+    let reads = 0;
+    $.setFetch(async (url) => { if (url.includes("/rest/v1/builders")) { reads++; return [{ verified: reads > 1 }]; } return { ok: true }; });
+    const tick = () => new Promise((r) => setTimeout(r, 0));
+    const { phone } = run('supabase: "https://abc.supabase.co"\nsupabaseKey: "sb_publishable_x"\nprofile is Data("builders", one)\ncheck is ""\nScreen(Home)\n  Text("Verified") if profile.verified\n  Button("Check") → check is Ask("verify-site")');
+    await tick(); await tick();
+    expect(reads).toBe(1);
+    expect(phone.textContent).not.toContain("Verified");
+    phone.querySelector<HTMLElement>(".g-button")!.click();
+    await tick(); await tick(); await tick();
+    expect(reads).toBe(2);
+    expect(phone.textContent).toContain("Verified");
+  });
   it("Ask(\"function\", …) sends values to a Supabase function, keeps its answer, and says its error in plain words", async () => {
     const asked: { url: string; body: unknown }[] = [];
     $.setFetch(async (url, init) => {

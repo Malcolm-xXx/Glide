@@ -260,11 +260,13 @@ async function oneRow(base: string, key: string, name: string, id: unknown, meth
 export async function ask(base: string, key: string, name: string, body: Record<string, unknown>): Promise<unknown> {
   const t = await ticket(base, key);
   try {
-    return await fetcher(`${rest(base)}/functions/v1/${encodeURIComponent(name)}`, {
+    const back = await fetcher(`${rest(base)}/functions/v1/${encodeURIComponent(name)}`, {
       method: "POST",
       headers: { apikey: key, Authorization: `Bearer ${t ?? key}`, "Content-Type": "application/json" },
       body: JSON.stringify(body),
     });
+    changes.set(changes.peek() + 1); // a function may have changed your tables, so they're read again
+    return back;
   } catch (e) {
     const { status } = said(e);
     const words = e instanceof Refused && e.body && typeof e.body === "object" ? (e.body as { error?: unknown }).error : undefined;
