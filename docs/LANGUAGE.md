@@ -159,6 +159,12 @@ Card if category is "All" or app.category is category
 
 `Stars(app.rating)` shows the number, then five stars painted up to it, out of 5: 4.7 fills four and most of the fifth. Screen readers hear "4.7 out of 5 stars".
 
+Add `pick` to let people give a rating: `Stars(myStars, pick)` shows five stars to tap. Tapping the third sets `myStars` to 3, then does what → says:
+
+```
+Stars(myStars, pick) → Save("ratings", app: app.id, stars: myStars) then: Toast("Thanks for rating")
+```
+
 Add `{tiles}` to set a Choice out as a grid of tiles, for picking from many: `Choice(kind, Games, Tools, Health, Money) {tiles}`.
 
 `Video("intro.mp4", about: "A quick look at the app")` plays a short video without sound, on a loop, only while it's on screen. If the phone asks for less motion, it waits for a tap on play.

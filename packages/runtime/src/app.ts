@@ -407,7 +407,8 @@ export const Title = (text: Get<unknown>, o: Opts) => live(el("h2", "g-title", o
 export const Text = (text: Get<unknown>, o: Opts) => live(el("p", "g-text", o), text);
 export const Badge = (text: Get<unknown>, o: Opts) => live(el("span", "g-badge", o), text);
 /** Stars(app.rating): the number, then five stars painted up to it, out of 5: 4.7 fills four and most of the fifth. */
-export function Stars(value: Get<unknown>, o: Opts) {
+export function Stars(value: Get<unknown>, o: Opts, pick?: Signal<unknown>) {
+  if (pick) return pickStars(pick, o);
   const e = el("span", "g-stars", o);
   e.setAttribute("role", "img");
   const num = el("span", "g-stars-num"), box = el("span", "g-stars-box");
@@ -423,6 +424,26 @@ export function Stars(value: Get<unknown>, o: Opts) {
     e.setAttribute("aria-label", `${n} out of 5 stars`);
   });
   return e;
+}
+/** Stars(myStars, pick): five stars to tap. Tapping the third sets myStars to 3, then does what → says. */
+function pickStars(value: Signal<unknown>, o: Opts) {
+  const tap = o.tap;
+  const row = el("div", "g-stars g-stars-pick", { ...o, tap: undefined });
+  row.setAttribute("role", "radiogroup");
+  row.setAttribute("aria-label", "Your rating");
+  const stars = [1, 2, 3, 4, 5].map((n) => {
+    const b = el("button", "g-star", { tap: () => { value.set(n); tap?.(); } });
+    b.setAttribute("role", "radio");
+    b.setAttribute("aria-label", `${n} star${n > 1 ? "s" : ""}`);
+    b.textContent = "★";
+    return b;
+  });
+  effect(() => {
+    const now = Number(value()) || 0;
+    stars.forEach((b, i) => { b.classList.toggle("g-on", i < now); b.setAttribute("aria-checked", String(i + 1 === now)); });
+  });
+  row.append(...stars);
+  return row;
 }
 export function Button(text: Get<unknown>, o: Opts) {
   const e = live(el("button", "g-button", o), text);

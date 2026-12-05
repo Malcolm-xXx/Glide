@@ -218,7 +218,12 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
         }
         return `$.List(${opts(c)}, ${block(kids(c.args, depth), depth)}${swipe})`;
       }
-      case "Title": case "Text": case "Badge": case "Button": case "Stars":
+      case "Stars": {
+        const v = pos.find((a) => !isOption(a, ["pick"]));
+        if (pos.some((a) => isOption(a, ["pick"])) && v?.kind === "Ref") return `$.Stars(${getter(v)}, ${opts(c)}, ${ident(v.path[0]!)})`;
+        return `$.Stars(${getter(v)}, ${opts(c)})`;
+      }
+      case "Title": case "Text": case "Badge": case "Button":
         return `$.${c.name}(${getter(pos[0])}, ${opts(c)})`;
       case "Image": {
         const src = pos.find((a) => !isOption(a, ["lazy"]));
@@ -297,6 +302,9 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
     if (c.kind === "Call" && (c.name === "Input" || c.name === "Toggle" || c.name === "Upload"))
       for (const a of c.args) if (a.kind === "Ref" && a.path.length === 1 && !isName(a.path[0]!) && !signals.has(a.path[0]!) && !isOption(a, ["many", "video"]))
         signals.set(a.path[0]!, `$.signal(${c.name === "Toggle" ? "false" : c.name === "Upload" && c.args.some((x) => x.kind === "Ref" && isOption(x, ["many"])) ? "[]" : '""'})`);
+    // Stars(myStars, pick): no stars picked yet.
+    if (c.kind === "Call" && c.name === "Stars" && c.args.some((a) => isOption(a, ["pick"])))
+      for (const a of c.args) if (a.kind === "Ref" && a.path.length === 1 && !isOption(a, ["pick"]) && !isName(a.path[0]!) && !signals.has(a.path[0]!)) signals.set(a.path[0]!, "$.signal(0)");
     // Choice(category, All, Games): category starts on the first choice.
     const first = c.kind === "Call" && c.name === "Choice" ? c.args[0] : undefined;
     if (first?.kind === "Ref" && first.path.length === 1 && !isName(first.path[0]!) && !signals.has(first.path[0]!)) {

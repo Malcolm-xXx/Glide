@@ -33,7 +33,7 @@ const INSTALLS = ["auto", "off"];
 /** The word: settings each component understands inside ( ). */
 export const NAMED: Record<string, string[]> = { Screen: ["fallback"], Input: ["hint"], Image: ["about", "fallback"], Model: ["about"], Video: ["about"], Upload: ["to", "hint"], Scene: ["about"], Data: ["where", "sort"] };
 /** Plain words a component takes as an option, not a value. */
-const OPTIONS: Record<string, string[]> = { Nav: ["bottom", "top"], Image: ["lazy"], List: ["swipe", "tiles"], Light: ["sun", "soft"], Camera: ["orbit", "still"], Data: ["newest", "highest", "one"], Upload: ["many", "video"] };
+const OPTIONS: Record<string, string[]> = { Nav: ["bottom", "top"], Image: ["lazy"], List: ["swipe", "tiles"], Light: ["sun", "soft"], Camera: ["orbit", "still"], Data: ["newest", "highest", "one"], Upload: ["many", "video"], Stars: ["pick"] };
 /** Components whose plain name argument is the value they change by themselves. */
 const SELF_CHANGING = new Set(["Input", "Toggle", "Choice", "Upload"]);
 const LITERALS = new Set(["true", "false"]);
@@ -103,7 +103,9 @@ export function validate(program: A.Program): CheckReport {
     if (!n || typeof n !== "object") return;
     if (Array.isArray(n)) return n.forEach(findSelfChanging);
     const node = n as A.Call;
-    if (node.kind === "Call" && SELF_CHANGING.has(node.name))
+    // Stars(myStars, pick): tapping a star sets myStars, so pick makes Stars set up its value too.
+    const picks = node.kind === "Call" && node.name === "Stars" && node.args.some((a) => a.kind === "Ref" && a.path.length === 1 && a.path[0] === "pick");
+    if (node.kind === "Call" && (SELF_CHANGING.has(node.name) || picks))
       for (const a of node.args)
         if (a.kind === "Ref" && a.path.length === 1 && !isName(a.path[0]!) && !global.has(a.path[0]!) && !OPTIONS[node.name]?.includes(a.path[0]!))
           declare(global, { name: a.path[0]!, line: a.line, start: a.start, end: a.end, how: "input" });

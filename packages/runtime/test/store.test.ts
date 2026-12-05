@@ -308,6 +308,19 @@ Screen(Home)
     expect(problems(head + 'Screen(Home)\n  Button("a") → Delete("notes", note, done: true)')).toEqual([expect.stringContaining("Delete removes the whole row")]);
     expect(problems('note is 1\nScreen(Home)\n  Button("a") → Delete("notes", note)')).toEqual([expect.stringContaining('Delete("notes") deletes a row in a table')]);
   });
+  it("Stars(myStars, pick) are five stars to tap: tapping one sets the value and does what → says", () => {
+    const s = run('Screen(Home)\n  Stars(myStars, pick) → Toast("Thanks")\n  Text(myStars)');
+    const stars = [...s.phone.querySelectorAll<HTMLElement>(".g-star")];
+    expect(stars).toHaveLength(5);
+    expect(s.phone.querySelector(".g-text")!.textContent).toBe("0");
+    stars[3]!.click();
+    expect(s.phone.querySelector(".g-text")!.textContent).toBe("4");
+    expect(stars.filter((b) => b.classList.contains("g-on"))).toHaveLength(4);
+    expect(stars[3]!.getAttribute("aria-checked")).toBe("true");
+    expect(document.body.textContent).toContain("Thanks");
+    s.app.stop();
+    expect(problems('Screen(Home)\n  Stars(rating)')).toEqual([expect.stringContaining('"rating"')]);
+  });
   it("Upload(…) picks pictures, sends each to Supabase Storage as the signed-in person, keeps their web addresses, and can take one off", async () => {
     const sent: { url: string; type?: string; auth?: string }[] = [];
     $.setFetch(async (url, init) => {
