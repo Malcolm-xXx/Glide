@@ -148,6 +148,7 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
         else if (SIZES.includes(w)) style["font-size"] = `var(--g-${w})`;
         else if (w === "bold") cls.push("g-bold");
         else if (w === "ghost") cls.push("g-ghost");
+        else if (w === "private") cls.push("g-private"); // an Input that shows dots, not what's typed
         else if (MOTION_WORDS.includes(w)) cls.push(`g-${w}`);
         else if (LAYOUT_WORDS.includes(w)) cls.push(`g-${w === "row" ? "across" : w}`);
         else if (w === "spin") { /* Model reads it itself */ }

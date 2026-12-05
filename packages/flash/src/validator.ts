@@ -21,7 +21,7 @@ export const MOTION_WORDS = ["tilt", "flip", "depth"];
 export const MODEL_WORDS = ["spin"];
 /** Layout looks: {icon} makes an Image a rounded app icon, {row} lays a Card's parts side by side, {tiles} sets a Choice out as a grid of tiles. */
 export const LAYOUT_WORDS = ["icon", "row", "sticky", "clear", "round", "tiles", "whole"];
-export const STYLE_WORDS = [...SIZES, ...COLORS, "bold", "ghost", ...MOTION_WORDS, ...MODEL_WORDS, ...LAYOUT_WORDS];
+export const STYLE_WORDS = [...SIZES, ...COLORS, "bold", "ghost", "private", ...MOTION_WORDS, ...MODEL_WORDS, ...LAYOUT_WORDS];
 export const ANIMATIONS = ["fade", "slide-up", "pop"];
 /** The word: settings inside { }, and the words each one takes. */
 export const MOTIONS: Record<string, string[]> = { animate: ANIMATIONS, hover: ["lift", "glow", "none"], tap: ["press", "none"], on: ["scroll"] };
@@ -159,6 +159,7 @@ export function validate(program: A.Program): CheckReport {
       case "Ref": {
         const word = s.path.join(".");
         if (STYLE_WORDS.includes(word)) {
+          if (word === "private" && c.name !== "Input") report("warning", s, `private hides what's typed in an Input, so it does nothing on ${c.name}.`);
           if (word === "ghost" && c.name !== "Button") report("warning", s, `ghost only changes how a Button looks, so it does nothing on ${c.name}.`);
           if (word === "spin" && c.name !== "Model" && c.name !== "Camera") report("warning", s, `spin turns a 3D Model (or a Scene's Camera), so it does nothing on ${c.name}.`);
           if (word === "icon" && c.name !== "Image") report("warning", s, `icon makes an Image look like an app icon, so it does nothing on ${c.name}.`);

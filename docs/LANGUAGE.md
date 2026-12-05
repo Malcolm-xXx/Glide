@@ -114,6 +114,7 @@ The address bar follows the screens: `/today` opens Today, refresh keeps you whe
 | a hex: `#00C9A7` | the same, exact color |
 | `bold` | thick text |
 | `ghost` | outline-only button |
+| `private` on an Input | shows dots, not what's typed, and the phone doesn't remember it: `Input(pin, hint: "Your PIN") {private}` |
 | `icon` | an Image becomes a rounded app icon; size words make it bigger |
 | `row` | a Card's parts sit side by side; Titles and Texts next to each other stack in the middle |
 | `sticky` | stays in view at the bottom while you scroll (an Install button) |

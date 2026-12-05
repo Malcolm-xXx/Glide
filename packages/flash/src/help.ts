@@ -64,6 +64,7 @@ export const WORD_HELP: Record<string, string> = {
   ...Object.fromEntries(ANIMATIONS.map((a) => [a, `an animation: it appears with a ${a} motion`])),
   bold: "thick text",
   ghost: "an outline-only Button",
+  private: "an Input that shows dots instead of what's typed, like a PIN or a key",
   animate: "how it moves when it appears: fade, slide-up or pop",
   hover: "hover: what happens when the mouse is on it: lift, glow or none",
   tap: "tap: what happens when you press it: press (shrinks a little) or none",

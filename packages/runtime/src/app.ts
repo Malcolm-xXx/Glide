@@ -578,7 +578,10 @@ function view3d(e: HTMLElement, spec: () => Spec3D, words: () => string) {
 
 export function Input(value: Signal<unknown>, hint: Get<unknown> | undefined, o: Opts) {
   const e = el("input", "g-input", o);
-  e.type = "text";
+  // {private}: dots instead of what's typed, never remembered or spell-checked (a PIN, a key)
+  const hide = o.cls?.includes("g-private") ?? false;
+  e.type = hide ? "password" : "text";
+  if (hide) { e.autocomplete = "off"; e.spellcheck = false; e.setAttribute("autocapitalize", "off"); }
   e.addEventListener("input", () => value.set(e.value));
   effect(() => { const v = str(value()); if (e.value !== v) e.value = v; });
   effect(() => { e.placeholder = str(hint?.()); e.setAttribute("aria-label", str(hint?.()) || "Text"); });

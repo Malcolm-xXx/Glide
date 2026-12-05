@@ -62,6 +62,10 @@ describe("Validator: values must be set up", () => {
     expect(all('apps is Data("https://x.com")\nList(each app in apps)\n  Text(app.name)')).toEqual([]);
     expect(one('apps is Data("https://x.com")\nList(each app in apps)\n  Text(app.name)\nText(app.name)')).toContain('Line 4: I can\'t find "app"');
   });
+  it("private hides an Input's text, and only an Input's", () => {
+    expect(all('Input(pin) {private}')).toEqual([]);
+    expect(one('Text("x") {private}')).toBe("warning: Line 1: private hides what's typed in an Input, so it does nothing on Text.");
+  });
   it("Input and Toggle set up their own value", () => expect(all('Input(name)\nTitle("Hi " name)\nToggle("Dark", dark)')).toEqual([]));
   it("screen names, labels, pictures and true/false aren't values", () =>
     expect(all('Screen(Home, fallback: Error)\nNav(bottom, Home → /, Saved apps → /saved)\non is true\nImage(placeholder.png, about: "x")')).toEqual([]));
