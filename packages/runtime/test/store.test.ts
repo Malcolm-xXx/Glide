@@ -572,7 +572,7 @@ Screen(Home)
     expect(problems('Screen(Home)\n  Text("Hi") {tiles}')[0]).toContain("tiles sets a Choice out as a grid");
   });
   it("Meter fills to how much of the whole there is, stays between empty and full, and can be colored", () => {
-    const { phone } = run('left is 12\nScreen(Home)\n  Meter(left, of: 20) {green}\n  Meter(150)\n  Meter(left, of: 0)\n  Button("Spend") → left is left - 15');
+    const { phone } = run('left is 12\nScreen(Home)\n  Meter(left, of: 20) {green}\n  Meter(150)\n  Meter(left, of: 0) {gray}\n  Button("Spend") → left is left - 15');
     const [a, b, c] = [...phone.querySelectorAll<HTMLElement>(".g-meter")];
     const width = (e: HTMLElement) => e.querySelector<HTMLElement>(".g-meter-fill")!.style.width;
     expect(a!.getAttribute("role")).toBe("meter");
@@ -582,6 +582,7 @@ Screen(Home)
     expect(a!.style.getPropertyValue("--g-meter")).toBe("var(--g-green)");
     expect(width(b!)).toBe("100%"); // out of 100 without of:, and never past full
     expect(width(c!)).toBe("0%");   // nothing to fill out of
+    expect(c!.style.getPropertyValue("--g-meter")).toBe("var(--g-gray)"); // gray paints the bar, not its text
     phone.querySelector<HTMLElement>(".g-button")!.click();
     expect(width(a!)).toBe("0%");   // never below empty
     expect(a!.getAttribute("aria-valuenow")).toBe("0");

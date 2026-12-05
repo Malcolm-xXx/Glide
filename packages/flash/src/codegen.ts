@@ -151,7 +151,7 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
         else if (MOTION_WORDS.includes(w)) cls.push(`g-${w}`);
         else if (LAYOUT_WORDS.includes(w)) cls.push(`g-${w === "row" ? "across" : w}`);
         else if (w === "spin") { /* Model reads it itself */ }
-        else if (w === "gray" && c.name !== "Button" && c.name !== "Badge") cls.push("g-gray");
+        else if (w === "gray" && c.name !== "Button" && c.name !== "Badge" && c.name !== "Meter") cls.push("g-gray");
         else if (w === "teal" && c.name === "Button") { /* teal is already the Button's color */ }
         else paint(`var(--g-${w})`);
       } else if (s.kind === "Color") paint(s.value);
