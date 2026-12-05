@@ -1,7 +1,7 @@
 // ◈ The runtime that Flash's generated code calls. Each function builds real DOM
 // once, and signals update just the parts that change.
 
-import { signal, effect, root, untrack, onCleanup, type Signal } from "./signals";
+import { signal, effect, computed, root, untrack, onCleanup, type Signal } from "./signals";
 import { iconFor, icons } from "./icons";
 
 export type Get<T> = () => T;
@@ -87,24 +87,33 @@ export function table<T = unknown>(base: string, key: string, name: string, ask:
   let asked = 0, who: string | undefined;
   // Read again when someone signs in or out (the table's rules may show them different rows), and after Add(…).
   effect(() => {
-    const them = session()?.user.id; changes();
+    const them = sessionUser(); changes();
     const mine = ++asked;
     untrack(() => {
       if (them !== who) { who = them; value.set(undefined); } // someone else now: forget what the last person could see
       loading.set(true);
-      let token: string | undefined;
-      ticket(base, key).then((t) => { token = t; return fetcher(url, { headers: { apikey: key, Accept: "application/json", ...(t ? { Authorization: `Bearer ${t}` } : {}) } }); }).then(
-        (v) => { if (mine !== asked) return; value.set((ask.one ? (Array.isArray(v) ? v[0] : v) : v) as T); failed.set(null); loading.set(false); freshRows(v); },
-        (e) => {
-          if (mine !== asked) return;
-          // A sign-in the server no longer accepts: sign out here and read again, rather than fail the whole screen.
-          if (token && e instanceof Refused && e.status === 401) return holdSession(null);
-          failed.set(`I couldn't load the ${name} table. Check that it exists, that people are allowed to read it, or your connection.`); loading.set(false); });
+      const attempt = (tries: number) => {
+        let token: string | undefined;
+        ticket(base, key).then((t) => { token = t; return fetcher(url, { headers: { apikey: key, Accept: "application/json", ...(t ? { Authorization: `Bearer ${t}` } : {}) } }); }).then(
+          (v) => { if (mine !== asked) return; value.set((ask.one ? (Array.isArray(v) ? v[0] : v) : v) as T); failed.set(null); loading.set(false); freshRows(v); },
+          (e) => {
+            if (mine !== asked) return;
+            // A sign-in the server no longer accepts: sign out here and read again, rather than fail the whole screen.
+            if (token && e instanceof Refused && e.status === 401) return holdSession(null);
+            // The connection dropped for a moment (not the server saying no): try again shortly, so one blip doesn't stick.
+            if (!(e instanceof Refused) && tries < retryWaits.length) { setTimeout(() => { if (mine === asked) attempt(tries + 1); }, retryWaits[tries]); return; }
+            failed.set(`I couldn't load the ${name} table. Check that it exists, that people are allowed to read it, or your connection.`); loading.set(false); });
+      };
+      attempt(0);
     });
   });
   return Object.assign(reader(value, loading), { loading: () => loading(), failed: () => failed() });
 }
 const changes = signal(0);
+/** How long to wait before reading a table again after the connection dropped: a few tries, further apart each time. */
+export const retryWaits = [500, 2000, 6000];
+// Back online: read every table again, in case something failed while the connection was down.
+if (typeof window !== "undefined") window.addEventListener("online", () => changes.set(changes.peek() + 1));
 const rest = (base: string) => base.replace(/\/+$/, "");
 
 // ── Sign-in by email code (Supabase Auth) ────────────────────
@@ -116,6 +125,8 @@ const keptSession = (): Session | null => {
   try { const v = JSON.parse(keep?.getItem(SESSION) ?? "null"); return v && typeof v.access_token === "string" ? v : null; } catch { return null; }
 };
 const session = signal<Session | null>(null);
+/** Who is signed in, by id: changes only when the person does, not when their sign-in is renewed. */
+const sessionUser = computed(() => session()?.user.id);
 const holdSession = (s: Session | null) => {
   session.set(s);
   try { s ? keep?.setItem(SESSION, JSON.stringify(s)) : keep?.removeItem(SESSION); } catch { /* private mode: signed in until the page closes */ }

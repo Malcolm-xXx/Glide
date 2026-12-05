@@ -225,6 +225,24 @@ Text(installed " installed")`);
     expect(asked.some((a) => a.url === "https://abc.supabase.co/auth/v1/logout" && a.auth === "Bearer tok")).toBe(true);
     expect([...phone.querySelectorAll(".g-text")].some((t) => t.textContent?.startsWith("Hi"))).toBe(false);
   });
+  it("a table read that drops off the network is tried again, so one blip doesn't leave the screen stuck", async () => {
+    let tries = 0;
+    $.setFetch(async (url) => {
+      if (url.includes("/rest/v1/team")) { tries++; if (tries === 1) throw new TypeError("Failed to fetch"); return [{ name: "Ada", admin: true }]; }
+      return [];
+    });
+    const { phone } = run(`supabase: "https://abc.supabase.co"
+supabaseKey: "sb_publishable_x"
+boss is Data("team", where: admin, one)
+Screen(Home)
+  Text("Hello " boss.name) if boss
+  Text("Not yet") if not boss`);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(phone.textContent).not.toContain("Hello");
+    await new Promise((r) => setTimeout(r, $.retryWaits[0]! + 100));
+    expect(tries).toBe(2);
+    expect(phone.textContent).toContain("Hello Ada");
+  });
   it("an expired sign-in is renewed once, however many tables ask at the same time", async () => {
     const asked: { url: string; auth?: string }[] = [];
     $.setFetch(async (url, init) => {
@@ -258,6 +276,8 @@ Screen(Home)
     const reads = asked.filter((a) => a.url.includes("/rest/v1/") && a.auth?.startsWith("Bearer ") && a.auth !== "Bearer sb_publishable_x");
     expect(reads.length).toBeGreaterThan(0);
     expect(reads.every((a) => a.auth === "Bearer new")).toBe(true);
+    // Renewing is the same person: each table is read once for them, not again because the token changed.
+    expect(reads.filter((a) => a.url.includes("/rest/v1/notes")).length).toBe(1);
     $.signOut("https://abc.supabase.co", "sb_publishable_x");
   });
   it("opening the email's sign-in link signs in, tidies the address, and a rejected sign-in signs out quietly", async () => {
