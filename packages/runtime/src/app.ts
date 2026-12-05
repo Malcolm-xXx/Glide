@@ -676,6 +676,24 @@ export function Steps(current: Get<unknown>, names: unknown[], o: Opts) {
   });
   return e;
 }
+/** Meter(balance, of: lastTopUp) {green}: a bar filled by how much of the whole there is (out of 100 without of:).
+ *  It never goes below empty or past full, and it glides when the value changes. */
+export function Meter(part: Get<unknown>, whole: Get<unknown>, o: Opts) {
+  const e = el("div", "g-meter", o);
+  e.setAttribute("role", "meter");
+  const fill = el("span", "g-meter-fill");
+  e.append(fill);
+  effect(() => {
+    const p = Number.parseFloat(str(part())) || 0, w = Number.parseFloat(str(whole())) || 0;
+    const share = w > 0 ? Math.max(0, Math.min(1, p / w)) : 0;
+    fill.style.width = `${Math.round(share * 1000) / 10}%`;
+    e.setAttribute("aria-valuemin", "0");
+    e.setAttribute("aria-valuemax", String(Math.max(w, 0)));
+    e.setAttribute("aria-valuenow", String(Math.max(0, Math.min(p, Math.max(w, 0)))));
+    e.setAttribute("aria-valuetext", `${Math.round(share * 100)}%`);
+  });
+  return e;
+}
 /** A row in a List that goes somewhere: `Account → /account`. */
 export function Row(text: Get<unknown>, o: Opts) {
   const e = live(el("div", "g-row-link", o), text);

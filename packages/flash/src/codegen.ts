@@ -137,6 +137,7 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
     const paint = (color: string) => {
       if (c.name === "Button") { style.background = color; style.color = "#fff"; }
       else if (c.name === "Badge") style["--g-badge"] = style["--g-badge-text"] = color;
+      else if (c.name === "Meter") style["--g-meter"] = color;
       else if (c.name === "Card") { style["--g-tint"] = color; cls.push("g-tinted"); } // a colored Card: tinted glass
       else style.color = color;
     };
@@ -274,6 +275,10 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
       case "Steps": {
         const names = pos.slice(1).map((a) => a.kind === "Ref" ? q(a.path.join(".")) : value(a));
         return `$.Steps(${getter(pos[0])}, [${names.join(", ")}], ${opts(c)})`;
+      }
+      case "Meter": { // Meter(balance, of: lastTopUp) {green}: a bar filled by how much of the whole there is
+        const of = named(c, "of");
+        return `$.Meter(${getter(pos[0])}, ${of ? getter(of) : "() => 100"}, ${opts(c)})`;
       }
       case "Loader": return `$.Loader(${getter(pos[0])}, ${opts(c)})`;
       case "Divider": return `$.Divider(${opts(c)})`;

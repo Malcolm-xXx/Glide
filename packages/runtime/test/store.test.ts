@@ -571,6 +571,23 @@ Screen(Home)
     expect(problems('Screen(Home)\n  Steps(1)')).toEqual(["error: Line 2: Steps needs at least two steps after which one you're on, like Steps(2, \"Sign in\", \"Your app\", Check)."]);
     expect(problems('Screen(Home)\n  Text("Hi") {tiles}')[0]).toContain("tiles sets a Choice out as a grid");
   });
+  it("Meter fills to how much of the whole there is, stays between empty and full, and can be colored", () => {
+    const { phone } = run('left is 12\nScreen(Home)\n  Meter(left, of: 20) {green}\n  Meter(150)\n  Meter(left, of: 0)\n  Button("Spend") → left is left - 15');
+    const [a, b, c] = [...phone.querySelectorAll<HTMLElement>(".g-meter")];
+    const width = (e: HTMLElement) => e.querySelector<HTMLElement>(".g-meter-fill")!.style.width;
+    expect(a!.getAttribute("role")).toBe("meter");
+    expect(width(a!)).toBe("60%");
+    expect(a!.getAttribute("aria-valuetext")).toBe("60%");
+    expect(a!.getAttribute("aria-valuemax")).toBe("20");
+    expect(a!.style.getPropertyValue("--g-meter")).toBe("var(--g-green)");
+    expect(width(b!)).toBe("100%"); // out of 100 without of:, and never past full
+    expect(width(c!)).toBe("0%");   // nothing to fill out of
+    phone.querySelector<HTMLElement>(".g-button")!.click();
+    expect(width(a!)).toBe("0%");   // never below empty
+    expect(a!.getAttribute("aria-valuenow")).toBe("0");
+    expect(problems('Screen(Home)\n  Meter(of: 5)')).toEqual(["error: Line 2: Meter needs how much there is first, like Meter(balance, of: 50). Without of:, it's out of 100."]);
+    expect(problems('Screen(Home)\n  Meter(5, out: 10)')[0]).toContain('Meter doesn\'t have "out:". It understands of:.');
+  });
   it("Video plays without sound on a loop, and Flash checks the file, about: and icon:", () => {
     const { phone } = run('Screen(Home)\n  Video("intro.mp4", about: "A quick look at the app")');
     const v = phone.querySelector<HTMLVideoElement>("video.g-video")!;

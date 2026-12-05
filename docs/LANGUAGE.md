@@ -171,6 +171,15 @@ Add `{tiles}` to set a Choice out as a grid of tiles, for picking from many: `Ch
 
 `Steps(2, "Sign in", "Your app", Check)` shows a bar of steps: the ones before are done, the one you're on is lit. The first value is a number (1 is the first step) or a step's name, so it can follow a value: `Steps(stage, Sent, "Being checked", Live)`. Step names of more than one word go in quotes.
 
+`Meter(wallet.balance, of: wallet.lastTopUp)` shows a bar filled by how much there is, out of a whole: $12 of $20 fills it 60%. Without `of:` it's out of 100. Color it like anything else, `{green}`, and show a different color with `if` when the value runs low:
+
+```
+Meter(wallet.balance, of: wallet.topUp) {green} if wallet.level is "good"
+Meter(wallet.balance, of: wallet.topUp) {red} if wallet.level is "low"
+```
+
+It never goes below empty or past full, it grows in when it appears and glides when the value changes. Screen readers hear it as a meter, like "60%".
+
 `has` asks if text holds other text (any case), or a list holds an item: `Card if app.name has search`, `Badge("Added") if installed has app`.
 
 `installed` is kept for you: every app `install[app]` added, remembered on the phone.

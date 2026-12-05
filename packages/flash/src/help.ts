@@ -48,6 +48,7 @@ export const COMPONENT_HELP: Record<string, string> = {
   List: "a list. List(each app in apps) repeats the lines below for every app",
   Toggle: "an on/off switch. It changes its value by itself: Toggle(\"Dark mode\", darkMode)",
   Stars: "a rating out of 5, painted in stars: Stars(app.rating). Add pick to let people tap one: Stars(myStars, pick) → Save(\"ratings\", stars: myStars)",
+  Meter: "a bar filled by how much there is, out of a whole: Meter(balance, of: 50) {green}. Without of:, it's out of 100",
   Divider: "a thin line between things",
   Loader: "a spinner that shows something is loading",
   Toast: "a short pop-up message, usually after →",

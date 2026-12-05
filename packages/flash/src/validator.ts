@@ -31,7 +31,7 @@ export const SETTINGS = ["name", "about", "icon", "theme", "font", "install", "w
 const THEMES = ["dark", "light", "auto"];
 const INSTALLS = ["auto", "off"];
 /** The word: settings each component understands inside ( ). */
-export const NAMED: Record<string, string[]> = { Screen: ["fallback"], Input: ["hint"], Image: ["about", "fallback"], Model: ["about"], Video: ["about"], Upload: ["to", "hint"], Scene: ["about"], Data: ["where", "sort"] };
+export const NAMED: Record<string, string[]> = { Screen: ["fallback"], Input: ["hint"], Image: ["about", "fallback"], Model: ["about"], Video: ["about"], Upload: ["to", "hint"], Scene: ["about"], Data: ["where", "sort"], Meter: ["of"] };
 /** Plain words a component takes as an option, not a value. */
 const OPTIONS: Record<string, string[]> = { Nav: ["bottom", "top"], Image: ["lazy"], List: ["swipe", "tiles"], Light: ["sun", "soft"], Camera: ["orbit", "still"], Data: ["newest", "highest", "one"], Upload: ["many", "video"], Stars: ["pick"] };
 /** Components whose plain name argument is the value they change by themselves. */
@@ -249,6 +249,8 @@ export function validate(program: A.Program): CheckReport {
       if (!c.args[0] || c.args[0].kind === "NamedArg") report("error", nameOnly, `Steps needs which step you're on first, then the steps, like Steps(2, "Sign in", "Your app", Check).`);
       else if (names.length < 2) report("error", nameOnly, `Steps needs at least two steps after which one you're on, like Steps(2, "Sign in", "Your app", Check).`);
     }
+    if (c.name === "Meter" && (!c.args[0] || c.args[0].kind === "NamedArg"))
+      report("error", nameOnly, `Meter needs how much there is first, like Meter(balance, of: 50). Without of:, it's out of 100.`);
     if (c.name === "Light" || c.name === "Camera") {
       if (!scene) report("error", nameOnly, `${c.name} only works inside a Scene. Indent it under a Scene, next to its Models.`);
       const kind = c.args.find((a) => a.kind !== "NamedArg");

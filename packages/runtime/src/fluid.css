@@ -434,6 +434,17 @@
 .g-step.g-now { color: var(--g-accent-text, var(--g-accent)); }
 .g-step.g-now::before { background: var(--g-accent); box-shadow: 0 0 12px color-mix(in srgb, var(--g-accent) 60%, transparent); }
 
+/* Meter(balance, of: 50) {green}: a bar filled by how much there is; it grows in when it appears and glides when it changes */
+.g-meter { --g-meter-c: var(--g-meter, var(--g-accent)); position: relative; height: 10px; border-radius: 999px; overflow: hidden;
+  background: color-mix(in srgb, var(--g-meter-c) 14%, var(--g-glass-line)); box-shadow: inset 0 1px 2px rgb(0 0 0 / .25); }
+.g-meter-fill { position: absolute; inset: 0 auto 0 0; border-radius: inherit; min-width: 0;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--g-meter-c) 70%, transparent), var(--g-meter-c));
+  box-shadow: 0 0 12px color-mix(in srgb, var(--g-meter-c) 50%, transparent); }
+@media (prefers-reduced-motion: no-preference) {
+  .g-meter-fill { transition: width .6s var(--g-ease), background .4s; transform-origin: left; animation: g-meter-in .9s var(--g-ease) both; }
+}
+@keyframes g-meter-in { from { transform: scaleX(0); } }
+
 /* Upload(logo, to: "pictures"): the pick button, then what's been added, each with a × to take it off */
 .g-upload { display: flex; flex-direction: column; gap: var(--g-space-2); }
 .g-upload-pick { align-self: flex-start; }
