@@ -503,7 +503,7 @@
 .g-card.g-phone::before { content: ""; position: absolute; z-index: 1; top: 14px; left: 50%; translate: -50% 0; width: 92px; height: 26px; border-radius: 20px; background: #050507; }
 
 /* A Card {row} holding Cards sets them side by side, and stacks them on phones. */
-.g-across > .g-card { flex: 1 1 300px; min-width: 0; }
+.g-across > .g-card, .g-across > .g-flip { flex: 1 1 300px; min-width: 0; }
 .g-across > .g-card.g-phone { flex: 0 0 320px; }
 /* A Card {phone} holding just a picture shows it as the phone's screen, like a screenshot. */
 .g-card.g-phone:has(> .g-image:only-child) { padding: 38px 0 0; min-height: 0; overflow: hidden; background: #000; }
@@ -516,8 +516,10 @@
 .g-card.g-tinted > .g-image.g-whole:only-child { background: none; height: auto; width: min(100%, 360px); }
 .g-card.g-across.g-across:has(> .g-tinted > .g-phone), .g-card.g-across.g-across:has(> .g-tinted > .g-image.g-whole:only-child) { align-items: center; }
 /* A row of Cards (no phone among them) is an even grid, so a Card left alone on the last line keeps the same width. */
-.g-card.g-across:not(:has(> .g-phone)):not(:has(> :not(.g-card))) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); align-items: start; }
-.g-across:has(> .g-card) { align-items: flex-start; gap: var(--g-space-5); }
+.g-card.g-across:not(:has(> .g-phone)):not(:has(> :not(.g-card, .g-flip))) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); align-items: start; }
+.g-across:has(> .g-card, > .g-flip) { align-items: flex-start; gap: var(--g-space-5); }
+/* cards that turn over, side by side: all as tall as the tallest (both faces stretch to it) */
+.g-across > .g-flip { align-self: stretch; }
 @media (max-width: 720px) { .g-across > .g-card.g-phone { flex: 1 1 100%; } .g-card.g-phone { min-height: 0; } }
 
 /* Input {code}: a box to type Glide in */
