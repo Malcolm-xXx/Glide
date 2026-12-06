@@ -351,6 +351,17 @@ After an action you can chain more with `then:`, and handle failure with `catch:
 Button("Save") → save[note] then: Toast("Saved") catch: Toast("Could not save. Try again.")
 ```
 
+**Links.** `Link("Learn more", to: "/first")` opens a screen here; a web address opens in a new tab; an empty address hides it.
+A Link or Button whose words are just a network's name (X or X (Twitter), Instagram, YouTube, TikTok, GitHub, Facebook, WhatsApp, Discord, Threads) shows that network's logo in a round button, and screen readers still hear its name.
+A Link can hold parts instead of words, and the whole thing becomes one badge:
+
+```
+Link(to: "https://wellensconsulting.com")
+  Card {clear}
+    Text("Made by") {small, gray}
+    Image("brand/wellens.svg", about: "Wellens Consulting")
+```
+
 ---
 
 ## 9. When things go wrong
