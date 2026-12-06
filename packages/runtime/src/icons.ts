@@ -62,5 +62,5 @@ export function iconFor(word: string): { kind: "icon" | "letter"; html: string }
   const key = words[word.trim().toLowerCase()];
   if (key && icons[key]) return { kind: "icon", html: icons[key] };
   const letter = word.trim().charAt(0).toUpperCase() || "?";
-  return { kind: "letter", html: `<span style="font-weight:700;font-size:18px">${letter}</span>` };
+  return { kind: "letter", html: `<span class="g-nav-letter" style="font-weight:700;font-size:18px" aria-hidden="true">${letter}</span>` };
 }

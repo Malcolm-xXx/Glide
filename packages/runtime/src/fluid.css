@@ -482,6 +482,8 @@
 /* A Card {row} holding Cards sets them side by side, and stacks them on phones. */
 .g-across > .g-card { flex: 1 1 300px; min-width: 0; }
 .g-across > .g-card.g-phone { flex: 0 0 320px; }
+/* A row of Cards (no phone among them) is an even grid, so a Card left alone on the last line keeps the same width. */
+.g-card.g-across:not(:has(> .g-phone)):not(:has(> :not(.g-card))) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); align-items: start; }
 .g-across:has(> .g-card) { align-items: flex-start; gap: var(--g-space-5); }
 @media (max-width: 720px) { .g-across > .g-card.g-phone { flex: 1 1 100%; } .g-card.g-phone { min-height: 0; } }
 
@@ -520,7 +522,7 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
 }
 [data-layout="site"] #app > .g-nav.g-nav-top .g-nav-brand { display: inline-flex; align-items: center; gap: 10px; margin-right: auto; white-space: nowrap; font-weight: 800; font-size: 17px; letter-spacing: -0.01em; color: var(--g-text); text-decoration: none; padding: 6px 0; }
 [data-layout="site"] #app > .g-nav.g-nav-top a:not(.g-nav-brand) { width: auto; height: 36px; padding: 0 14px; border-radius: 999px; font-size: 15px; font-weight: 600; color: var(--g-muted); background: none; text-decoration: none; display: inline-flex; align-items: center; }
-[data-layout="site"] #app > .g-nav.g-nav-top a:not(.g-nav-brand) svg { display: none; }
+[data-layout="site"] #app > .g-nav.g-nav-top a:not(.g-nav-brand) svg, [data-layout="site"] #app > .g-nav.g-nav-top .g-nav-letter { display: none; }
 [data-layout="site"] #app > .g-nav.g-nav-top .g-nav-label { position: static; opacity: 1; translate: none; display: inline; }
 [data-layout="site"] #app > .g-nav.g-nav-top a:not(.g-nav-brand):hover { color: var(--g-text); }
 [data-layout="site"] #app > .g-nav.g-nav-top a[aria-current="page"]:not(.g-nav-brand) { color: var(--g-text); background: var(--g-glass); }
@@ -541,3 +543,9 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
 [data-layout="site"] .g-nav-logo { width: 28px; height: 28px; border-radius: 8px; box-shadow: 0 0 0 1px var(--g-glass-line), 0 0 18px -4px color-mix(in srgb, var(--g-accent) 60%, transparent); }
 [data-layout="site"] #app > div > .g-screen > .g-button:not(.g-sticky), [data-layout="site"] #app > div > .g-screen > [data-when] > .g-button:not(.g-sticky) { align-self: flex-start; min-width: 240px; padding-inline: var(--g-space-6); }
 @media (max-width: 720px) { [data-layout="site"] #app > div > .g-screen > .g-button:not(.g-sticky) { align-self: stretch; } }
+/* layout: site on a narrow phone: the bar keeps the logo and drops the name, so the links fit. */
+@media (max-width: 480px) { [data-layout="site"] #app > .g-nav.g-nav-top .g-nav-brand:has(.g-nav-logo) { font-size: 0; gap: 0; } }
+/* layout: site: a picture straight on the page is a wide banner that fades into the page at its foot; pictures in Cards keep their shape. */
+[data-layout="site"] #app > div > .g-screen > .g-image:not(.g-icon, .g-round, .g-whole) { aspect-ratio: 21 / 9; border-radius: 28px; margin-block: var(--g-space-4); box-shadow: 0 0 0 1px var(--g-glass-line), 0 30px 80px -30px rgb(0 0 0 / 0.7); -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent); mask-image: linear-gradient(to bottom, #000 70%, transparent); }
+[data-layout="site"] .g-card > .g-image:first-child:not(.g-icon, .g-round, .g-whole) { aspect-ratio: 3 / 2; }
+@media (max-width: 720px) { [data-layout="site"] #app > div > .g-screen > .g-image:not(.g-icon, .g-round, .g-whole) { aspect-ratio: 4 / 3; border-radius: 20px; } }

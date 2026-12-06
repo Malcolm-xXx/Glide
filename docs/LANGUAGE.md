@@ -38,6 +38,8 @@ Nav(bottom, Home → /, Apps → /apps, Saved → /saved, Profile → /profile)
 signedIn is false
 ```
 
+With `layout: site`, the bar shows the app's icon and name (just the icon on a narrow phone) and each Nav word as plain text. A picture placed straight on a Screen is a wide banner that fades into the page at its foot; a picture at the top of a Card is a 3 by 2 photo.
+
 **What people see before they install.** `glide build` puts your app's name, `about:` and `icon:` into the app's install file (its manifest), and adds every picture in `public/screenshots/` in name order (a tall picture counts as a phone screenshot, a wide one as a computer screenshot). Phones and stores like Drop read them from there. Flash says so if the logo is missing, not square, or smaller than 512 by 512.
 
 ---
@@ -117,7 +119,7 @@ The address bar follows the screens: `/today` opens Today, refresh keeps you whe
 | `ghost` | outline-only button |
 | `private` on an Input | shows dots, not what's typed, and the phone doesn't remember it: `Input(pin, hint: "Your PIN") {private}` |
 | `icon` | an Image becomes a rounded app icon; size words make it bigger |
-| `row` | a Card's parts sit side by side; Titles and Texts next to each other stack in the middle, with Stars after them and any Badge between them (parts with `if` too). Badges after the last of them sit to the side. Cards inside a `row` Card sit side by side and stack on a phone |
+| `row` | a Card's parts sit side by side; Titles and Texts next to each other stack in the middle, with Stars after them and any Badge between them (parts with `if` too). Badges after the last of them sit to the side. Cards inside a `row` Card sit side by side, all the same width (one left alone on the last line too), and stack on a phone |
 | `code` | a Card shows its Texts as numbered, colored lines of Glide, for docs and tutorials: one `Text` per line, `Text("")` for a blank line, `\"` for a quote inside |
 | `phone` | a Card looks like a phone with an app inside: put the parts of the app in it to show what the code makes |
 | `code` on an Input | a box to type Glide in: Tab adds two spaces, and Enter keeps your place, two spaces further in under a Screen, Card, List or Sheet |
