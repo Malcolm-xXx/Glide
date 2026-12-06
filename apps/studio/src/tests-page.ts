@@ -1,4 +1,4 @@
-// Studio's Tests page: the results of the last `npm test` run, as a green/red list,
+// Sandbox's Tests page: the results of the last `npm test` run, as a green/red list,
 // plus a live check that runs Flash on the sample screens right here in the browser.
 
 import { parse } from "@glide-dev/flash";

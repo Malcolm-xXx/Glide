@@ -16,7 +16,7 @@ const APPS = [
 ];
 runtime.setFetch(async (url) => {
   await new Promise((r) => setTimeout(r, 450)); // long enough to see the Loader
-  if (!/example\.com/.test(url)) throw new Error("Studio only pretends for example.com addresses");
+  if (!/example\.com/.test(url)) throw new Error("Sandbox only pretends for example.com addresses");
   return /featured|\/app\b|\/detail/.test(url) ? APPS[0] : APPS;
 });
 

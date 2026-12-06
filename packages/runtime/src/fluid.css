@@ -321,7 +321,7 @@
 /* ── Adaptive: on a wide screen (tablet sideways, laptop) a real app's Nav becomes an opening dock:
    the phone's floating glass bar stood up on the left. It's a slim column of icons, and it slides open
    to show the names while you point at it (or move into it with the keyboard). The screen keeps a
-   comfortable reading width. Only the app's own page (#app) changes: Studio's phone previews stay phones. ── */
+   comfortable reading width. Only the app's own page (#app) changes: Sandbox's phone previews stay phones. ── */
 .g-nav-label, .g-nav-fold { display: none; }
 @media (min-width: 900px) {
   #app > .g-nav:not(.g-nav-top) {

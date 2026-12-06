@@ -1,4 +1,4 @@
-// Makes the sample 3D models Studio uses, from numbers, so nothing is downloaded:
+// Makes the sample 3D models Sandbox uses, from numbers, so nothing is downloaded:
 //   gem.glb     the ◈ Glide gem, a cut stone in Glide teal
 //   planet.glb  a smooth blue planet
 //   moon.glb    a small, bumpy gray moon

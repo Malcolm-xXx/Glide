@@ -1,4 +1,4 @@
-// What each word and symbol means, in plain English. Studio shows these when you hover.
+// What each word and symbol means, in plain English. Sandbox shows these when you hover.
 
 import type { Token } from "./lexer";
 import { SIZES, COLORS, ANIMATIONS } from "./validator";

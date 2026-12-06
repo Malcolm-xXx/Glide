@@ -36,7 +36,7 @@ exports[`Real Glide screens parse without mistakes > the Counter sample reads in
             0  · number  (line 8)"
 `;
 
-exports[`Real Glide screens parse without mistakes > the Studio Home phone's code reads into the same tree every time 1`] = `
+exports[`Real Glide screens parse without mistakes > the Sandbox Home phone's code reads into the same tree every time 1`] = `
 "File  · 3 top-level parts  (line 1)
   app is  · a value that can change  (line 1)
     Data  · component  (line 1)
@@ -106,7 +106,7 @@ exports[`Real Glide screens parse without mistakes > the Studio Home phone's cod
         app.name  · name  (line 19)"
 `;
 
-exports[`Real Glide screens parse without mistakes > the Studio Settings phone's code reads into the same tree every time 1`] = `
+exports[`Real Glide screens parse without mistakes > the Sandbox Settings phone's code reads into the same tree every time 1`] = `
 "File  · 2 top-level parts  (line 1)
   name is  · a value that can change  (line 1)
     ""  · text  (line 1)

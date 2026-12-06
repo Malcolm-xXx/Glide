@@ -9,7 +9,7 @@ import { COMPONENTS } from "./parser";
 export interface Problem extends FlashError { level: "error" | "warning" }
 /** Where a value is set up: `count is 0`, `each app in apps`, or `Input(name)`. */
 export interface Decl { name: string; line: number; start: number; end: number; how: "state" | "each" | "input" | "passed" }
-/** One place a value is used, and where it was set up (for hover in Studio). */
+/** One place a value is used, and where it was set up (for hover in Sandbox). */
 export interface Use { name: string; start: number; end: number; decl: Decl }
 export interface CheckReport { problems: Problem[]; uses: Use[]; decls: Decl[] }
 

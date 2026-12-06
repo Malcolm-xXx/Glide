@@ -58,7 +58,7 @@ let fetcher: (url: string, init?: RequestInit) => Promise<unknown> = async (url,
   if (!r.ok) throw new Refused(r.status, body);
   return body;
 };
-/** Studio (and tests) can pretend to be the internet. */
+/** Sandbox (and tests) can pretend to be the internet. */
 export function setFetch(fn: (url: string, init?: RequestInit) => Promise<unknown>) { fetcher = fn; }
 
 /** Reading a table that hasn't arrived yet makes an `if` unsure, so its part waits rather than show the wrong thing. */
@@ -770,9 +770,9 @@ export function each(source: unknown, items: Get<unknown>, build: (item: Get<unk
 
 // ── Screens and moving between them ──────────────────────────
 // Each started app keeps its own screens and history, so a page can hold several
-// (Studio's gallery). go() and back() act on the app you last touched.
+// (Sandbox's gallery). go() and back() act on the app you last touched.
 interface Route { name: string; value?: unknown; path?: string }
-/** url: this is the app's own page (#app), so the address bar follows the screens (Studio's previews leave it alone). */
+/** url: this is the app's own page (#app), so the address bar follows the screens (Sandbox's previews leave it alone). */
 interface Run { host: HTMLElement; route: Signal<Route>; history: Route[]; screens: Record<string, () => Node>; url?: boolean }
 const none: Run = { host: null as unknown as HTMLElement, route: signal<Route>({ name: "" }), history: [], screens: {} };
 let active: Run = none;

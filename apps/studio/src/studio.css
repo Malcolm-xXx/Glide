@@ -1,4 +1,4 @@
-/* Glide Studio's own frame. The phones inside use the real Fluid styles. */
+/* Glide Sandbox's own frame. The phones inside use the real Fluid styles. */
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--g-bg); color: var(--g-text); font-family: var(--g-font); }
 body { transition: background var(--g-slow), color var(--g-slow); }

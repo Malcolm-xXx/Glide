@@ -57,7 +57,7 @@ $("sizes").innerHTML = Object.entries(sizeWords)
   .map(([w, px]) => `<div class="size"><div class="k">${w} · ${px}</div><div class="v" style="font-size:${px}px">If you can describe it</div></div>`)
   .join("");
 
-// ── Toast helper for Studio itself (copying a swatch) ──
+// ── Toast helper for Sandbox itself (copying a swatch) ──
 function toast(msg: string, host: HTMLElement, extra = "") {
   host.querySelector(":scope > .g-toast")?.remove();
   const t = document.createElement("div");

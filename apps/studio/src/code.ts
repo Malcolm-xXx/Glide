@@ -1,4 +1,4 @@
-// Studio's Code page: a Glide editor on the left, Flash's reading of it on the right.
+// Sandbox's Code page: a Glide editor on the left, Flash's reading of it on the right.
 
 import { EditorView, keymap, lineNumbers, highlightActiveLine, drawSelection } from "@codemirror/view";
 import { EditorState } from "@codemirror/state";

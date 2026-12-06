@@ -1,5 +1,5 @@
 // A readable version of the syntax tree: short labels in plain English.
-// Studio shows it as a collapsible tree; tests print it as text snapshots.
+// Sandbox shows it as a collapsible tree; tests print it as text snapshots.
 
 import type * as A from "./ast";
 

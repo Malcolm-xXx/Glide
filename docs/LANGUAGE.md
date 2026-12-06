@@ -362,7 +362,7 @@ Red mistakes stop the build. Amber notes don't, but are worth reading:
 
 1. **Comments.** Notes for humans that Flash ignores. **Decided:** `--` (two dashes), like in the examples above.
    `Title("Hi")  -- this is the big heading`
-2. **Typing the arrow.** `→` is hard to type on most keyboards. **Decided:** `->` is also accepted, and Studio turns it into `→` as you type.
+2. **Typing the arrow.** `→` is hard to type on most keyboards. **Decided:** `->` is also accepted, and Sandbox turns it into `→` as you type.
 3. **Text joining.** In `Text("You tapped " count " times")`, words sit side by side with no `+`. **Decided:** no symbol needed.
 4. **Built-in actions in Milestone 1 (decided):** go to a screen, `back`, change a value, `Toast`, `Sheet`. `install[app]` comes with Drop Store.
 5. **Code is a tree (decided Dec 4, your feedback).** What's inside a component goes on the indented lines below it, not inside `( )`. `( )` keeps a component's own values. The old one-line `( )` style still works for short things.

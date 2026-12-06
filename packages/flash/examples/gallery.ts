@@ -1,4 +1,4 @@
-// The Glide code behind each tile in Studio's Components page.
+// The Glide code behind each tile in Sandbox's Components page.
 // Flash's tests check every one compiles with no problems, so the gallery never shows broken code.
 
 export interface Tile { name: string; code: string; tall?: boolean }

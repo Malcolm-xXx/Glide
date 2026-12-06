@@ -1,5 +1,5 @@
 // Flash: the Glide compiler. Reads Glide (lexer + parser), checks it (validator), writes JavaScript (codegen).
-// No Node-only APIs here: Flash runs in the browser (Studio) as well as in the CLI.
+// No Node-only APIs here: Flash runs in the browser (Sandbox) as well as in the CLI.
 
 import { parse } from "./parser";
 import { validate, type Problem, type Use, type Decl } from "./validator";

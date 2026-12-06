@@ -46,7 +46,7 @@ Read it out loud: *"a model of a shoe that spins"*, *"a scene with a planet, sun
 | Runtime | A separate package, `@glide-dev/3d`, built on three.js. It loads only when a screen uses it, pauses when off-screen, follows the phone's "reduce motion" setting, and shows a still picture if the phone has no WebGL. |
 | Gestures | Drag to turn, pinch to zoom, built in (no code). |
 | Offline | The service worker caches the model files. |
-| Studio | The phone preview shows the 3D scene live. |
+| Sandbox | The phone preview shows the 3D scene live. |
 | Tests | Flash's output is tested as usual. WebGL can't run in the test runner, so a browser check covers the drawing. |
 
 **Risks:** download size (solved by loading lazily), battery on older phones (solved by pausing off-screen), and model files can be large (the validator warns above ~2 MB).

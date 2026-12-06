@@ -7,9 +7,9 @@ import { COMPONENTS } from "./parser";
 import { SIZES, MOTION_WORDS, LAYOUT_WORDS, BUILT_IN, DOINGS, ACCOUNT, isTable } from "./validator";
 
 export interface CodegenOptions {
-  /** "function": a function body taking the runtime as `$` (Studio runs this). "module": an ES module (the CLI writes this). */
+  /** "function": a function body taking the runtime as `$` (Sandbox runs this). "module": an ES module (the CLI writes this). */
   format?: "function" | "module";
-  /** Tag elements with their source line (Studio). Left out of production builds. */
+  /** Tag elements with their source line (Sandbox). Left out of production builds. */
   dev?: boolean;
 }
 

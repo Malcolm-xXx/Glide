@@ -1,6 +1,6 @@
 // Flash lexer: turns Glide text into a list of tokens (words, symbols, text, numbers).
 // It never throws. Problems become plain-English errors, and lexing carries on,
-// so the Studio editor can still color everything around a mistake.
+// so the Sandbox editor can still color everything around a mistake.
 // Pure TypeScript with no Node APIs, so it runs in the browser too.
 
 export type TokenType =
