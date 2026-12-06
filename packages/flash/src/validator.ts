@@ -324,9 +324,9 @@ export function validate(program: A.Program): CheckReport {
         report("error", c.args[0], `Data("${c.args[0].value}") reads a table, so Glide needs to know where it lives. Add supabase: "https://….supabase.co" and supabaseKey: "sb_publishable_…" to app.glide, or give a file like Data("data/${c.args[0].value}.json").`);
     }
     if (c.name === "Link") {
-      const words = c.args.find((a) => a.kind !== "NamedArg");
+      const words = c.args.find((a) => a.kind !== "NamedArg"); // words, or parts indented under it
       const to = c.args.find((a): a is A.NamedArg => a.kind === "NamedArg" && a.name === "to");
-      if (!words || !to) report("error", nameOnly, `Link needs its words and where it goes, like Link("GitHub", to: "https://github.com/you") or Link("Learn", to: "/first").`);
+      if (!words || !to) report("error", nameOnly, `Link needs its words (or parts indented under it) and where it goes, like Link("GitHub", to: "https://github.com/you") or Link("Learn", to: "/first").`);
       else if (to.value.kind === "Text" && !/^(https?:\/\/|mailto:|\/)/.test(to.value.value))
         report("warning", to.value, `"${to.value.value}" isn't a web address. Start it with https://, like "https://${to.value.value.replace(/^\/+/, "")}".`);
     }

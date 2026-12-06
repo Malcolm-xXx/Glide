@@ -44,7 +44,7 @@ export const COMPONENT_HELP: Record<string, string> = {
   Video: "a short video. It plays by itself, without sound, while it's on screen. Add about: \"…\" to describe it",
   Model: "a 3D model (.glb or .gltf) you can turn with a finger and pinch to zoom. Add about: \"…\" to describe it",
   Badge: "a small label, like \"New\"",
-  Link: "words you tap to go somewhere: a web address opens in a new tab, a screen opens here. Link(\"GitHub\", to: \"https://github.com/you\") or Link(\"Learn\", to: \"/first\"). An empty address hides it",
+  Link: "words you tap to go somewhere: a web address opens in a new tab, a screen opens here. Link(\"GitHub\", to: \"https://github.com/you\") or Link(\"Learn\", to: \"/first\"). An empty address hides it. Words like Instagram, GitHub or X show that network's logo. Indent parts under Link(to: …) to make one tappable badge",
   Input: "a box to type in. It changes its value as you type: Input(name, hint: \"Your name\")",
   List: "a list. List(each app in apps) repeats the lines below for every app; add if to keep only some: List(each app in apps if app.name has search)",
   Otherwise: "inside a List(each …): what shows when the list has nothing in it, like no apps matching a search",

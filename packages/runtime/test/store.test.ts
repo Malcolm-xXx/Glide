@@ -254,8 +254,22 @@ Text(installed " installed")`);
     expect(x!.hidden).toBe(true);
     learn!.click();
     expect(phone.querySelector(".g-title")!.textContent).toBe("Learn");
-    expect(problems('Screen(Home)\n  Link("GitHub")')).toEqual([expect.stringContaining("Link needs its words and where it goes")]);
+    expect(problems('Screen(Home)\n  Link("GitHub")')).toEqual([expect.stringContaining("Link needs its words (or parts indented under it) and where it goes")]);
     expect(problems('Screen(Home)\n  Link("GitHub", to: "github.com/you")')).toEqual([expect.stringContaining("isn't a web address")]);
+  });
+  it("a Link or Button named after a network shows its logo; a Link can hold parts as one badge", () => {
+    $.setFetch(async () => []);
+    const { phone } = run('Screen(Home)\n  Link("Instagram", to: "https://instagram.com/glide")\n  Button("X (Twitter)") → Toast("Soon")\n  Link("Read more", to: "/home")\n  Link(to: "https://example.com")\n    Image("mark.svg", about: "Mark")\n    Text("Made by")');
+    const [ig, more, badge] = [...phone.querySelectorAll<HTMLAnchorElement>(".g-link")];
+    expect(ig!.classList.contains("g-brand")).toBe(true);
+    expect(ig!.getAttribute("aria-label")).toBe("Instagram");
+    expect(ig!.querySelector("svg")).not.toBeNull();
+    expect(phone.querySelector(".g-button")!.classList.contains("g-brand")).toBe(true);
+    expect(more!.classList.contains("g-brand")).toBe(false);
+    expect(badge!.classList.contains("g-link-holds")).toBe(true);
+    expect(badge!.href).toBe("https://example.com/");
+    expect(badge!.querySelector(".g-image")).not.toBeNull();
+    expect(badge!.textContent).toContain("Made by");
   });
   it("Data(table) needs supabase: settings, and a secret key is refused", () => {
     expect(problems('apps is Data("apps")\nScreen(Home)\n  Text("a")')).toEqual([expect.stringContaining("Glide needs to know where it lives")]);

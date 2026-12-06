@@ -233,7 +233,9 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
       case "Link": {
         const to = named(c, "to");
         // to: "/first" is a screen in this app; anything else is a web address
-        return `$.Link(${getter(pos[0])}, ${getter(to)}, ${opts(c)})`;
+        // Link(to: "https://…") with lines indented under it: the whole badge is the link
+        const inside = kids(c.args, depth);
+        return `$.Link(${pos[0] ? getter(pos[0]) : "undefined"}, ${getter(to)}, ${opts(c)}${inside.length ? `, ${block(inside, depth)}` : ""})`;
       }
       case "Title": case "Text": case "Badge": case "Button":
         return `$.${c.name}(${getter(pos[0])}, ${opts(c)})`;

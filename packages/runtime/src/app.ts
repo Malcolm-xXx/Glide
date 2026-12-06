@@ -2,7 +2,7 @@
 // once, and signals update just the parts that change.
 
 import { signal, effect, computed, root, untrack, onCleanup, type Signal } from "./signals";
-import { iconFor, icons } from "./icons";
+import { iconFor, icons, brandFor } from "./icons";
 
 export type Get<T> = () => T;
 /** What Flash worked out from { } and where the code came from. */
@@ -413,6 +413,19 @@ function live(e: HTMLElement, text: Get<unknown>) {
   return e;
 }
 const add = (e: HTMLElement, kids: Node[]) => { e.append(...kids); return e; };
+/** A Link or Button whose words are just a network's name (Instagram, GitHub, X…) shows that network's logo.
+ *  The words stay its name for screen readers and its tooltip. */
+function brandLogo(e: HTMLElement, text: Get<unknown>) {
+  const logo = document.createElement("span");
+  logo.className = "g-brand-logo";
+  e.prepend(logo);
+  effect(() => {
+    const t = str(text()).trim(), svg = brandFor(t);
+    e.classList.toggle("g-brand", !!svg);
+    logo.innerHTML = svg ?? "";
+    if (svg) { e.setAttribute("aria-label", t); e.title = t; } else if (e.title) { e.removeAttribute("title"); }
+  });
+}
 
 export const Screen = (o: Opts, kids: Node[]) => add(el("div", "g-screen", o), kids);
 export function Card(o: Opts, kids: Node[]) {
@@ -484,9 +497,11 @@ export const Text = (text: Get<unknown>, o: Opts) => live(el("p", "g-text", o), 
 export const Badge = (text: Get<unknown>, o: Opts) => live(el("span", "g-badge", o), text);
 /** Link("GitHub", to: "https://…"): words that open a web address in a new tab, or a screen here when it starts with /.
  *  With no address (an empty value), it hides itself. */
-export function Link(text: Get<unknown>, to: Get<unknown> | undefined, o: Opts) {
+export function Link(text: Get<unknown> | undefined, to: Get<unknown> | undefined, o: Opts, inside?: Node[]) {
   const me = active;
-  const a = live(el("a", "g-link", o), text) as HTMLAnchorElement;
+  const a = el("a", "g-link", o) as HTMLAnchorElement;
+  if (text) { live(a, text); brandLogo(a, text); }
+  if (inside) { a.classList.add("g-link-holds"); a.append(...inside); } // Link(to: …) holding a logo and words: one tappable badge
   effect(() => {
     const where = String(to?.() ?? "").trim();
     a.hidden = !where;
@@ -545,8 +560,9 @@ export function Button(text: Get<unknown>, o: Opts) {
   effect(() => {
     const t = str(text()).trim();
     e.classList.toggle("g-round", [...t].length === 1);
-    if (/^[‹←<]$/.test(t)) e.setAttribute("aria-label", "Back"); else e.removeAttribute("aria-label");
+    if (/^[‹←<]$/.test(t)) e.setAttribute("aria-label", "Back"); else if (!brandFor(t)) e.removeAttribute("aria-label");
   });
+  brandLogo(e, text);
   return e;
 }
 export const Divider = (o: Opts) => el("hr", "g-divider", o);
