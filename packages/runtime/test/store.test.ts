@@ -115,6 +115,14 @@ List(each x in things)
     expect(phone.querySelector(".g-nav-top .g-nav-brand")!.textContent).toBe("Glide Studio");
     delete document.documentElement.dataset.layout;
   });
+  it("Card {code} colors a line with if when it shows up", async () => {
+    const { phone } = run('shade is "Teal"\nScreen(Home)\n  Card {code}\n    Text("Screen(Store)")\n    Text("  Button(\\"Get\\") {teal}") if shade is "Teal"\n    Text("  Button(\\"Get\\") {blue}") if shade is "Blue"\n  Choice(shade, Teal, Blue)');
+    [...phone.querySelectorAll<HTMLElement>(".g-pill")][1]!.click();
+    await new Promise((r) => setTimeout(r, 0));
+    const lines = [...phone.querySelectorAll(".g-code .g-text")];
+    expect(lines.length).toBe(2);
+    expect(lines[1]!.querySelector(".g-code-style")!.textContent).toBe("{blue}");
+  });
   it("{icon} and {row} warn on the wrong component", () => {
     expect(problems('Text("x") {icon}')[0]).toContain("icon makes an Image");
     expect(problems('Text("x") {row}')[0]).toContain("row lays a Card");

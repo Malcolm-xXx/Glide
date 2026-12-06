@@ -413,8 +413,12 @@ export function Card(o: Opts, kids: Node[]) {
   if (e.classList.contains("g-code")) {
     // Card {code}: each Text is a line of Glide, numbered and colored. Text("") is a blank line.
     e.setAttribute("role", "figure");
-    for (const k of kids) if (k instanceof HTMLElement && k.classList.contains("g-text")) colorGlide(k);
-    return add(e, kids);
+    add(e, kids);
+    // lines with `if` come and go: color each one as it arrives
+    const paint = () => { for (const t of e.querySelectorAll<HTMLElement>(".g-text")) if (!t.querySelector(".g-code-line")) colorGlide(t); };
+    paint();
+    if (typeof MutationObserver !== "undefined") new MutationObserver(paint).observe(e, { childList: true, subtree: true });
+    return e;
   }
   if (!e.classList.contains("g-across")) return add(e, kids);
   // Card {row}: side by side. Titles and Texts (and Stars after them) next to each other stack into one middle column.
@@ -952,7 +956,10 @@ export function Nav(position: string, items: { label: string; path: string; line
   if (position === "top" && document.documentElement.dataset.layout === "site") {
     const brand = el("a", "g-nav-brand", { tap: () => go(items[0]?.path ?? "/", undefined, me) });
     brand.href = "#";
-    brand.textContent = document.title;
+    // its logo (icon: in app.glide, or the ◈ every app gets) sits before its name
+    const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]')?.href;
+    if (icon) { const logo = document.createElement("img"); logo.className = "g-nav-logo"; logo.src = icon; logo.alt = ""; logo.onerror = () => logo.remove(); brand.append(logo); }
+    brand.append(document.title);
     nav.append(brand);
   }
   for (const it of items) {

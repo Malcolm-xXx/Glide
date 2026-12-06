@@ -464,9 +464,9 @@
 /* Card {code}: lines of Glide, numbered, for docs and tutorials. */
 .g-card.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace; font-size: 14px; line-height: 1.75; gap: 0; counter-reset: g-line; overflow-x: auto; padding: var(--g-space-4) var(--g-space-4) var(--g-space-4) 0; }
 .g-card.g-code > .g-badge { margin: 0 0 var(--g-space-3) var(--g-space-4); align-self: flex-start; font-family: inherit; }
-.g-card.g-code > .g-text { counter-increment: g-line; display: grid; grid-template-columns: 3.2em 1fr; min-height: 1.75em; margin: 0; color: var(--g-text); font-size: inherit; line-height: inherit; }
+.g-card.g-code > .g-text, .g-card.g-code > [data-when] > .g-text { counter-increment: g-line; display: grid; grid-template-columns: 3.2em 1fr; min-height: 1.75em; margin: 0; color: var(--g-text); font-size: inherit; line-height: inherit; }
 .g-code-line { white-space: pre-wrap; overflow-wrap: anywhere; padding-left: 2.5em; text-indent: -2.5em; }
-.g-card.g-code > .g-text::before { content: counter(g-line); padding-right: 1.2em; text-align: right; color: var(--g-muted); opacity: .55; user-select: none; }
+.g-card.g-code > .g-text::before, .g-card.g-code > [data-when] > .g-text::before { content: counter(g-line); padding-right: 1.2em; text-align: right; color: var(--g-muted); opacity: .55; user-select: none; }
 .g-code-text { color: #f5c26b; }
 .g-code-part { color: #6fd6b7; font-weight: 600; }
 .g-code-style { color: #b49cff; }
@@ -518,7 +518,7 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
   background: color-mix(in srgb, var(--g-bg) 72%, transparent);
   font-family: var(--g-font);
 }
-[data-layout="site"] #app > .g-nav.g-nav-top .g-nav-brand { margin-right: auto; white-space: nowrap; font-weight: 800; font-size: 17px; letter-spacing: -0.01em; color: var(--g-text); text-decoration: none; padding: 6px 0; }
+[data-layout="site"] #app > .g-nav.g-nav-top .g-nav-brand { display: inline-flex; align-items: center; gap: 10px; margin-right: auto; white-space: nowrap; font-weight: 800; font-size: 17px; letter-spacing: -0.01em; color: var(--g-text); text-decoration: none; padding: 6px 0; }
 [data-layout="site"] #app > .g-nav.g-nav-top a:not(.g-nav-brand) { width: auto; height: 36px; padding: 0 14px; border-radius: 999px; font-size: 15px; font-weight: 600; color: var(--g-muted); background: none; text-decoration: none; display: inline-flex; align-items: center; }
 [data-layout="site"] #app > .g-nav.g-nav-top a:not(.g-nav-brand) svg { display: none; }
 [data-layout="site"] #app > .g-nav.g-nav-top .g-nav-label { position: static; opacity: 1; translate: none; display: inline; }
@@ -535,3 +535,9 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
   [data-layout="site"] #app > div > .g-screen { padding-top: 88px; }
   [data-layout="site"] #app > .g-nav.g-nav-top a:not(.g-nav-brand) { padding: 0 10px; }
 }
+/* layout: site — a Title after the first starts a new section, with room above it */
+[data-layout="site"] #app > div > .g-screen > .g-title:not(:first-child) { margin-top: clamp(48px, 7vw, 96px); }
+[data-layout="site"] #app > div > .g-screen > .g-divider { margin-top: clamp(48px, 7vw, 96px); }
+[data-layout="site"] .g-nav-logo { width: 28px; height: 28px; border-radius: 8px; box-shadow: 0 0 0 1px var(--g-glass-line), 0 0 18px -4px color-mix(in srgb, var(--g-accent) 60%, transparent); }
+[data-layout="site"] #app > div > .g-screen > .g-button:not(.g-sticky), [data-layout="site"] #app > div > .g-screen > [data-when] > .g-button:not(.g-sticky) { align-self: flex-start; min-width: 240px; padding-inline: var(--g-space-6); }
+@media (max-width: 720px) { [data-layout="site"] #app > div > .g-screen > .g-button:not(.g-sticky) { align-self: stretch; } }
