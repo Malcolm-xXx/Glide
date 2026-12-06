@@ -276,7 +276,8 @@
 .g-card.g-across { flex-wrap: wrap; }
 .g-across > .g-col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .g-across > .g-col > * { overflow: hidden; text-overflow: ellipsis; }
-.g-across > .g-badge { align-self: center; }
+.g-across > .g-col > .g-badge, .g-across > .g-col > [data-when] > .g-badge, .g-across > .g-col > .g-stars, .g-across > .g-col > [data-when] > .g-stars { align-self: flex-start; margin-top: 2px; }
+.g-across > .g-badge, .g-across > [data-when] > .g-badge { align-self: center; }
 /* Card {teal}: tinted glass, brightest at the top corner */
 .g-card.g-tinted {
   background:

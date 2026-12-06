@@ -66,6 +66,12 @@ List(each x in things)
     expect(card.querySelector(".g-col")!.children.length).toBe(2);
     expect(phone.querySelector(".g-image")!.classList.contains("g-icon")).toBe(true);
   });
+  it("Card {row} keeps a Badge between the name and its Stars, and parts with if, in the middle column", () => {
+    const { phone } = run('rated is 4.5\npick is true\nScreen(Home)\n  Card {row}\n    Badge("1")\n    Title("Pulse")\n    Text("Notes that save")\n    Badge("Drop pick") if pick\n    Stars(rated) if rated\n    Button("Get")\n    Badge("Added") if not pick');
+    const card = phone.querySelector(".g-card.g-across")!;
+    expect([...card.children].map((c) => c.className.split(" ")[0] || (c as HTMLElement).dataset.part)).toEqual(["g-badge", "g-col", "g-button", "Badge"]);
+    expect(card.querySelector(".g-col")!.querySelectorAll(".g-title, .g-text, .g-badge, .g-stars").length).toBe(4);
+  });
   it("{icon} and {row} warn on the wrong component", () => {
     expect(problems('Text("x") {icon}')[0]).toContain("icon makes an Image");
     expect(problems('Text("x") {row}')[0]).toContain("row lays a Card");

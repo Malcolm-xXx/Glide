@@ -412,14 +412,25 @@ export function Card(o: Opts, kids: Node[]) {
   const e = el("div", "g-card", o);
   if (!e.classList.contains("g-across")) return add(e, kids);
   // Card {row}: side by side. Titles and Texts (and Stars after them) next to each other stack into one middle column.
+  // A Badge between them (Title, Text, Badge, Stars) stays in that column too; Badges after the last of them sit to the side.
+  // A part with `if` counts as what it shows, so it lands in the same place whether it's showing yet or not.
+  const kind = (k: Node) => !(k instanceof HTMLElement) ? "" : k.dataset.part ? k.dataset.part
+    : k.classList.contains("g-title") ? "Title" : k.classList.contains("g-text") ? "Text"
+    : k.classList.contains("g-stars") ? "Stars" : k.classList.contains("g-badge") ? "Badge" : "";
+  const kinds = kids.map(kind);
   let col: HTMLElement | null = null;
-  for (const k of kids) {
-    // Stars right after a Title or Text join that column too, under the name
-    const words = k instanceof HTMLElement && (k.classList.contains("g-title") || k.classList.contains("g-text") || (!!col && k.classList.contains("g-stars")));
-    if (!words) { col = null; e.append(k); continue; }
+  kids.forEach((k, i) => {
+    const what = kinds[i];
+    let words = what === "Title" || what === "Text" || (!!col && what === "Stars");
+    if (!words && col && what === "Badge") {
+      let j = i;
+      while (kinds[j] === "Badge") j++;
+      words = kinds[j] === "Title" || kinds[j] === "Text" || kinds[j] === "Stars";
+    }
+    if (!words) { col = null; e.append(k); return; }
     if (!col) { col = document.createElement("div"); col.className = "g-col"; e.append(col); }
     col.append(k);
-  }
+  });
   return e;
 }
 export const Title = (text: Get<unknown>, o: Opts) => live(el("h2", "g-title", o), text);
@@ -718,10 +729,11 @@ export function List(o: Opts, kids: Node[], swipe: boolean | "tiles" = false) {
 
 // ── if and each ──────────────────────────────────────────────
 /** `… if condition`: shows its part only while the condition is true. */
-export function when(cond: Get<boolean>, build: () => Node[]) {
+export function when(cond: Get<boolean>, build: () => Node[], part?: string) {
   const box = document.createElement("span");
   box.style.display = "contents";
   box.dataset.when = ""; // a List hides a row whose only part is hidden
+  if (part) box.dataset.part = part; // what it shows, so a Card {row} can place it even while it's hidden
   effect(() => {
     const before = unsure;
     let show = cond();

@@ -8,7 +8,7 @@ const screens = {
   "Counter": () => $.Screen({}, [
     $.Title(() => $.str("You tapped ") + $.str(count()) + $.str(" times"), { style: {"font-size":"var(--g-huge)"} }),
     $.Button(() => "Add one", { tap: () => { count.set($.math("+", count(), 1)) } }),
-    $.when(() => !($.eq(count(), 0)), () => [$.Button(() => "Reset", { cls: ["g-ghost"], tap: () => { count.set(0) } })]),
+    $.when(() => !($.eq(count(), 0)), () => [$.Button(() => "Reset", { cls: ["g-ghost"], tap: () => { count.set(0) } })], "Button"),
   ]),
 };
 export default { screens, shared: () => [], settings: {} };

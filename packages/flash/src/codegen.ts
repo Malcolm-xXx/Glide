@@ -199,7 +199,7 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
 
   function node(c: A.Call, depth: number): string {
     const made = build(c, depth);
-    return c.condition ? `$.when(() => ${condition(c.condition)}, () => [${made}])` : made;
+    return c.condition ? `$.when(() => ${condition(c.condition)}, () => [${made}], ${q(c.name)})` : made;
   }
 
   function build(c: A.Call, depth: number): string {
