@@ -121,7 +121,7 @@ The address bar follows the screens: `/today` opens Today, refresh keeps you whe
 | `icon` | an Image becomes a rounded app icon; size words make it bigger |
 | `row` | a Card's parts sit side by side; Titles and Texts next to each other stack in the middle, with Stars after them and any Badge between them (parts with `if` too). Badges after the last of them sit to the side. Cards inside a `row` Card sit side by side, all the same width (one left alone on the last line too), and stack on a phone |
 | `code` | a Card shows its Texts as numbered, colored lines of Glide, for docs and tutorials: one `Text` per line, `Text("")` for a blank line, `\"` for a quote inside |
-| `phone` | a Card looks like a phone with an app inside: put the parts of the app in it to show what the code makes |
+| `phone` | a Card looks like a phone with an app inside: put the parts of the app in it to show what the code makes. With just an `Image` inside, the picture is the phone's screen, like a screenshot. Inside a colored Card (`Card {purple}`), the phone stands in the middle of a colored panel, to show off an app |
 | `code` on an Input | a box to type Glide in: Tab adds two spaces, and Enter keeps your place, two spaces further in under a Screen, Card, List or Sheet |
 | `sticky` | stays in view at the bottom while you scroll (an Install button) |
 | `clear` | a Card without its glass box: the parts alone, for a screen's header |

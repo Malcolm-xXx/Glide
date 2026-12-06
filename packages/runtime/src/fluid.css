@@ -486,11 +486,17 @@
 
 /* Card {phone}: a phone with an app inside, to show what the code makes. */
 .g-card.g-phone { width: min(100%, 320px); min-height: 480px; margin-inline: auto; border-radius: 44px; padding: 56px var(--g-space-4) var(--g-space-5); border: 10px solid #1a1b22; box-shadow: 0 0 0 1px rgba(255,255,255,.12), 0 30px 60px rgba(0,0,0,.45), 0 0 120px -10px color-mix(in srgb, var(--g-accent) 28%, transparent), 0 0 220px 10px color-mix(in srgb, #7C5CFF 16%, transparent), var(--g-glass-shine); position: relative; }
-.g-card.g-phone::before { content: ""; position: absolute; top: 14px; left: 50%; translate: -50% 0; width: 92px; height: 26px; border-radius: 20px; background: #050507; }
+.g-card.g-phone::before { content: ""; position: absolute; z-index: 1; top: 14px; left: 50%; translate: -50% 0; width: 92px; height: 26px; border-radius: 20px; background: #050507; }
 
 /* A Card {row} holding Cards sets them side by side, and stacks them on phones. */
 .g-across > .g-card { flex: 1 1 300px; min-width: 0; }
 .g-across > .g-card.g-phone { flex: 0 0 320px; }
+/* A Card {phone} holding just a picture shows it as the phone's screen, like a screenshot. */
+.g-card.g-phone:has(> .g-image:only-child) { padding: 0; min-height: 0; overflow: hidden; }
+.g-card.g-phone > .g-image:only-child { width: 100%; height: auto; aspect-ratio: 375 / 812; object-fit: cover; object-position: top; border-radius: 34px; }
+/* A tinted Card holding a phone is a showcase: the phone stands in the middle of a colored panel. */
+.g-card.g-tinted:has(> .g-phone) { display: flex; align-items: center; justify-content: center; padding: clamp(28px, 5vw, 56px) var(--g-space-4); overflow: hidden; }
+.g-card.g-tinted > .g-phone { width: min(100%, 280px); }
 /* A row of Cards (no phone among them) is an even grid, so a Card left alone on the last line keeps the same width. */
 .g-card.g-across:not(:has(> .g-phone)):not(:has(> :not(.g-card))) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); align-items: start; }
 .g-across:has(> .g-card) { align-items: flex-start; gap: var(--g-space-5); }
@@ -556,5 +562,5 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
 @media (max-width: 480px) { [data-layout="site"] #app > .g-nav.g-nav-top .g-nav-brand:has(.g-nav-logo) { font-size: 0; gap: 0; } }
 /* layout: site: a picture straight on the page is a wide banner that fades into the page at its foot; pictures in Cards keep their shape. */
 [data-layout="site"] #app > div > .g-screen > .g-image:not(.g-icon, .g-round, .g-whole) { aspect-ratio: 21 / 9; border-radius: 28px; margin-block: var(--g-space-4); box-shadow: 0 0 0 1px var(--g-glass-line), 0 30px 80px -30px rgb(0 0 0 / 0.7); -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent); mask-image: linear-gradient(to bottom, #000 70%, transparent); }
-[data-layout="site"] .g-card > .g-image:first-child:not(.g-icon, .g-round, .g-whole) { aspect-ratio: 3 / 2; }
+[data-layout="site"] .g-card:not(.g-phone) > .g-image:first-child:not(.g-icon, .g-round, .g-whole) { aspect-ratio: 3 / 2; }
 @media (max-width: 720px) { [data-layout="site"] #app > div > .g-screen > .g-image:not(.g-icon, .g-round, .g-whole) { aspect-ratio: 4 / 3; border-radius: 20px; } }
