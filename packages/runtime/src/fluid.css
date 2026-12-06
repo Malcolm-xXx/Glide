@@ -484,3 +484,20 @@
 .g-across > .g-card.g-phone { flex: 0 0 320px; }
 .g-across:has(> .g-card) { align-items: center; gap: var(--g-space-5); }
 @media (max-width: 720px) { .g-across > .g-card.g-phone { flex: 1 1 100%; } .g-card.g-phone { min-height: 0; } }
+
+/* Input {code}: a box to type Glide in */
+textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace; font-size: 14px; line-height: 1.75; min-height: 18em; resize: vertical; tab-size: 2; white-space: pre; overflow-x: auto; padding: var(--g-space-4); border-radius: var(--g-radius); caret-color: var(--g-accent); }
+
+/* Run(myApp): the typed app, running. Its own Nav and Toasts stay inside it. */
+.g-run { position: relative; display: flex; flex-direction: column; min-height: 0; }
+.g-run-screen { position: relative; flex: 1; min-height: 420px; overflow: auto; transform: translateZ(0); border-radius: inherit; transition: opacity .2s, filter .2s; }
+.g-run-screen .g-screen { min-height: 100%; padding: var(--g-space-5) var(--g-space-4) 96px !important; --g-side: 0px; }
+#app .g-run .g-card:not(.g-across) > .g-button:not(.g-sticky) { align-self: stretch; min-width: 0; }
+.g-run .g-nav { position: absolute; }
+.g-run-stale .g-run-screen { opacity: .45; filter: grayscale(.6); }
+.g-run-note { margin: 0; padding: var(--g-space-3) var(--g-space-4); font-size: 14px; color: var(--g-amber); background: color-mix(in srgb, var(--g-amber) 10%, transparent); border-radius: 14px; }
+.g-run-note:not(.g-run-stale .g-run-note) { color: var(--g-muted); background: none; text-align: center; }
+.g-card.g-phone:has(> .g-run) { padding: 46px 0 0; overflow: hidden; }
+.g-card.g-phone > .g-run { flex: 1; }
+.g-card.g-phone > .g-run .g-run-screen { min-height: 500px; }
+.g-card.g-phone > .g-run .g-run-note { margin: 0 var(--g-space-3) var(--g-space-3); }

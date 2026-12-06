@@ -623,6 +623,7 @@ function view3d(e: HTMLElement, spec: () => Spec3D, words: () => string) {
 }
 
 export function Input(value: Signal<unknown>, hint: Get<unknown> | undefined, o: Opts) {
+  if (o.cls?.includes("g-code")) return codeBox(value, hint, o);
   const e = el("input", "g-input", o);
   // {private}: dots instead of what's typed, never remembered or spell-checked (a PIN, a key)
   const hide = o.cls?.includes("g-private") ?? false;
@@ -631,6 +632,28 @@ export function Input(value: Signal<unknown>, hint: Get<unknown> | undefined, o:
   e.addEventListener("input", () => value.set(e.value));
   effect(() => { const v = str(value()); if (e.value !== v) e.value = v; });
   effect(() => { e.placeholder = str(hint?.()); e.setAttribute("aria-label", str(hint?.()) || "Text"); });
+  return e;
+}
+/** Input(myApp) {code}: a box to type Glide in. Tab adds two spaces; a new line starts where the last one did,
+ *  and two spaces further in under a part that holds others (Screen, Card, List, Sheet). */
+function codeBox(value: Signal<unknown>, hint: Get<unknown> | undefined, o: Opts) {
+  const e = el("textarea", "g-input", o);
+  e.spellcheck = false; e.autocomplete = "off"; e.setAttribute("autocapitalize", "off"); e.setAttribute("autocorrect", "off");
+  e.rows = 12;
+  const put = (text: string) => { e.setRangeText(text, e.selectionStart, e.selectionEnd, "end"); value.set(e.value); };
+  e.addEventListener("keydown", (ev) => {
+    if (ev.key === "Tab" && !ev.shiftKey && !ev.metaKey && !ev.ctrlKey) { ev.preventDefault(); put("  "); }
+    else if (ev.key === "Enter" && !ev.shiftKey && !ev.metaKey && !ev.ctrlKey) {
+      ev.preventDefault();
+      const line = e.value.slice(e.value.lastIndexOf("\n", e.selectionStart - 1) + 1, e.selectionStart);
+      const lead = /^ */.exec(line)![0];
+      const holds = /^\s*(Screen|Card|List|Sheet|Scene)\b/.test(line);
+      put("\n" + lead + (holds ? "  " : ""));
+    }
+  });
+  e.addEventListener("input", () => value.set(e.value));
+  effect(() => { const v = str(value()); if (e.value !== v) e.value = v; });
+  effect(() => { e.placeholder = str(hint?.()); e.setAttribute("aria-label", str(hint?.()) || "Your Glide"); });
   return e;
 }
 /** Upload(logo, to: "pictures"): a button that picks a picture (or a video, or many) and sends it to Supabase Storage.
@@ -760,6 +783,50 @@ export function List(o: Opts, kids: Node[], swipe: boolean | "tiles" = false) {
     ul.append(li);
   }
   return ul;
+}
+
+/** Run(myApp): the Glide in myApp, running as a little app of its own, a moment after the typing stops.
+ *  While it has a mistake, the last working app stays, dimmed, and the mistake shows in plain English below it.
+ *  Flash, which reads Glide, only loads for a page that has a Run. */
+export function Run(source: Get<unknown>, o: Opts) {
+  const e = el("div", "g-run", o);
+  const screen = document.createElement("div");
+  screen.className = "g-run-screen";
+  const note = document.createElement("p");
+  note.className = "g-run-note";
+  note.setAttribute("aria-live", "polite");
+  e.append(screen, note);
+  let app: App | null = null;
+  let timer = 0;
+  let gone = false;
+  const say = (text: string, stale: boolean) => { note.textContent = text; note.hidden = !text; e.classList.toggle("g-run-stale", stale); };
+  async function show(text: string) {
+    if (gone) return;
+    if (!text.trim()) { app?.stop(); app = null; screen.replaceChildren(); say("Type your first line and your app shows up here.", false); return; }
+    const [flash, $] = await Promise.all([import("@glide-dev/flash"), import("./index")]);
+    if (gone) return;
+    const r = flash.compile(text);
+    if (!r.code) {
+      const p = r.problems.find((x) => x.level === "error") ?? r.problems[0];
+      say(p ? p.message : "Something in there isn't Glide yet.", !!app);
+      return;
+    }
+    try {
+      const made = new Function("$", r.code)($);
+      const where = app?.screen();
+      untrack(() => { app?.stop(); app = start(screen, made); if (where && made.screens[where]) app.go(`/${where}`); });
+      say("", false);
+    } catch (err) {
+      say(`Your app hit a problem: ${err instanceof Error ? err.message : String(err)}`, !!app);
+    }
+  }
+  effect(() => {
+    const text = str(source());
+    clearTimeout(timer);
+    timer = window.setTimeout(() => void show(text), app ? 300 : 0);
+  });
+  onCleanup(() => { gone = true; clearTimeout(timer); app?.stop(); });
+  return e;
 }
 
 // ── if and each ──────────────────────────────────────────────

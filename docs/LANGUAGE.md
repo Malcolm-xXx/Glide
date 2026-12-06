@@ -119,6 +119,7 @@ The address bar follows the screens: `/today` opens Today, refresh keeps you whe
 | `row` | a Card's parts sit side by side; Titles and Texts next to each other stack in the middle, with Stars after them and any Badge between them (parts with `if` too). Badges after the last of them sit to the side. Cards inside a `row` Card sit side by side and stack on a phone |
 | `code` | a Card shows its Texts as numbered, colored lines of Glide, for docs and tutorials: one `Text` per line, `Text("")` for a blank line, `\"` for a quote inside |
 | `phone` | a Card looks like a phone with an app inside: put the parts of the app in it to show what the code makes |
+| `code` on an Input | a box to type Glide in: Tab adds two spaces, and Enter keeps your place, two spaces further in under a Screen, Card, List or Sheet |
 | `sticky` | stays in view at the bottom while you scroll (an Install button) |
 | `clear` | a Card without its glass box: the parts alone, for a screen's header |
 | `round` | an Image becomes a circle with a thin ring, like a profile photo |
@@ -173,6 +174,18 @@ Add `{tiles}` to set a Choice out as a grid of tiles, for picking from many: `Ch
 `Video("intro.mp4", about: "A quick look at the app")` plays a short video without sound, on a loop, only while it's on screen. If the phone asks for less motion, it waits for a tap on play.
 
 `Steps(2, "Sign in", "Your app", Check)` shows a bar of steps: the ones before are done, the one you're on is lit. The first value is a number (1 is the first step) or a step's name, so it can follow a value: `Steps(stage, Sent, "Being checked", Live)`. Step names of more than one word go in quotes.
+
+`Run(myApp)` runs the Glide in a value as a little app of its own, a moment after typing stops. Pair it with a box to type in, and put it in a phone, for tutorials and playgrounds:
+
+```
+myApp is ""
+Screen(Try)
+  Input(myApp, hint: "Type here…") {code}
+  Card {phone}
+    Run(myApp)
+```
+
+While what's typed has a mistake, the last app that worked stays, dimmed, and the mistake shows under it in plain English. The part of Glide that reads Glide only loads on a page with a Run.
 
 `Meter(wallet.balance, of: wallet.lastTopUp)` shows a bar filled by how much there is, out of a whole: $12 of $20 fills it 60%. Without `of:` it's out of 100. Color it like anything else, `{green}`, and show a different color with `if` when the value runs low:
 

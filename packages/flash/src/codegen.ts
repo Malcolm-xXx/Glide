@@ -286,6 +286,7 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
         const of = named(c, "of");
         return `$.Meter(${getter(pos[0])}, ${of ? getter(of) : "() => 100"}, ${opts(c)})`;
       }
+      case "Run": return `$.Run(${getter(pos[0])}, ${opts(c)})`; // Run(myApp): the Glide in myApp, running
       case "Loader": return `$.Loader(${getter(pos[0])}, ${opts(c)})`;
       case "Divider": return `$.Divider(${opts(c)})`;
       case "Nav": {

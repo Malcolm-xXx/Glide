@@ -82,8 +82,27 @@ List(each x in things)
     expect(lines[2]!.querySelector(".g-code-part")!.textContent).toBe("Card");
     expect(lines[2]!.querySelector(".g-code-word")!.textContent).toBe("if");
     expect(phone.querySelector(".g-across > .g-card.g-phone")).not.toBeNull();
-    expect(problems('Text("x") {code}')[0]).toContain("Put it on a Card");
+    expect(problems('Text("x") {code}')[0]).toContain("does nothing on Text");
     expect(problems('Text("x") {phone}')[0]).toContain("Put it on a Card");
+  });
+  it("Run(myApp) runs the Glide typed into Input(myApp) {code}, and says what's wrong in plain English", async () => {
+    const { phone } = run('myApp is ""\nScreen(Home)\n  Input(myApp) {code}\n  Run(myApp)');
+    const box = phone.querySelector<HTMLTextAreaElement>("textarea.g-input.g-code")!;
+    const note = () => phone.querySelector(".g-run-note")!.textContent;
+    const wait = () => new Promise((r) => setTimeout(r, 400));
+    await wait();
+    expect(note()).toContain("Type your first line");
+    box.value = 'Screen(Hi)\n  Title("Hello, Ada")';
+    box.dispatchEvent(new Event("input"));
+    await wait();
+    expect(phone.querySelector(".g-run-screen .g-title")!.textContent).toBe("Hello, Ada");
+    box.value = 'Screen(Hi)\n  Title("Hello, Ada"';
+    box.dispatchEvent(new Event("input"));
+    await wait();
+    expect(phone.querySelector(".g-run")!.classList.contains("g-run-stale")).toBe(true);
+    expect(note()).toMatch(/\)/);
+    expect(phone.querySelector(".g-run-screen .g-title")!.textContent).toBe("Hello, Ada");
+    expect(problems("Run()")[0]).toContain("Run needs the Glide to run");
   });
   it("{icon} and {row} warn on the wrong component", () => {
     expect(problems('Text("x") {icon}')[0]).toContain("icon makes an Image");

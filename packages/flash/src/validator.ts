@@ -165,7 +165,7 @@ export function validate(program: A.Program): CheckReport {
           if (word === "spin" && c.name !== "Model" && c.name !== "Camera") report("warning", s, `spin turns a 3D Model (or a Scene's Camera), so it does nothing on ${c.name}.`);
           if (word === "icon" && c.name !== "Image") report("warning", s, `icon makes an Image look like an app icon, so it does nothing on ${c.name}.`);
           if (word === "row" && c.name !== "Card") report("warning", s, `row lays a Card's parts side by side, so it does nothing on ${c.name}. Put it on a Card.`);
-          if (word === "code" && c.name !== "Card") report("warning", s, `code shows a Card's Texts as lines of Glide, so it does nothing on ${c.name}. Put it on a Card, with one Text per line.`);
+          if (word === "code" && c.name !== "Card" && c.name !== "Input") report("warning", s, `code shows Glide: on a Card its Texts become lines of Glide, on an Input you type Glide. It does nothing on ${c.name}.`);
           if (word === "phone" && c.name !== "Card") report("warning", s, `phone makes a Card look like a phone, so it does nothing on ${c.name}. Put it on a Card.`);
           if (word === "clear" && c.name !== "Card") report("warning", s, `clear takes the glass off a Card, so it does nothing on ${c.name}. Put it on a Card.`);
           if (word === "round" && c.name !== "Image") report("warning", s, `round makes an Image a circle, like a profile photo, so it does nothing on ${c.name}.`);
@@ -259,6 +259,8 @@ export function validate(program: A.Program): CheckReport {
       if (!c.args[0] || c.args[0].kind === "NamedArg") report("error", nameOnly, `Steps needs which step you're on first, then the steps, like Steps(2, "Sign in", "Your app", Check).`);
       else if (names.length < 2) report("error", nameOnly, `Steps needs at least two steps after which one you're on, like Steps(2, "Sign in", "Your app", Check).`);
     }
+    if (c.name === "Run" && (!c.args[0] || c.args[0].kind === "NamedArg"))
+      report("error", nameOnly, `Run needs the Glide to run, like Run(myApp), where myApp is what someone types in Input(myApp) {code}.`);
     if (c.name === "Meter" && (!c.args[0] || c.args[0].kind === "NamedArg"))
       report("error", nameOnly, `Meter needs how much there is first, like Meter(balance, of: 50). Without of:, it's out of 100.`);
     if (c.name === "Light" || c.name === "Camera") {
