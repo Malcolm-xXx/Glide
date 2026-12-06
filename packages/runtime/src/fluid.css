@@ -492,11 +492,15 @@
 .g-across > .g-card { flex: 1 1 300px; min-width: 0; }
 .g-across > .g-card.g-phone { flex: 0 0 320px; }
 /* A Card {phone} holding just a picture shows it as the phone's screen, like a screenshot. */
-.g-card.g-phone:has(> .g-image:only-child) { padding: 0; min-height: 0; overflow: hidden; }
-.g-card.g-phone > .g-image:only-child { width: 100%; height: auto; aspect-ratio: 375 / 812; object-fit: cover; object-position: top; border-radius: 34px; }
+.g-card.g-phone:has(> .g-image:only-child) { padding: 38px 0 0; min-height: 0; overflow: hidden; background: #000; }
+.g-card.g-phone > .g-image:only-child { width: 100%; height: auto; aspect-ratio: 375 / 812; object-fit: cover; object-position: top; border-radius: 0 0 34px 34px; }
 /* A tinted Card holding a phone is a showcase: the phone stands in the middle of a colored panel. */
 .g-card.g-tinted:has(> .g-phone) { display: flex; align-items: center; justify-content: center; padding: clamp(28px, 5vw, 56px) var(--g-space-4); overflow: hidden; }
 .g-card.g-tinted > .g-phone { width: min(100%, 280px); }
+/* A whole picture (a logo) in a colored Card floats in the middle of the panel, with no box behind it. */
+.g-card.g-tinted:has(> .g-image.g-whole:only-child) { display: flex; align-items: center; justify-content: center; padding: clamp(36px, 6vw, 72px) var(--g-space-5); }
+.g-card.g-tinted > .g-image.g-whole:only-child { background: none; height: auto; width: min(100%, 360px); }
+.g-card.g-across.g-across:has(> .g-tinted > .g-phone) { align-items: center; }
 /* A row of Cards (no phone among them) is an even grid, so a Card left alone on the last line keeps the same width. */
 .g-card.g-across:not(:has(> .g-phone)):not(:has(> :not(.g-card))) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); align-items: start; }
 .g-across:has(> .g-card) { align-items: flex-start; gap: var(--g-space-5); }
