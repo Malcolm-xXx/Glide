@@ -97,7 +97,7 @@ Everything follows the phone's "reduce motion" setting automatically.
 | Slides you swipe through | `List(each app in apps, swipe)` |
 | Play an animation when scrolled to | `{animate: fade, on: scroll}` |
 | Lean toward the finger | `{tilt}` |
-| Turn over when tapped | `Card {flip}` holding two Cards: the front, then the back |
+| Turn over when tapped | `Card {flip}` holding two Cards: the front, then the back. Typing in a box or flicking a switch on it doesn't turn it over; a Button with → does its own thing |
 | Float and drift while scrolling | `{depth}` |
 
 All of it stops moving when the device asks for reduced motion. The flip uses two inner Cards instead of a `back:` line, so the parser needed no new rule.

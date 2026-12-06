@@ -33,6 +33,17 @@ describe("Motion in the runtime", () => {
     card.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
     expect(card.classList.contains("g-flipped")).toBe(true);
   });
+  it("typing in a box or flicking a switch on a Card {flip} doesn't turn it over", () => {
+    const { phone } = run('name is ""\non is false\nCard {flip}\n  Card\n    Input(name, hint: "Name")\n    Toggle(on, "Dark")\n  Card\n    Title("Back")');
+    const card = phone.querySelector<HTMLElement>(".g-flip")!;
+    const box = phone.querySelector<HTMLInputElement>(".g-flip input:not([type=checkbox])")!;
+    box.click();
+    box.dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true }));
+    phone.querySelector<HTMLElement>(".g-toggle-row")!.click();
+    expect(card.classList.contains("g-flipped")).toBe(false);
+    card.click();
+    expect(card.classList.contains("g-flipped")).toBe(true);
+  });
   it("{tilt} leans toward the pointer and settles when it leaves", () => {
     const card = run('Card {tilt}\n  Title("Tilt")').phone.querySelector<HTMLElement>(".g-tilt")!;
     card.getBoundingClientRect = () => ({ left: 0, top: 0, width: 100, height: 100, right: 100, bottom: 100, x: 0, y: 0, toJSON() {} });
