@@ -482,7 +482,7 @@
 
 /* Image {whole}: the whole picture, not cropped, like a phone screenshot */
 .g-image.g-empty { color: transparent; font-size: 0; }
-.g-image.g-whole { width: auto; max-width: 100%; height: min(24em, 60vh); aspect-ratio: auto; object-fit: contain; }
+.g-image.g-whole { width: auto; max-width: 100%; height: min(24em, 60vh); aspect-ratio: auto; object-fit: contain; background: none; }
 
 /* Card {code}: lines of Glide, numbered, for docs and tutorials. */
 .g-card.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace; font-size: 14px; line-height: 1.75; gap: 0; counter-reset: g-line; overflow-x: auto; padding: var(--g-space-4) var(--g-space-4) var(--g-space-4) 0; }
@@ -514,7 +514,7 @@
 /* A whole picture (a logo) in a colored Card floats in the middle of the panel, with no box behind it. */
 .g-card.g-tinted:has(> .g-image.g-whole:only-child) { display: flex; align-items: center; justify-content: center; padding: clamp(36px, 6vw, 72px) var(--g-space-5); }
 .g-card.g-tinted > .g-image.g-whole:only-child { background: none; height: auto; width: min(100%, 360px); }
-.g-card.g-across.g-across:has(> .g-tinted > .g-phone) { align-items: center; }
+.g-card.g-across.g-across:has(> .g-tinted > .g-phone), .g-card.g-across.g-across:has(> .g-tinted > .g-image.g-whole:only-child) { align-items: center; }
 /* A row of Cards (no phone among them) is an even grid, so a Card left alone on the last line keeps the same width. */
 .g-card.g-across:not(:has(> .g-phone)):not(:has(> :not(.g-card))) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); align-items: start; }
 .g-across:has(> .g-card) { align-items: flex-start; gap: var(--g-space-5); }
