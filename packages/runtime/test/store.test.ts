@@ -104,6 +104,17 @@ List(each x in things)
     expect(phone.querySelector(".g-run-screen .g-title")!.textContent).toBe("Hello, Ada");
     expect(problems("Run()")[0]).toContain("Run needs the Glide to run");
   });
+  it("layout: site is a setting; anything else is explained", () => {
+    expect(problems("layout: site\nScreen(Home)\n  Title(\"Hi\")").filter((p) => p.startsWith("error"))).toEqual([]);
+    expect(problems("layout: web\nScreen(Home)\n  Title(\"Hi\")")[0]).toContain("layout: can be app");
+  });
+  it("layout: site puts the app's name at the start of a top Nav", () => {
+    document.documentElement.dataset.layout = "site";
+    document.title = "Glide Studio";
+    const { phone } = run("Nav(top, Start → /, Learn → /learn)\nScreen(Home)\n  Title(\"Hi\")\nScreen(Learn)\n  Title(\"Learn\")");
+    expect(phone.querySelector(".g-nav-top .g-nav-brand")!.textContent).toBe("Glide Studio");
+    delete document.documentElement.dataset.layout;
+  });
   it("{icon} and {row} warn on the wrong component", () => {
     expect(problems('Text("x") {icon}')[0]).toContain("icon makes an Image");
     expect(problems('Text("x") {row}')[0]).toContain("row lays a Card");

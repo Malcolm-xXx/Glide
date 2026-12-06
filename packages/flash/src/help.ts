@@ -100,6 +100,7 @@ export const WORD_HELP: Record<string, string> = {
   true: "yes", false: "no",
   name: "name: your app's name", theme: "theme: dark, light or auto", font: "font: your own font file", icon: "icon: your app's logo, a square .png (512 by 512), used on the home screen and in Drop",
   install: "install: auto offers to put your app on the home screen; off never asks. (install[app] arrives with Drop Store.)",
+  layout: "layout: app (a phone app, the usual) or site (a website: a bar across the top with the app's name, wider pages, bigger headlines)",
 };
 
 /** A plain-English explanation of one token, if Glide has one. */

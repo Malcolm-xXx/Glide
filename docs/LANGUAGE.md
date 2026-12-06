@@ -31,6 +31,7 @@ icon: "images/logo.png"             -- optional; a square .png, 512 by 512. Leav
 theme: auto                         -- dark, light or auto (follows the phone)
 font: "fonts/MyBrand.woff2"         -- optional; leave out to use the phone's own font
 welcome: Welcome                    -- optional; Screen(Welcome) opens the first time only, without the Nav
+layout: site                        -- optional; a website: a bar across the top with the app's name, wider pages, bigger headlines
 
 Nav(bottom, Home → /, Apps → /apps, Saved → /saved, Profile → /profile)
 

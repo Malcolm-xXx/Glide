@@ -476,13 +476,13 @@
 .g-code-note { color: var(--g-muted); font-style: italic; }
 
 /* Card {phone}: a phone with an app inside, to show what the code makes. */
-.g-card.g-phone { width: min(100%, 320px); min-height: 560px; margin-inline: auto; border-radius: 44px; padding: 56px var(--g-space-4) var(--g-space-5); border: 10px solid #1a1b22; box-shadow: 0 0 0 1px rgba(255,255,255,.12), 0 30px 60px rgba(0,0,0,.45), var(--g-glass-shine); position: relative; }
+.g-card.g-phone { width: min(100%, 320px); min-height: 480px; margin-inline: auto; border-radius: 44px; padding: 56px var(--g-space-4) var(--g-space-5); border: 10px solid #1a1b22; box-shadow: 0 0 0 1px rgba(255,255,255,.12), 0 30px 60px rgba(0,0,0,.45), 0 0 120px -10px color-mix(in srgb, var(--g-accent) 28%, transparent), 0 0 220px 10px color-mix(in srgb, #7C5CFF 16%, transparent), var(--g-glass-shine); position: relative; }
 .g-card.g-phone::before { content: ""; position: absolute; top: 14px; left: 50%; translate: -50% 0; width: 92px; height: 26px; border-radius: 20px; background: #050507; }
 
 /* A Card {row} holding Cards sets them side by side, and stacks them on phones. */
 .g-across > .g-card { flex: 1 1 300px; min-width: 0; }
 .g-across > .g-card.g-phone { flex: 0 0 320px; }
-.g-across:has(> .g-card) { align-items: center; gap: var(--g-space-5); }
+.g-across:has(> .g-card) { align-items: flex-start; gap: var(--g-space-5); }
 @media (max-width: 720px) { .g-across > .g-card.g-phone { flex: 1 1 100%; } .g-card.g-phone { min-height: 0; } }
 
 /* Input {code}: a box to type Glide in */
@@ -501,3 +501,37 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
 .g-card.g-phone > .g-run { flex: 1; }
 .g-card.g-phone > .g-run .g-run-screen { min-height: 500px; }
 .g-card.g-phone > .g-run .g-run-note { margin: 0 var(--g-space-3) var(--g-space-3); }
+
+/* layout: site — the app is a website: a bar across the top with its name, wider pages, bigger headlines.
+   A phone shown inside the page (Card {phone}, Run) keeps the app sizes. */
+[data-layout="site"] {
+  --g-giant: clamp(44px, 6.4vw, 84px);
+  --g-huge: clamp(30px, 3.6vw, 46px);
+  --g-site: 1120px;
+}
+[data-layout="site"] .g-phone, [data-layout="site"] .g-run { --g-giant: 48px; --g-huge: 32px; }
+[data-layout="site"] #app > .g-nav.g-nav-top {
+  position: fixed; top: 0; left: 0; right: 0; transform: none; z-index: 20;
+  display: flex; align-items: center; gap: var(--g-space-1);
+  padding: 12px max(var(--g-space-5), (100% - var(--g-site)) / 2);
+  border: 0; border-bottom: 1px solid var(--g-glass-line); border-radius: 0; box-shadow: none;
+  background: color-mix(in srgb, var(--g-bg) 72%, transparent);
+  font-family: var(--g-font);
+}
+[data-layout="site"] #app > .g-nav.g-nav-top .g-nav-brand { margin-right: auto; white-space: nowrap; font-weight: 800; font-size: 17px; letter-spacing: -0.01em; color: var(--g-text); text-decoration: none; padding: 6px 0; }
+[data-layout="site"] #app > .g-nav.g-nav-top a:not(.g-nav-brand) { width: auto; height: 36px; padding: 0 14px; border-radius: 999px; font-size: 15px; font-weight: 600; color: var(--g-muted); background: none; text-decoration: none; display: inline-flex; align-items: center; }
+[data-layout="site"] #app > .g-nav.g-nav-top a:not(.g-nav-brand) svg { display: none; }
+[data-layout="site"] #app > .g-nav.g-nav-top .g-nav-label { position: static; opacity: 1; translate: none; display: inline; }
+[data-layout="site"] #app > .g-nav.g-nav-top a:not(.g-nav-brand):hover { color: var(--g-text); }
+[data-layout="site"] #app > .g-nav.g-nav-top a[aria-current="page"]:not(.g-nav-brand) { color: var(--g-text); background: var(--g-glass); }
+[data-layout="site"] #app > div > .g-screen {
+  padding: 120px max(var(--g-space-5), (100% - var(--g-site)) / 2) var(--g-space-8);
+  gap: var(--g-space-5);
+}
+[data-layout="site"] #app > div > .g-screen > .g-title { letter-spacing: -0.035em; line-height: 1.04; font-weight: 800; max-width: 16ch; text-wrap: balance; }
+[data-layout="site"] #app > div > .g-screen > .g-text { font-size: clamp(17px, 1.5vw, 20px); max-width: 60ch; line-height: 1.6; }
+[data-layout="site"] .g-card > .g-title { letter-spacing: -0.02em; text-wrap: balance; }
+@media (max-width: 720px) {
+  [data-layout="site"] #app > div > .g-screen { padding-top: 88px; }
+  [data-layout="site"] #app > .g-nav.g-nav-top a:not(.g-nav-brand) { padding: 0 10px; }
+}

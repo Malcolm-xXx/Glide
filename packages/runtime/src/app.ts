@@ -948,6 +948,13 @@ export function Nav(position: string, items: { label: string; path: string; line
   const me = active;
   const nav = el("nav", `g-nav${position === "top" ? " g-nav-top" : ""}`, o);
   nav.setAttribute("aria-label", "Main");
+  // layout: site: the bar across the top starts with the app's name, which goes home
+  if (position === "top" && document.documentElement.dataset.layout === "site") {
+    const brand = el("a", "g-nav-brand", { tap: () => go(items[0]?.path ?? "/", undefined, me) });
+    brand.href = "#";
+    brand.textContent = document.title;
+    nav.append(brand);
+  }
   for (const it of items) {
     const a = el("a", "", { line: it.line, tap: () => go(it.path, undefined, me) });
     a.href = "#";

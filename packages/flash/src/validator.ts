@@ -28,7 +28,8 @@ export const ANIMATIONS = ["fade", "slide-up", "pop"];
 export const MOTIONS: Record<string, string[]> = { animate: ANIMATIONS, hover: ["lift", "glow", "none"], tap: ["press", "none"], on: ["scroll"] };
 /** Data("apps") names a table: one plain word. "data/apps.json" or "https://…" is a file or an address. */
 export const isTable = (s: string) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(s);
-export const SETTINGS = ["name", "about", "icon", "theme", "font", "install", "welcome", "supabase", "supabaseKey"];
+export const SETTINGS = ["name", "about", "icon", "theme", "font", "install", "welcome", "supabase", "supabaseKey", "layout"];
+const LAYOUTS = ["app", "site"];
 const THEMES = ["dark", "light", "auto"];
 const INSTALLS = ["auto", "off"];
 /** The word: settings each component understands inside ( ). */
@@ -469,6 +470,9 @@ export function validate(program: A.Program): CheckReport {
         } else if (s.name === "theme") {
           const v = s.value.kind === "Ref" ? s.value.path.join(".") : "";
           if (!THEMES.includes(v)) report("error", s.value, `theme: can be dark, light or auto.${v ? mean(v, THEMES) : ""}`);
+        } else if (s.name === "layout") {
+          const v = s.value.kind === "Ref" ? s.value.path.join(".") : "";
+          if (!LAYOUTS.includes(v)) report("error", s.value, `layout: can be app (a phone app, the usual) or site (a website: a bar across the top with your app's name, wider pages, bigger headlines).${v ? mean(v, LAYOUTS) : ""}`);
         } else if (s.name === "install") {
           const v = s.value.kind === "Ref" ? s.value.path.join(".") : "";
           if (!INSTALLS.includes(v)) report("error", s.value, `install: can be auto (offer to install the app) or off.${v ? mean(v, INSTALLS) : ""}`);
