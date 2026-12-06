@@ -16,5 +16,10 @@ describe("Code generator: Glide becomes plain JavaScript", () => {
   it("if wraps the part so it can come and go", () => expect(compile('on is true\nBadge("New") if on').code).toContain("$.when(() => $.truthy(on()),"));
   it("there is no code while there are mistakes", () => expect(compile('Buton("Go")').code).toBeNull());
   it("warnings don't stop the code", () => expect(compile("Image(placeholder.png)").code).not.toBeNull());
+  it("List(each … if …) keeps only the items the condition holds for, and Otherwise shows when none do", () => {
+    const code = compile('apps is Data("data/apps.json")\nsearch is ""\nList(each app in apps if app.name has search)\n  Title(app.name)\n  Otherwise\n    Text("No apps match")').code ?? "";
+    expect(code).toContain("$.only(apps(), (app) => $.has(");
+    expect(code).toMatch(/true, \(\) => \[\s*\$\.Text\(\(\) => "No apps match"/);
+  });
   it("Glide names that JavaScript reserves still work", () => expect(ident("new")).toBe("new_"));
 });

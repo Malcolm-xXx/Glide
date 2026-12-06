@@ -39,7 +39,8 @@ export interface Item extends Pos { kind: "Item"; value: Expr; action?: Action; 
 export interface NamedArg extends Pos { kind: "NamedArg"; name: string; value: Expr }
 
 /** `each app in apps` */
-export interface Each extends Pos { kind: "Each"; item: string; source: Ref }
+/** `each app in apps if app.name has search`: only the items the condition holds for */
+export interface Each extends Pos { kind: "Each"; item: string; source: Ref; filter?: Condition }
 
 export type Arg = Expr | Item | NamedArg;
 export type Style = Ref | NumberLit | Color | TextLit | NamedArg;

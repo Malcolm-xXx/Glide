@@ -215,7 +215,12 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
         if (c.each) {
           const src = c.each.source;
           const signalRef = src.path.length === 1 && signals.has(src.path[0]!) ? ident(src.path[0]!) : "null";
-          const rows = `$.each(${signalRef}, ${getter(src)}, (${ident(c.each.item)}) => ${block(kids(c.args, depth + 1), depth + 1)}, true)`;
+          const it = ident(c.each.item);
+          const items = c.each.filter ? `() => $.only(${value(src)}, (${it}) => ${condition(c.each.filter)})` : getter(src);
+          const other = c.args.find((a): a is A.Call => a.kind === "Call" && a.name === "Otherwise");
+          const rest = c.args.filter((a) => a !== other);
+          const none = other ? `, () => ${block(kids(other.args, depth + 1), depth + 1)}` : "";
+          const rows = `$.each(${signalRef}, ${items}, (${it}) => ${block(kids(rest, depth + 1), depth + 1)}, true${none})`;
           return `$.List(${opts(c)}, [${rows}]${swipe})`;
         }
         return `$.List(${opts(c)}, ${block(kids(c.args, depth), depth)}${swipe})`;

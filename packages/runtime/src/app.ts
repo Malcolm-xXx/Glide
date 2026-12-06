@@ -731,7 +731,13 @@ export function when(cond: Get<boolean>, build: () => Node[]) {
   return box;
 }
 /** `List(each app in apps)`: one row per item. A Loader shows while Data loads. */
-export function each(source: unknown, items: Get<unknown>, build: (item: Get<unknown>) => Node[], rows: boolean) {
+/** `each app in apps if …`: the items the condition holds for. */
+export function only(list: unknown, ok: (item: Get<unknown>) => boolean): unknown[] {
+  const arr = Array.isArray(list) ? list : empty(list) ? [] : [list];
+  return arr.filter((x) => ok(() => x));
+}
+/** none: what Otherwise shows when there's nothing to list. */
+export function each(source: unknown, items: Get<unknown>, build: (item: Get<unknown>) => Node[], rows: boolean, none?: () => Node[]) {
   const box = document.createElement(rows ? "li" : "span");
   box.dataset.each = "";
   box.style.display = "contents";
@@ -742,6 +748,14 @@ export function each(source: unknown, items: Get<unknown>, build: (item: Get<unk
       if (status.loading) return box.replaceChildren(Loader(() => "Loading", {}));
       if (status.failed) return box.replaceChildren(Text(() => status.failed, { cls: ["g-gray"] }));
       const arr = Array.isArray(list) ? list : empty(list) ? [] : [list];
+      if (!arr.length && none) {
+        const kids = none();
+        if (!rows) return box.replaceChildren(...kids);
+        const li = document.createElement("li");
+        li.dataset.otherwise = "";
+        li.append(...kids);
+        return box.replaceChildren(li);
+      }
       box.replaceChildren(...arr.map((item) => {
         const kids = build(() => item);
         if (!rows) return kids;

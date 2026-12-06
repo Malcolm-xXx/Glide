@@ -289,6 +289,18 @@ Read it as: *a list of each app in apps, each one a card…*
 
 Add `swipe` for slides you swipe through, or `tiles` for small tiles side by side: `List(each app in apps, tiles)`.
 
+Add `if` to keep only some: `List(each app in apps if app.name has search)` shows the apps whose name has what's typed in search, and updates as people type. Read it as: *a list of each app in apps, if the app's name has the search…*
+
+`Otherwise`, indented inside the List, is what shows when there's nothing to list, like no app matching a search:
+
+```
+List(each app in apps if app.name has search)
+  Card → /detail[app]
+    Title(app.name)
+  Otherwise
+    Text("Nothing matches " search)
+```
+
 `.count` is how many a list holds: `Text(shots.count " screenshots")`, or `if shots.count is 0`.
 
 ---

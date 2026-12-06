@@ -22,7 +22,7 @@ const CLOSE: Record<string, string> = { "(": ")", "{": "}", "[": "]" };
 /** The 15 components, plus Glide 3D (Model, Scene, Light, Camera), Data, Choice, Stars, Steps, Meter and Video. Written alone, like `Card` or `Divider`, they still mean the component. */
 export const COMPONENTS = new Set([
   "Screen", "Nav", "Card", "Title", "Text", "Button", "Image", "Badge", "Input",
-  "List", "Toggle", "Divider", "Loader", "Toast", "Sheet", "Model", "Scene", "Light", "Camera", "Data", "Choice", "Stars", "Steps", "Meter", "Video", "Upload",
+  "List", "Toggle", "Divider", "Loader", "Toast", "Sheet", "Model", "Scene", "Light", "Camera", "Data", "Choice", "Stars", "Steps", "Meter", "Video", "Upload", "Otherwise",
 ]);
 
 /** A component line plus the lines indented under it. */
@@ -367,7 +367,13 @@ class Parser {
     const inTok = this.next();
     if (!this.is("word")) this.fail(`"in" needs the name of a list after it, like each app in apps.`, this.peek() ?? inTok);
     const source = this.ref();
-    return this.finish({ kind: "Each", item: item.value, source, ...this.pos(t) });
+    let filter: A.Condition | undefined;
+    if (this.kw("if")) {
+      const ifTok = this.next();
+      if (this.eof() || this.sym(")") || this.sym(",")) this.fail(`"if" needs something to check for each ${item.value}, like each ${item.value} in ${source.path.join(".")} if ${item.value}.name has search.`, ifTok);
+      filter = this.condition();
+    }
+    return this.finish({ kind: "Each", item: item.value, source, filter, ...this.pos(t) });
   }
 
   /** `{large, bold, #00C9A7, animate: fade}` */

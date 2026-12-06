@@ -147,6 +147,10 @@ describe("Validator: knows where values come from (for hover)", () => {
 });
 
 describe("Validator: points at the right word", () => {
+  it("List(each … if …) can use the item in its condition, and Otherwise only goes inside such a List", () => {
+    expect(all('apps is Data("data/apps.json")\nsearch is ""\nList(each app in apps if app.name has search)\n  Title(app.name)\n  Otherwise\n    Text("None")')).toEqual([]);
+    expect(one('Card\n  Otherwise\n    Text("None")')).toBe("error: Line 2: Otherwise goes inside a List(each … in …), to show when the list has nothing in it.");
+  });
   it("an unknown component underlines just its name, not everything inside it", () => {
     const p = check('Buton("Go") {teal}\n  → back').problems[0]!;
     expect([p.start, p.end]).toEqual([0, 5]);

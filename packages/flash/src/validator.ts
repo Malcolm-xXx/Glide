@@ -230,7 +230,13 @@ export function validate(program: A.Program): CheckReport {
       value(c.each.source, outer);
       scope = new Map(outer);
       declare(scope, { name: c.each.item, line: c.each.line, start: c.each.start, end: c.each.end, how: "each" });
+      if (c.each.filter) condition(c.each.filter, scope);
     }
+    // Otherwise: what a List(each …) shows when it has nothing to show.
+    for (const a of c.args) if (a.kind === "Call" && a.name === "Otherwise" && !(c.name === "List" && c.each))
+      report("error", a, `Otherwise goes inside a List(each … in …), to show when the list has nothing in it.`);
+    if (c.name === "List" && c.each && c.args.filter((a) => a.kind === "Call" && a.name === "Otherwise").length > 1)
+      report("warning", c.args.filter((a) => a.kind === "Call" && a.name === "Otherwise")[1]!, `A List shows one Otherwise, so this second one does nothing.`);
     // Screen(App[app]): the value that came with → /app[…] is called app on this screen.
     const passed = c.name === "Screen" && c.args[0]?.kind === "Ref" ? (c.args[0] as A.Ref).with : undefined;
     if (passed) {
