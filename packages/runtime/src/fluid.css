@@ -460,3 +460,27 @@
 /* Image {whole}: the whole picture, not cropped, like a phone screenshot */
 .g-image.g-empty { color: transparent; font-size: 0; }
 .g-image.g-whole { width: auto; max-width: 100%; height: min(24em, 60vh); aspect-ratio: auto; object-fit: contain; }
+
+/* Card {code}: lines of Glide, numbered, for docs and tutorials. */
+.g-card.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace; font-size: 14px; line-height: 1.75; gap: 0; counter-reset: g-line; overflow-x: auto; padding: var(--g-space-4) var(--g-space-4) var(--g-space-4) 0; }
+.g-card.g-code > .g-badge { margin: 0 0 var(--g-space-3) var(--g-space-4); align-self: flex-start; font-family: inherit; }
+.g-card.g-code > .g-text { counter-increment: g-line; display: grid; grid-template-columns: 3.2em 1fr; min-height: 1.75em; margin: 0; color: var(--g-text); font-size: inherit; line-height: inherit; }
+.g-code-line { white-space: pre-wrap; overflow-wrap: anywhere; padding-left: 2.5em; text-indent: -2.5em; }
+.g-card.g-code > .g-text::before { content: counter(g-line); padding-right: 1.2em; text-align: right; color: var(--g-muted); opacity: .55; user-select: none; }
+.g-code-text { color: #f5c26b; }
+.g-code-part { color: #6fd6b7; font-weight: 600; }
+.g-code-style { color: #b49cff; }
+.g-code-go, .g-code-word { color: #ff8fa3; }
+.g-code-number { color: #7cc4ff; }
+.g-code-key { color: #7cc4ff; }
+.g-code-note { color: var(--g-muted); font-style: italic; }
+
+/* Card {phone}: a phone with an app inside, to show what the code makes. */
+.g-card.g-phone { width: min(100%, 320px); min-height: 560px; margin-inline: auto; border-radius: 44px; padding: 56px var(--g-space-4) var(--g-space-5); border: 10px solid #1a1b22; box-shadow: 0 0 0 1px rgba(255,255,255,.12), 0 30px 60px rgba(0,0,0,.45), var(--g-glass-shine); position: relative; }
+.g-card.g-phone::before { content: ""; position: absolute; top: 14px; left: 50%; translate: -50% 0; width: 92px; height: 26px; border-radius: 20px; background: #050507; }
+
+/* A Card {row} holding Cards sets them side by side, and stacks them on phones. */
+.g-across > .g-card { flex: 1 1 300px; min-width: 0; }
+.g-across > .g-card.g-phone { flex: 0 0 320px; }
+.g-across:has(> .g-card) { align-items: center; gap: var(--g-space-5); }
+@media (max-width: 720px) { .g-across > .g-card.g-phone { flex: 1 1 100%; } .g-card.g-phone { min-height: 0; } }

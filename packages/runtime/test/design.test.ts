@@ -27,6 +27,7 @@ describe("Fluid design tokens", () => {
 
 describe("Nav picks icons from words", () => {
   it("Home gets a house", () => expect(iconFor("Home").kind).toBe("icon"));
+  it("Learn and Docs get a book", () => { expect(iconFor("Learn").kind).toBe("icon"); expect(iconFor("Docs").html).toBe(iconFor("Learn").html); });
   it("Profile gets a person", () => expect(iconFor("Profile").html).toContain("circle"));
   it("Apps gets a grid", () => expect(iconFor("Apps").html).toContain("rect"));
   it("Queue, History and Team get icons, not letters", () => expect(["Queue", "History", "Team"].map((w) => iconFor(w).kind)).toEqual(["icon", "icon", "icon"]));

@@ -116,7 +116,9 @@ The address bar follows the screens: `/today` opens Today, refresh keeps you whe
 | `ghost` | outline-only button |
 | `private` on an Input | shows dots, not what's typed, and the phone doesn't remember it: `Input(pin, hint: "Your PIN") {private}` |
 | `icon` | an Image becomes a rounded app icon; size words make it bigger |
-| `row` | a Card's parts sit side by side; Titles and Texts next to each other stack in the middle |
+| `row` | a Card's parts sit side by side; Titles and Texts next to each other stack in the middle, with Stars after them and any Badge between them (parts with `if` too). Badges after the last of them sit to the side. Cards inside a `row` Card sit side by side and stack on a phone |
+| `code` | a Card shows its Texts as numbered, colored lines of Glide, for docs and tutorials: one `Text` per line, `Text("")` for a blank line, `\"` for a quote inside |
+| `phone` | a Card looks like a phone with an app inside: put the parts of the app in it to show what the code makes |
 | `sticky` | stays in view at the bottom while you scroll (an Install button) |
 | `clear` | a Card without its glass box: the parts alone, for a screen's header |
 | `round` | an Image becomes a circle with a thin ring, like a profile photo |

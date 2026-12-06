@@ -19,8 +19,9 @@ export const COLORS = ["teal", "amber", "red", "blue", "purple", "coral", "green
 /** 3D-looking motion, CSS only: lean toward the finger, turn over, float while scrolling. */
 export const MOTION_WORDS = ["tilt", "flip", "depth"];
 export const MODEL_WORDS = ["spin"];
-/** Layout looks: {icon} makes an Image a rounded app icon, {row} lays a Card's parts side by side, {tiles} sets a Choice out as a grid of tiles. */
-export const LAYOUT_WORDS = ["icon", "row", "sticky", "clear", "round", "tiles", "whole"];
+/** Layout looks: {icon} makes an Image a rounded app icon, {row} lays a Card's parts side by side, {tiles} sets a Choice out as a grid of tiles,
+ *  {code} shows a Card's Texts as numbered lines of Glide, {phone} makes a Card look like a phone with an app inside. */
+export const LAYOUT_WORDS = ["icon", "row", "sticky", "clear", "round", "tiles", "whole", "code", "phone"];
 export const STYLE_WORDS = [...SIZES, ...COLORS, "bold", "ghost", "private", ...MOTION_WORDS, ...MODEL_WORDS, ...LAYOUT_WORDS];
 export const ANIMATIONS = ["fade", "slide-up", "pop"];
 /** The word: settings inside { }, and the words each one takes. */
@@ -164,6 +165,8 @@ export function validate(program: A.Program): CheckReport {
           if (word === "spin" && c.name !== "Model" && c.name !== "Camera") report("warning", s, `spin turns a 3D Model (or a Scene's Camera), so it does nothing on ${c.name}.`);
           if (word === "icon" && c.name !== "Image") report("warning", s, `icon makes an Image look like an app icon, so it does nothing on ${c.name}.`);
           if (word === "row" && c.name !== "Card") report("warning", s, `row lays a Card's parts side by side, so it does nothing on ${c.name}. Put it on a Card.`);
+          if (word === "code" && c.name !== "Card") report("warning", s, `code shows a Card's Texts as lines of Glide, so it does nothing on ${c.name}. Put it on a Card, with one Text per line.`);
+          if (word === "phone" && c.name !== "Card") report("warning", s, `phone makes a Card look like a phone, so it does nothing on ${c.name}. Put it on a Card.`);
           if (word === "clear" && c.name !== "Card") report("warning", s, `clear takes the glass off a Card, so it does nothing on ${c.name}. Put it on a Card.`);
           if (word === "round" && c.name !== "Image") report("warning", s, `round makes an Image a circle, like a profile photo, so it does nothing on ${c.name}.`);
           if (word === "whole" && c.name !== "Image") report("warning", s, `whole shows a whole picture without cropping it, so it does nothing on ${c.name}. Put it on an Image.`);

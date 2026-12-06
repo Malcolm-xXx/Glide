@@ -73,6 +73,8 @@ export const WORD_HELP: Record<string, string> = {
   scroll: "on: scroll plays the animation when it scrolls into view",
   lift: "rises a little, with a deeper shadow", glow: "gets a soft accent glow", press: "shrinks a little while pressed", none: "turns the built-in motion off",
   tilt: "leans toward your finger or mouse, in 3D",
+  code: "on a Card: its Texts become numbered, colored lines of Glide, one Text per line, for docs and tutorials",
+  phone: "on a Card: it looks like a phone, to show an app inside a page",
   spin: "turns a Model slowly, all by itself. On a Scene's Camera, it circles the whole Scene",
   Scene: "a 3D scene: indent Models under it (they stand side by side), plus a Light and a Camera if you like",
   Light: "lights a Scene: sun (one bright light from above) or soft (light from every side). Add a color, like {amber}",

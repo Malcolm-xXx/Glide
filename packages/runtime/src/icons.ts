@@ -28,6 +28,7 @@ export const icons: Record<string, string> = {
   chart: svg('<path d="M4 20h16"/><path d="M7 16v-5M12 16V7M17 16v-8"/>'),
   megaphone: svg('<path d="M3 10v4h4l7 4V6l-7 4H3z"/><path d="M17.5 9a4 4 0 0 1 0 6"/><path d="M7.5 14.5 9 19h2.5l-1.2-4"/>'),
   calendar: svg('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'),
+  book: svg('<path d="M12 6.5C10 5 7 4.5 3.5 5v13.5C7 18 10 18.5 12 20c2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z"/><path d="M12 6.5V20"/>'),
 };
 
 // Plain words people write in a Nav, mapped to an icon.
@@ -52,6 +53,7 @@ const words: Record<string, string> = {
   overview: "chart", dashboard: "chart", stats: "chart", insights: "chart",
   team: "people", people: "people", users: "people", builders: "people", creators: "people", makers: "people", customers: "people", members: "people", friends: "people", contacts: "people",
   reported: "flag", flagged: "flag", flags: "flag", reports: "chart", complaints: "flag",
+  learn: "book", docs: "book", guide: "book", guides: "book", lessons: "book", tutorials: "book", help: "book",
   queue: "check", review: "check", tasks: "check", "to do": "check", todo: "check",
 };
 

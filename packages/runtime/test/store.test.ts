@@ -72,6 +72,19 @@ List(each x in things)
     expect([...card.children].map((c) => c.className.split(" ")[0] || (c as HTMLElement).dataset.part)).toEqual(["g-badge", "g-col", "g-button", "Badge"]);
     expect(card.querySelector(".g-col")!.querySelectorAll(".g-title, .g-text, .g-badge, .g-stars").length).toBe(4);
   });
+  it("Card {code} numbers and colors lines of Glide; {phone} and Cards side by side", () => {
+    const { phone } = run('Card {row, clear}\n  Card {code}\n    Text("Title(\\"Water\\") {huge}")\n    Text("")\n    Text("  Card if glasses is 8")\n  Card {phone}\n    Title("Water")');
+    const code = phone.querySelector(".g-card.g-code")!;
+    const lines = [...code.querySelectorAll(".g-text")];
+    expect(lines.length).toBe(3);
+    expect(lines[0]!.textContent).toBe('Title("Water") {huge}');
+    expect([...lines[0]!.querySelectorAll("[class^=g-code-]:not(.g-code-line)")].map((b) => b.className)).toEqual(["g-code-part", "g-code-text", "g-code-style"]);
+    expect(lines[2]!.querySelector(".g-code-part")!.textContent).toBe("Card");
+    expect(lines[2]!.querySelector(".g-code-word")!.textContent).toBe("if");
+    expect(phone.querySelector(".g-across > .g-card.g-phone")).not.toBeNull();
+    expect(problems('Text("x") {code}')[0]).toContain("Put it on a Card");
+    expect(problems('Text("x") {phone}')[0]).toContain("Put it on a Card");
+  });
   it("{icon} and {row} warn on the wrong component", () => {
     expect(problems('Text("x") {icon}')[0]).toContain("icon makes an Image");
     expect(problems('Text("x") {row}')[0]).toContain("row lays a Card");

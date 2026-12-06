@@ -410,6 +410,12 @@ const add = (e: HTMLElement, kids: Node[]) => { e.append(...kids); return e; };
 export const Screen = (o: Opts, kids: Node[]) => add(el("div", "g-screen", o), kids);
 export function Card(o: Opts, kids: Node[]) {
   const e = el("div", "g-card", o);
+  if (e.classList.contains("g-code")) {
+    // Card {code}: each Text is a line of Glide, numbered and colored. Text("") is a blank line.
+    e.setAttribute("role", "figure");
+    for (const k of kids) if (k instanceof HTMLElement && k.classList.contains("g-text")) colorGlide(k);
+    return add(e, kids);
+  }
   if (!e.classList.contains("g-across")) return add(e, kids);
   // Card {row}: side by side. Titles and Texts (and Stars after them) next to each other stack into one middle column.
   // A Badge between them (Title, Text, Badge, Stars) stays in that column too; Badges after the last of them sit to the side.
@@ -432,6 +438,35 @@ export function Card(o: Opts, kids: Node[]) {
     col.append(k);
   });
   return e;
+}
+/** A line of Glide, colored: "text", Components(, {styles}, → and the words that read as a sentence. */
+const GLIDE_WORDS = new Set(["is", "if", "not", "and", "or", "has", "then", "catch", "each", "in", "of"]);
+function colorGlide(line: HTMLElement) {
+  const text = line.textContent ?? "";
+  const out: Node[] = [];
+  const bit = (s: string, kind = "") => { if (!kind) { out.push(document.createTextNode(s)); return; } const b = document.createElement("span"); b.className = `g-code-${kind}`; b.textContent = s; out.push(b); };
+  const re = /(^\s*[A-Z][A-Za-z]*(?=\s|$))|(--.*$)|("[^"]*"?|“[^”]*”?)|(\{[^}]*\}?)|(→|->)|([A-Z][A-Za-z]*(?=\())|(\b\d+(?:\.\d+)?\b)|([a-z]+:)|([A-Za-z]+)/g;
+  let at = 0;
+  for (const m of text.matchAll(re)) {
+    if (m.index! > at) bit(text.slice(at, m.index));
+    const [all, lead, note, str, style, arrow, comp, num, key, word] = m;
+    if (lead) { const w = all.trimStart(); bit(all.slice(0, all.length - w.length)); bit(w, "part"); }
+    else if (note) bit(all, "note");
+    else if (str) bit(all, "text");
+    else if (style) bit(all, "style");
+    else if (arrow) bit("→", "go");
+    else if (comp) bit(all, "part");
+    else if (num) bit(all, "number");
+    else if (key) bit(all, "key");
+    else if (word && GLIDE_WORDS.has(word)) bit(all, "word");
+    else bit(all);
+    at = m.index! + all.length;
+  }
+  if (at < text.length) bit(text.slice(at));
+  const body = document.createElement("span");
+  body.className = "g-code-line";
+  body.append(...out);
+  line.replaceChildren(body);
 }
 export const Title = (text: Get<unknown>, o: Opts) => live(el("h2", "g-title", o), text);
 export const Text = (text: Get<unknown>, o: Opts) => live(el("p", "g-text", o), text);
