@@ -44,6 +44,18 @@ describe("Motion in the runtime", () => {
     card.click();
     expect(card.classList.contains("g-flipped")).toBe(true);
   });
+  it("layout: site: each part of a page waits below, then glides in when it scrolls into view", () => {
+    const seen: Element[] = []; let report: (all: { isIntersecting: boolean; target: Element }[]) => void = () => {};
+    (globalThis as any).IntersectionObserver = class { constructor(cb: any) { report = cb; } observe(e: Element) { seen.push(e); } unobserve() {} };
+    document.documentElement.dataset.layout = "site";
+    try {
+      const { phone } = run('Screen(Home)\n  Title("Hi") {huge}\n  Card\n    Text("More")');
+      const parts = [...phone.querySelectorAll<HTMLElement>(".g-screen > *")];
+      expect(parts.every((p) => p.classList.contains("g-reveal"))).toBe(true);
+      report([{ isIntersecting: true, target: parts[0]! }]);
+      expect(parts.map((p) => p.classList.contains("g-shown"))).toEqual([true, false]);
+    } finally { delete document.documentElement.dataset.layout; delete (globalThis as any).IntersectionObserver; }
+  });
   it("{tilt} leans toward the pointer and settles when it leaves", () => {
     const card = run('Card {tilt}\n  Title("Tilt")').phone.querySelector<HTMLElement>(".g-tilt")!;
     card.getBoundingClientRect = () => ({ left: 0, top: 0, width: 100, height: 100, right: 100, bottom: 100, x: 0, y: 0, toJSON() {} });

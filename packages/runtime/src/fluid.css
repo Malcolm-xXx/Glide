@@ -212,6 +212,22 @@
   .g-on-scroll:not(.g-in) { animation-play-state: paused; }
 }
 
+/* layout: site: each part of a page glides up into place as it scrolls in; cards in a row follow one after another */
+@media (prefers-reduced-motion: no-preference) {
+  [data-layout="site"] .g-reveal { transition: opacity 700ms var(--g-ease), translate 700ms var(--g-ease); }
+  [data-layout="site"] .g-reveal:not(.g-shown) { opacity: 0; translate: 0 28px; }
+  [data-layout="site"] .g-reveal.g-across > * { transition: opacity 600ms var(--g-ease), translate 600ms var(--g-ease); }
+  [data-layout="site"] .g-reveal.g-across:not(.g-shown) > * { opacity: 0; translate: 0 20px; }
+  [data-layout="site"] .g-reveal.g-across > :nth-child(2) { transition-delay: 90ms; }
+  [data-layout="site"] .g-reveal.g-across > :nth-child(3) { transition-delay: 180ms; }
+  [data-layout="site"] .g-reveal.g-across > :nth-child(n+4) { transition-delay: 270ms; }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  /* layout: site: glass cards answer the mouse with a soft glow at their edge (only tappable ones lift) */
+  [data-layout="site"] .g-card:not(.g-clear, .g-code, .g-phone, .g-tappable) { transition: box-shadow 300ms var(--g-ease), border-color 300ms var(--g-ease); }
+  [data-layout="site"] .g-card:not(.g-clear, .g-code, .g-phone, .g-tappable):hover { box-shadow: 0 0 0 1px color-mix(in srgb, var(--g-accent) 35%, transparent), 0 16px 40px rgba(0,0,0,.3); }
+}
+
 /* List(each app in apps, swipe): slides you swipe through */
 .g-list.g-swipe {
   flex-direction: row; overflow-x: auto; gap: var(--g-space-3);

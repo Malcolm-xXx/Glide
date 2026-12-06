@@ -429,7 +429,21 @@ function brandLogo(e: HTMLElement, text: Get<unknown>) {
   });
 }
 
-export const Screen = (o: Opts, kids: Node[]) => add(el("div", "g-screen", o), kids);
+export const Screen = (o: Opts, kids: Node[]) => reveal(add(el("div", "g-screen", o), kids));
+/** layout: site: each part of a page glides up into place as it scrolls into view (nothing to write; calm phones skip it). */
+let revealer: IntersectionObserver | null = null;
+function reveal(screen: HTMLElement) {
+  if (typeof document === "undefined" || document.documentElement.dataset.layout !== "site" || typeof IntersectionObserver === "undefined" || calm()) return screen;
+  revealer ??= new IntersectionObserver((all) => {
+    for (const x of all) if (x.isIntersecting) { x.target.classList.add("g-shown"); revealer!.unobserve(x.target); }
+  }, { threshold: 0.08, rootMargin: "0px 0px -40px 0px" });
+  for (const part of Array.from(screen.children)) {
+    if (!(part instanceof HTMLElement) || part.classList.contains("g-on-scroll")) continue;
+    part.classList.add("g-reveal");
+    revealer.observe(part);
+  }
+  return screen;
+}
 export function Card(o: Opts, kids: Node[]) {
   const e = el("div", "g-card", o);
   if (e.classList.contains("g-code")) {
