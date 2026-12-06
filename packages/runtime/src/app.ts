@@ -74,8 +74,15 @@ export function data<T = unknown>(url: string): DataSignal<T> {
   return load<T>(url, undefined, `I couldn't load ${url}. Check the address, or your connection.`);
 }
 
-/** How Data("apps", …) reads a table. where: a yes/no column. sort: a column, smallest first, or newest/highest first. one: just the first row. */
-export interface TableAsk { where?: string; sort?: string; desc?: boolean; one?: boolean }
+/** How Data("apps", …) reads a table. where: a yes/no column. sort: a column, smallest first, or newest/highest first. one: just the first row.
+ *  by: a column whose value names each row, so Data("words", by: key) gives words.hello for the row whose key is hello. */
+export interface TableAsk { where?: string; sort?: string; desc?: boolean; one?: boolean; by?: string }
+/** The rows as they come, or just the first, or named by a column. */
+const shaped = (v: unknown, ask: TableAsk) => {
+  if (ask.one) return Array.isArray(v) ? v[0] : v;
+  if (ask.by && Array.isArray(v)) return Object.fromEntries(v.map((r) => [String((r as Record<string, unknown>)?.[ask.by!] ?? ""), r]));
+  return v;
+};
 /** Data("apps") with supabase: and supabaseKey: set: the rows of that Supabase table, through its Data API. */
 export function table<T = unknown>(base: string, key: string, name: string, ask: TableAsk = {}): DataSignal<T> {
   const q = new URLSearchParams({ select: "*" });
@@ -95,7 +102,7 @@ export function table<T = unknown>(base: string, key: string, name: string, ask:
       const attempt = (tries: number) => {
         let token: string | undefined;
         ticket(base, key).then((t) => { token = t; return fetcher(url, { headers: { apikey: key, Accept: "application/json", ...(t ? { Authorization: `Bearer ${t}` } : {}) } }); }).then(
-          (v) => { if (mine !== asked) return; value.set((ask.one ? (Array.isArray(v) ? v[0] : v) : v) as T); failed.set(null); loading.set(false); freshRows(v); },
+          (v) => { if (mine !== asked) return; value.set(shaped(v, ask) as T); failed.set(null); loading.set(false); freshRows(v); },
           (e) => {
             if (mine !== asked) return;
             // A sign-in the server no longer accepts: sign out here and read again, rather than fail the whole screen.
@@ -475,6 +482,24 @@ function colorGlide(line: HTMLElement) {
 export const Title = (text: Get<unknown>, o: Opts) => live(el("h2", "g-title", o), text);
 export const Text = (text: Get<unknown>, o: Opts) => live(el("p", "g-text", o), text);
 export const Badge = (text: Get<unknown>, o: Opts) => live(el("span", "g-badge", o), text);
+/** Link("GitHub", to: "https://…"): words that open a web address in a new tab, or a screen here when it starts with /.
+ *  With no address (an empty value), it hides itself. */
+export function Link(text: Get<unknown>, to: Get<unknown> | undefined, o: Opts) {
+  const me = active;
+  const a = live(el("a", "g-link", o), text) as HTMLAnchorElement;
+  effect(() => {
+    const where = String(to?.() ?? "").trim();
+    a.hidden = !where;
+    if (where.startsWith("/")) { a.href = "#"; a.removeAttribute("target"); a.removeAttribute("rel"); }
+    else { a.href = where; a.target = "_blank"; a.rel = "noopener noreferrer"; }
+  });
+  a.addEventListener("click", (e) => {
+    const where = String(to?.() ?? "").trim();
+    e.stopPropagation(); // a Link in a tappable Card opens the link, not the Card
+    if (where.startsWith("/")) { e.preventDefault(); go(where, undefined, me); }
+  });
+  return a;
+}
 /** Stars(app.rating): the number, then five stars painted up to it, out of 5: 4.7 fills four and most of the fifth. */
 export function Stars(value: Get<unknown>, o: Opts, pick?: Signal<unknown>) {
   if (pick) return pickStars(pick, o);
@@ -948,7 +973,7 @@ export const latest = (v: unknown) => {
 };
 export const currentScreen = () => active.route().name;
 
-export function Nav(position: string, items: { label: string; path: string; line?: number }[], o: Opts) {
+export function Nav(position: string, items: { label: string; path: string; show?: Get<boolean>; line?: number }[], o: Opts) {
   const me = active;
   const nav = el("nav", `g-nav${position === "top" ? " g-nav-top" : ""}`, o);
   nav.setAttribute("aria-label", "Main");
@@ -971,6 +996,8 @@ export function Nav(position: string, items: { label: string; path: string; line
     const word = document.createElement("span"); // shown beside the icon on wide screens
     word.className = "g-nav-label"; word.textContent = it.label; word.setAttribute("aria-hidden", "true");
     a.append(word);
+    // Learn → /learn if …: hidden while the condition is false, and while a table it reads is still on its way
+    if (it.show) effect(() => { const before = unsure; const on = it.show!(); a.hidden = !on || unsure !== before; });
     effect(() => {
       if (me.route().name === screenFor(it.path, me)) a.setAttribute("aria-current", "page");
       else a.removeAttribute("aria-current");

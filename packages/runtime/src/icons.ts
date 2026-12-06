@@ -29,6 +29,7 @@ export const icons: Record<string, string> = {
   megaphone: svg('<path d="M3 10v4h4l7 4V6l-7 4H3z"/><path d="M17.5 9a4 4 0 0 1 0 6"/><path d="M7.5 14.5 9 19h2.5l-1.2-4"/>'),
   calendar: svg('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'),
   book: svg('<path d="M12 6.5C10 5 7 4.5 3.5 5v13.5C7 18 10 18.5 12 20c2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z"/><path d="M12 6.5V20"/>'),
+  globe: svg('<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3Z"/>'),
 };
 
 // Plain words people write in a Nav, mapped to an icon.
@@ -54,6 +55,7 @@ const words: Record<string, string> = {
   team: "people", people: "people", users: "people", builders: "people", creators: "people", makers: "people", customers: "people", members: "people", friends: "people", contacts: "people",
   reported: "flag", flagged: "flag", flags: "flag", reports: "chart", complaints: "flag",
   learn: "book", docs: "book", guide: "book", guides: "book", lessons: "book", tutorials: "book", help: "book",
+  website: "globe", site: "globe", web: "globe", blog: "globe", pages: "globe", world: "globe", language: "globe",
   queue: "check", review: "check", tasks: "check", "to do": "check", todo: "check",
 };
 

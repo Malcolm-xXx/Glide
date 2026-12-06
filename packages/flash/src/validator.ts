@@ -33,7 +33,7 @@ const LAYOUTS = ["app", "site"];
 const THEMES = ["dark", "light", "auto"];
 const INSTALLS = ["auto", "off"];
 /** The word: settings each component understands inside ( ). */
-export const NAMED: Record<string, string[]> = { Screen: ["fallback"], Input: ["hint"], Image: ["about", "fallback"], Model: ["about"], Video: ["about"], Upload: ["to", "hint"], Scene: ["about"], Data: ["where", "sort"], Meter: ["of"] };
+export const NAMED: Record<string, string[]> = { Screen: ["fallback"], Input: ["hint"], Image: ["about", "fallback"], Model: ["about"], Video: ["about"], Upload: ["to", "hint"], Scene: ["about"], Data: ["where", "sort", "by"], Meter: ["of"], Link: ["to"] };
 /** Plain words a component takes as an option, not a value. */
 const OPTIONS: Record<string, string[]> = { Nav: ["bottom", "top"], Image: ["lazy"], List: ["swipe", "tiles"], Light: ["sun", "soft"], Camera: ["orbit", "still"], Data: ["newest", "highest", "one"], Upload: ["many", "video"], Stars: ["pick"] };
 /** Components whose plain name argument is the value they change by themselves. */
@@ -305,8 +305,8 @@ export function validate(program: A.Program): CheckReport {
         }
         if (c.name === "Data") { // where: and sort: name a column of the table, not a value
           const src = c.args[0];
-          if (!(src?.kind === "Text" && isTable(src.value))) report("error", a, `${a.name}: only works on a table, like Data("apps", ${a.name}: ${a.name === "sort" ? "rating" : "featured"}).`);
-          else if (a.value.kind !== "Ref" || a.value.path.length !== 1) report("error", a.value, `${a.name}: takes a column name, like ${a.name}: ${a.name === "sort" ? "rating" : "featured"}.`);
+          if (!(src?.kind === "Text" && isTable(src.value))) report("error", a, `${a.name}: only works on a table, like Data("apps", ${a.name}: ${a.name === "sort" ? "rating" : a.name === "by" ? "key" : "featured"}).`);
+          else if (a.value.kind !== "Ref" || a.value.path.length !== 1) report("error", a.value, `${a.name}: takes a column name, like ${a.name}: ${a.name === "sort" ? "rating" : a.name === "by" ? "key" : "featured"}.`);
           return;
         }
         return value(a.value, scope); // fallback: Error is a screen name, which value() lets through
@@ -322,6 +322,13 @@ export function validate(program: A.Program): CheckReport {
       const has = (k: string) => program.body.some((b) => b.kind === "Setting" && b.name === k);
       if (!has("supabase") || !has("supabaseKey"))
         report("error", c.args[0], `Data("${c.args[0].value}") reads a table, so Glide needs to know where it lives. Add supabase: "https://….supabase.co" and supabaseKey: "sb_publishable_…" to app.glide, or give a file like Data("data/${c.args[0].value}.json").`);
+    }
+    if (c.name === "Link") {
+      const words = c.args.find((a) => a.kind !== "NamedArg");
+      const to = c.args.find((a): a is A.NamedArg => a.kind === "NamedArg" && a.name === "to");
+      if (!words || !to) report("error", nameOnly, `Link needs its words and where it goes, like Link("GitHub", to: "https://github.com/you") or Link("Learn", to: "/first").`);
+      else if (to.value.kind === "Text" && !/^(https?:\/\/|mailto:|\/)/.test(to.value.value))
+        report("warning", to.value, `"${to.value.value}" isn't a web address. Start it with https://, like "https://${to.value.value.replace(/^\/+/, "")}".`);
     }
     if (c.name === "Model") {
       const src = c.args.find((a) => a.kind !== "NamedArg");

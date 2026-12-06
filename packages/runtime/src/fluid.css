@@ -58,6 +58,15 @@
   color: var(--g-badge-text, var(--g-accent-text));
 }
 
+/* Link: words that go somewhere */
+.g-link {
+  align-self: flex-start; color: var(--g-accent-text); font-weight: 600; text-decoration: none;
+  text-underline-offset: 3px; border-radius: 4px; cursor: pointer;
+}
+.g-link:hover { text-decoration: underline; }
+.g-link:focus-visible { outline: 2px solid var(--g-accent); outline-offset: 3px; }
+.g-link[hidden], .g-nav a[hidden] { display: none !important; }
+
 /* Image */
 .g-image { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: calc(var(--g-radius-card) - 6px); background: var(--g-raised); }
 

@@ -58,7 +58,7 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
         if (src.kind === "Text" && isTable(src.value)) {
           const ask: Record<string, string | boolean> = {};
           for (const a of e.args.slice(1)) {
-            if (a.kind === "NamedArg" && (a.name === "where" || a.name === "sort") && a.value.kind === "Ref") ask[a.name] = a.value.path.join(".");
+            if (a.kind === "NamedArg" && (a.name === "where" || a.name === "sort" || a.name === "by") && a.value.kind === "Ref") ask[a.name] = a.value.path.join(".");
             else if (a.kind === "Ref" && a.path.length === 1 && ["newest", "highest"].includes(a.path[0]!)) ask.desc = true;
             else if (a.kind === "Ref" && a.path.length === 1 && a.path[0] === "one") ask.one = true;
           }
@@ -230,6 +230,11 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
         if (pos.some((a) => isOption(a, ["pick"])) && v?.kind === "Ref") return `$.Stars(${getter(v)}, ${opts(c)}, ${ident(v.path[0]!)})`;
         return `$.Stars(${getter(v)}, ${opts(c)})`;
       }
+      case "Link": {
+        const to = named(c, "to");
+        // to: "/first" is a screen in this app; anything else is a web address
+        return `$.Link(${getter(pos[0])}, ${getter(to)}, ${opts(c)})`;
+      }
       case "Title": case "Text": case "Badge": case "Button":
         return `$.${c.name}(${getter(pos[0])}, ${opts(c)})`;
       case "Image": {
@@ -294,7 +299,8 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
         const links = c.args.filter((a): a is A.Item => a.kind === "Item" && a.action?.kind === "Route").map((a) => {
           const label = a.value.kind === "Ref" ? a.value.path.join(".") : a.value.kind === "Text" ? a.value.value
             : a.value.kind === "Join" ? a.value.parts.map((p) => p.kind === "Ref" ? p.path.join(".") : p.kind === "Text" ? p.value : "").join(" ") : "";
-          return `{ label: ${q(label)}, path: ${q((a.action as A.Route).path)}${dev ? `, line: ${a.line}` : ""} }`;
+          const show = a.condition ? `, show: () => ${condition(a.condition)}` : ""; // Learn → /learn if …: the link shows only while it's true
+          return `{ label: ${q(label)}, path: ${q((a.action as A.Route).path)}${show}${dev ? `, line: ${a.line}` : ""} }`;
         });
         return `$.Nav(${q(top ? "top" : "bottom")}, [${links.join(", ")}], ${opts(c)})`;
       }

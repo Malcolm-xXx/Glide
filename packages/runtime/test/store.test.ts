@@ -230,6 +230,33 @@ Text(installed " installed")`);
     expect(phone.querySelector(".g-title")!.textContent).toBe("Orbit Run");
     expect(phone.querySelectorAll(".g-text").length).toBe(2);
   });
+  it("Data(\"words\", by: key) names each row by a column, so a site can read words.hello.text, with its own words as a backup", async () => {
+    const asked: string[] = [];
+    $.setFetch(async (url) => { asked.push(url); return [{ key: "hello", text: "Hi there", hidden: false }, { key: "learn", text: null, hidden: true }]; });
+    const head = 'supabase: "https://abc.supabase.co"\nsupabaseKey: "sb_publishable_x"\n';
+    const { phone } = run(head + 'site is Data("words", by: key)\nNav(top, Start → /, Learn → /learn if not site.learn.hidden)\nScreen(Home)\n  Title(site.hello.text | "Hello")\n  Text(site.learn.text | "Learn Glide")\n  Card if not site.learn.hidden\n    Text("Shown")\nScreen(Learn)\n  Text("a")');
+    await new Promise((r) => setTimeout(r, 0));
+    expect(asked).toEqual(["https://abc.supabase.co/rest/v1/words?select=*"]);
+    expect(phone.querySelector(".g-title")!.textContent).toBe("Hi there");
+    expect(phone.querySelector(".g-text")!.textContent).toBe("Learn Glide");
+    expect(phone.querySelector(".g-card")).toBeNull();
+    const links = [...phone.querySelectorAll<HTMLAnchorElement>(".g-nav a")];
+    expect(links.map((a) => a.hidden)).toEqual([false, true]);
+    expect(problems('supabase: "https://a.supabase.co"\nsupabaseKey: "sb_publishable_x"\nsite is Data("words", by: "key")\nScreen(Home)\n  Text("a")')).toEqual([expect.stringContaining("takes a column name, like by: key")]);
+  });
+  it("Link opens a web address in a new tab or a screen here, and hides itself with no address", () => {
+    $.setFetch(async () => []);
+    const { phone } = run('gh is "https://github.com/glide"\nnone is ""\nScreen(Home)\n  Link("GitHub", to: gh)\n  Link("X", to: none)\n  Link("Learn more", to: "/learn")\nScreen(Learn)\n  Title("Learn")');
+    const [git, x, learn] = [...phone.querySelectorAll<HTMLAnchorElement>(".g-link")];
+    expect(git!.href).toBe("https://github.com/glide");
+    expect(git!.target).toBe("_blank");
+    expect(git!.rel).toBe("noopener noreferrer");
+    expect(x!.hidden).toBe(true);
+    learn!.click();
+    expect(phone.querySelector(".g-title")!.textContent).toBe("Learn");
+    expect(problems('Screen(Home)\n  Link("GitHub")')).toEqual([expect.stringContaining("Link needs its words and where it goes")]);
+    expect(problems('Screen(Home)\n  Link("GitHub", to: "github.com/you")')).toEqual([expect.stringContaining("isn't a web address")]);
+  });
   it("Data(table) needs supabase: settings, and a secret key is refused", () => {
     expect(problems('apps is Data("apps")\nScreen(Home)\n  Text("a")')).toEqual([expect.stringContaining("Glide needs to know where it lives")]);
     expect(problems('supabase: "https://a.supabase.co"\nsupabaseKey: "sb_secret_abc"\nScreen(Home)\n  Text("a")')).toEqual([expect.stringContaining("Never put it in an app")]);
