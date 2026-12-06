@@ -68,12 +68,12 @@
 .g-link[hidden], .g-nav a[hidden] { display: none !important; }
 /* A Link or Button named after a network shows just its logo, in a round tap target. */
 /* A Link holding parts is one badge: a picture, then its words stacked beside it. */
-.g-link.g-link-holds { display: inline-flex; align-items: center; gap: 12px; align-self: flex-start; width: fit-content; padding: 12px 20px 12px 14px; border-radius: 18px; color: var(--g-text); background: var(--g-glass); box-shadow: inset 0 0 0 1px var(--g-glass-line); text-decoration: none; transition: box-shadow var(--g-fast) var(--g-ease); }
+.g-link.g-link-holds { display: inline-flex; align-items: center; gap: 12px; align-self: flex-start; width: fit-content; padding: 8px 14px; border-radius: 12px; color: var(--g-text); background: var(--g-glass); box-shadow: inset 0 0 0 1px var(--g-glass-line); text-decoration: none; transition: box-shadow var(--g-fast) var(--g-ease); }
 .g-link.g-link-holds:hover { text-decoration: none; box-shadow: inset 0 0 0 1px var(--g-accent); }
 .g-link-holds > .g-image { width: 40px; height: 40px; aspect-ratio: 1; flex: none; object-fit: contain; border-radius: 0; margin: 0; background: none; }
 .g-link-holds > .g-card { padding: 0; gap: 0; background: none; box-shadow: none; }
 .g-link-holds .g-text { margin: 0; line-height: 1.2; }
-.g-link-holds > .g-card > .g-image { height: 72px; margin-top: -6px !important; margin-bottom: -10px !important; width: auto; aspect-ratio: auto; max-width: 100%; object-fit: contain; border-radius: 0; margin: 0; background: none; }
+.g-link-holds > .g-card > .g-image { height: 34px; margin-top: -3px !important; margin-bottom: -5px !important; width: auto; aspect-ratio: auto; max-width: 100%; object-fit: contain; border-radius: 0; margin: 0; background: none; }
 .g-link-holds > .g-card:only-child { padding: 0; }
 .g-brand-logo:empty { display: none; }
 .g-link.g-brand.g-brand, .g-button.g-brand.g-brand { font-size: 0; display: inline-flex; align-items: center; justify-content: center; align-self: center; width: 44px; height: 44px; min-width: 44px; min-height: 44px; padding: 0; border-radius: 999px; color: var(--g-muted); background: var(--g-glass); box-shadow: inset 0 0 0 1px var(--g-glass-line); text-decoration: none; transition: color var(--g-fast) var(--g-ease), box-shadow var(--g-fast) var(--g-ease); }
