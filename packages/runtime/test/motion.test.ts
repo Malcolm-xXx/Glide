@@ -76,6 +76,26 @@ describe("Motion in the runtime", () => {
       expect(phone.querySelectorAll(".g-slides-dot")[2]!.getAttribute("aria-current")).toBe("true");
     } finally { vi.useRealTimers(); }
   });
+  it("Slides(every: 5, at: page) keeps the slide showing in page, Steps(page, …) follow along, and setting page moves it", () => {
+    vi.useFakeTimers();
+    try {
+      const { phone } = run('Slides(every: 5, at: page)\n  Card\n    Title("One")\n  Card\n    Title("Two")\n  Card\n    Title("Three")\nSteps(page, "Open", "Install", "Offline")\nButton("Last") → page is 3');
+      const slides = [...phone.querySelectorAll<HTMLElement>(".g-slide")];
+      const on = () => slides.findIndex((s) => s.classList.contains("g-on"));
+      const now = () => [...phone.querySelectorAll(".g-step")].findIndex((li) => li.classList.contains("g-now"));
+      expect(now()).toBe(0);
+      vi.advanceTimersByTime(5300);
+      expect(on()).toBe(1);
+      expect(now()).toBe(1);
+      phone.querySelector<HTMLElement>(".g-button")!.click();
+      expect(on()).toBe(2);
+      expect(now()).toBe(2);
+    } finally { vi.useRealTimers(); }
+  });
+  it("Slides at: names a value", () => {
+    const r = compile('Slides(every: 5, at: 2)\n  Card\n    Title("One")\n  Card\n    Title("Two")');
+    expect(r.problems.some((p) => p.message.includes("at: names a value"))).toBe(true);
+  });
   it("Slides needs two or more Cards", () => {
     const r = compile('Slides(every: 5)\n  Card\n    Title("Only one")');
     expect(r.problems.some((p) => p.message.includes("two or more Cards"))).toBe(true);

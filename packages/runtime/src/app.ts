@@ -811,7 +811,7 @@ export function Steps(current: Get<unknown>, names: unknown[], o: Opts) {
 }
 /** Slides(every: 5): the Cards under it fade from one to the next by themselves. Dots underneath jump to any slide.
  *  It waits while the mouse or the keyboard is on it, or the page is out of sight, and never moves on a phone that asks for less motion. */
-export function Slides(every: Get<unknown>, o: Opts, kids: Node[]) {
+export function Slides(every: Get<unknown>, o: Opts, kids: Node[], place?: Signal<unknown>) {
   const e = el("section", "g-slides", o);
   e.setAttribute("aria-roledescription", "slides");
   e.setAttribute("aria-label", "Slides");
@@ -827,8 +827,11 @@ export function Slides(every: Get<unknown>, o: Opts, kids: Node[]) {
     at = (i + slides.length) % slides.length;
     slides.forEach((s, j) => { s.classList.toggle("g-on", j === at); s.inert = j !== at; s.setAttribute("aria-hidden", String(j !== at)); });
     marks.forEach((d, j) => { if (j === at) d.setAttribute("aria-current", "true"); else d.removeAttribute("aria-current"); });
+    if (place && Number(place.peek()) !== at + 1) place.set(at + 1);
   };
   show(0);
+  // Slides(every: 5, at: page): page is the slide showing, 1 for the first; setting page moves the slides there.
+  if (place) effect(() => { const n = Math.round(Number.parseFloat(str(place())) || 1) - 1; if (n !== at && n >= 0 && n < slides.length) show(n); });
   const hold = (on: boolean) => () => { held = on; };
   e.addEventListener("pointerenter", hold(true)); e.addEventListener("pointerleave", hold(false));
   e.addEventListener("focusin", hold(true)); e.addEventListener("focusout", hold(false));

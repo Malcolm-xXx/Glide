@@ -33,7 +33,7 @@ const LAYOUTS = ["app", "site"];
 const THEMES = ["dark", "light", "auto"];
 const INSTALLS = ["auto", "off"];
 /** The word: settings each component understands inside ( ). */
-export const NAMED: Record<string, string[]> = { Screen: ["fallback"], Input: ["hint"], Image: ["about", "fallback"], Model: ["about"], Video: ["about"], Upload: ["to", "hint"], Scene: ["about"], Data: ["where", "sort", "by"], Meter: ["of"], Link: ["to"], Slides: ["every"] };
+export const NAMED: Record<string, string[]> = { Screen: ["fallback"], Input: ["hint"], Image: ["about", "fallback"], Model: ["about"], Video: ["about"], Upload: ["to", "hint"], Scene: ["about"], Data: ["where", "sort", "by"], Meter: ["of"], Link: ["to"], Slides: ["every", "at"] };
 /** Plain words a component takes as an option, not a value. */
 const OPTIONS: Record<string, string[]> = { Nav: ["bottom", "top"], Image: ["lazy"], List: ["swipe", "tiles"], Light: ["sun", "soft"], Camera: ["orbit", "still"], Data: ["newest", "highest", "one"], Upload: ["many", "video"], Stars: ["pick"] };
 /** Components whose plain name argument is the value they change by themselves. */
@@ -111,6 +111,11 @@ export function validate(program: A.Program): CheckReport {
       for (const a of node.args)
         if (a.kind === "Ref" && a.path.length === 1 && !isName(a.path[0]!) && !global.has(a.path[0]!) && !OPTIONS[node.name]?.includes(a.path[0]!))
           declare(global, { name: a.path[0]!, line: a.line, start: a.start, end: a.end, how: "input" });
+    // Slides(every: 5, at: page): the slides keep their place in page, so at: sets up its value too.
+    if (node.kind === "Call" && node.name === "Slides")
+      for (const a of node.args)
+        if (a.kind === "NamedArg" && a.name === "at" && a.value.kind === "Ref" && a.value.path.length === 1 && !isName(a.value.path[0]!) && !global.has(a.value.path[0]!))
+          declare(global, { name: a.value.path[0]!, line: a.value.line, start: a.value.start, end: a.value.end, how: "input" });
     for (const v of Object.values(node)) if (v && typeof v === "object") findSelfChanging(v);
   };
   findSelfChanging(program.body);
@@ -327,6 +332,8 @@ export function validate(program: A.Program): CheckReport {
       const cards = c.args.filter((a) => a.kind === "Call" && a.name === "Card").length;
       if (cards < 2) report("error", nameOnly, `Slides needs two or more Cards indented under it, one for each slide, like Slides(every: 5) with a Card on each line below.`);
       const every = c.args.find((a): a is A.NamedArg => a.kind === "NamedArg" && a.name === "every");
+      const at = c.args.find((a): a is A.NamedArg => a.kind === "NamedArg" && a.name === "at");
+      if (at && !(at.value.kind === "Ref" && at.value.path.length === 1)) report("error", at, `at: names a value that keeps which slide is showing, like Slides(every: 5, at: page). Then Steps(page, …) can follow along.`);
       if (every && every.value.kind === "Number" && every.value.value < 3) report("warning", every, `Slides that change every ${every.value.value} seconds are hard to read. Try every: 5 or more.`);
     }
     if (c.name === "Link") {

@@ -243,6 +243,12 @@
 .g-slides-dot[aria-current] { width: 24px; background: var(--g-accent); }
 .g-slides-dot:focus-visible { outline: none; box-shadow: var(--g-focus); }
 .g-across > .g-slides { flex: 1 1 300px; }
+/* Words beside Slides sit level with the middle of them, and a phone on a slide keeps its parts in its middle. */
+.g-card.g-across:has(> .g-slides) { align-items: center; }
+.g-slides-stage > .g-slide .g-card.g-phone { justify-content: center; box-sizing: border-box; width: min(100%, 320px); min-height: 400px; }
+@media (max-width: 720px) { .g-slides-stage > .g-slide .g-card.g-phone { min-height: 340px; } }
+.g-slides-stage > .g-slide .g-card.g-phone > .g-image:only-child { aspect-ratio: auto; height: 362px; }
+@media (max-width: 720px) { .g-slides-stage > .g-slide .g-card.g-phone > .g-image:only-child { height: 302px; } }
 @media (prefers-reduced-motion: reduce) { .g-slides-stage > .g-slide { transition: none; } }
 
 /* List(each app in apps, swipe): slides you swipe through */
@@ -486,6 +492,7 @@
 .g-steps { list-style: none; margin: 0; padding: 0; display: flex; gap: 6px; counter-reset: g-step; }
 .g-step { flex: 1 1 0; min-width: 0; counter-increment: g-step; font-size: 12px; font-weight: 600; color: var(--g-subtle); padding-top: 10px; position: relative; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color .3s; }
 .g-step::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 4px; border-radius: 4px; background: var(--g-glass-line); transition: background .4s; }
+@media (max-width: 720px) { .g-step { white-space: normal; overflow-wrap: anywhere; } } /* narrow screens: names wrap instead of being cut off */
 .g-step.g-done { color: var(--g-muted); }
 .g-step.g-done::before { background: color-mix(in srgb, var(--g-accent) 55%, transparent); }
 .g-step.g-now { color: var(--g-accent-text, var(--g-accent)); }
