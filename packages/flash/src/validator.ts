@@ -225,6 +225,10 @@ export function validate(program: A.Program): CheckReport {
       report("error", nameOnly, `${c.name}(…) ${c.name === "Change" ? "changes" : "deletes"} a row in a table, so it goes after →, like Button("${c.name === "Change" ? "Hide" : "Delete"}") → ${c.name === "Change" ? `Change("notes", note.id, done: true)` : `Delete("notes", note.id)`}.`);
       return;
     }
+    if (c.name === "Notify") {
+      report("error", nameOnly, `Notify(…) sends a notification when something happens, so it goes after →, like Button("Remind me") → Notify("Water", "Time for a glass").`);
+      return;
+    }
     if (c.name === "Ask") {
       report("error", nameOnly, `Ask(…) asks one of your Supabase functions and waits for the answer, so it goes after → and keeps the answer in a value, like Button("Fill in") → site is Ask("read-manifest", link: link).`);
       return;
@@ -467,7 +471,14 @@ export function validate(program: A.Program): CheckReport {
         }
         if (a.with) value(a.with, scope);
         return;
-      case "Call": return a.name === "Add" || a.name === "Save" ? addRow(a, scope) : a.name === "Change" || a.name === "Delete" ? editRow(a, scope) : call(a, scope);
+      case "Call":
+        if (a.name === "Notify") { // → Notify("Title", "words"): a notification on the phone
+          const said = a.args.filter((x) => x.kind !== "NamedArg");
+          if (!said.length) report("error", a, `Notify needs at least a title, like → Notify("Water", "Time for a glass").`);
+          for (const x of said) value(x, scope);
+          return;
+        }
+        return a.name === "Add" || a.name === "Save" ? addRow(a, scope) : a.name === "Change" || a.name === "Delete" ? editRow(a, scope) : call(a, scope);
       case "Chain": a.steps.forEach((s) => action(s, scope)); if (a.catch) action(a.catch, scope); return;
     }
   };

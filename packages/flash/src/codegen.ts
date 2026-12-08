@@ -107,6 +107,10 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
           : `$.toast(${q(`"${a.name}" isn't something Glide can do yet.`)})`;
       case "Call":
         if (a.name === "Toast") return `$.toast($.str(${a.args[0] && a.args[0].kind !== "NamedArg" ? value(a.args[0]) : '""'}))`;
+        if (a.name === "Notify") { // → Notify("Water", "Time for a glass")
+          const said = a.args.filter((x) => x.kind !== "NamedArg");
+          return `$.notify($.str(${said[0] ? value(said[0]) : '""'}), $.str(${said[1] ? value(said[1]) : '""'}))`;
+        }
         if (a.name === "Sheet") return `$.sheet(() => [${kids(a.args, 3).join(", ")}])`;
         if (a.name === "Add" || a.name === "Save") { // Save: add the row, or change it if it's already there (same key)
           const name = a.args[0]?.kind === "Text" ? a.args[0].value : "";

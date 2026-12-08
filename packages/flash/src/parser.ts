@@ -22,7 +22,7 @@ const CLOSE: Record<string, string> = { "(": ")", "{": "}", "[": "]" };
 /** The 15 components, plus Glide 3D (Model, Scene, Light, Camera), Data, Choice, Stars, Steps, Meter, Video and Link. Written alone, like `Card` or `Divider`, they still mean the component. */
 export const COMPONENTS = new Set([
   "Screen", "Nav", "Card", "Title", "Text", "Button", "Image", "Badge", "Input",
-  "List", "Toggle", "Divider", "Loader", "Toast", "Sheet", "Model", "Scene", "Light", "Camera", "Data", "Choice", "Stars", "Steps", "Meter", "Video", "Upload", "Otherwise", "Run", "Link", "Slides",
+  "List", "Toggle", "Divider", "Loader", "Toast", "Sheet", "Model", "Scene", "Light", "Camera", "Data", "Choice", "Stars", "Steps", "Meter", "Video", "Upload", "Otherwise", "Run", "Link", "Slides", "Notify",
 ]);
 
 /** A component line plus the lines indented under it. */

@@ -1173,6 +1173,22 @@ export function start(target: HTMLElement, app: { screens: Record<string, () => 
 }
 
 // ── Toast and Sheet ──────────────────────────────────────────
+/** → Notify("Water", "Time for a glass"): a notification on the phone, from the app itself.
+ *  The first time, the phone asks whether the app may send them. If it can't or isn't allowed, the words show as a Toast instead. */
+export async function notify(title: string, words: string) {
+  const fallback = () => toast(words ? `${title}: ${words}` : title);
+  const N = typeof window !== "undefined" ? (window as { Notification?: typeof Notification }).Notification : undefined;
+  if (!N) return fallback();
+  let ok = N.permission;
+  if (ok === "default") { try { ok = await N.requestPermission(); } catch { ok = "denied"; } }
+  if (ok !== "granted") return fallback();
+  const icon = document.querySelector<HTMLLinkElement>('link[rel~="icon"]')?.href;
+  try { // an installed app shows it through its service worker, which phones need
+    const reg = "serviceWorker" in navigator ? await navigator.serviceWorker.getRegistration() : undefined;
+    if (reg) return void await reg.showNotification(title, { body: words, icon });
+    new N(title, { body: words, icon });
+  } catch { fallback(); }
+}
 export function toast(text: string) {
   const t = el("div", "g-toast g-animate-slide-up");
   t.setAttribute("role", "status");
