@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { compile } from "@glide-dev/flash";
 import * as $ from "../src/index";
 
@@ -55,6 +55,30 @@ describe("Motion in the runtime", () => {
       report([{ isIntersecting: true, target: parts[0]! }]);
       expect(parts.map((p) => p.classList.contains("g-shown"))).toEqual([true, false]);
     } finally { delete document.documentElement.dataset.layout; delete (globalThis as any).IntersectionObserver; }
+  });
+  it("Slides(every: 5) fades from one Card to the next by itself, waits while the mouse is on it, and its dots jump", () => {
+    vi.useFakeTimers();
+    try {
+      const { phone } = run('Slides(every: 5)\n  Card\n    Title("One")\n  Card\n    Title("Two")\n  Card\n    Title("Three")');
+      const slides = [...phone.querySelectorAll<HTMLElement>(".g-slide")];
+      const on = () => slides.findIndex((s) => s.classList.contains("g-on"));
+      expect(on()).toBe(0);
+      expect(slides[1]!.inert).toBe(true);
+      vi.advanceTimersByTime(5300);
+      expect(on()).toBe(1);
+      const box = phone.querySelector<HTMLElement>(".g-slides")!;
+      box.dispatchEvent(new Event("pointerenter"));
+      vi.advanceTimersByTime(12000);
+      expect(on()).toBe(1);
+      box.dispatchEvent(new Event("pointerleave"));
+      phone.querySelectorAll<HTMLElement>(".g-slides-dot")[2]!.click();
+      expect(on()).toBe(2);
+      expect(phone.querySelectorAll(".g-slides-dot")[2]!.getAttribute("aria-current")).toBe("true");
+    } finally { vi.useRealTimers(); }
+  });
+  it("Slides needs two or more Cards", () => {
+    const r = compile('Slides(every: 5)\n  Card\n    Title("Only one")');
+    expect(r.problems.some((p) => p.message.includes("two or more Cards"))).toBe(true);
   });
   it("{tilt} leans toward the pointer and settles when it leaves", () => {
     const card = run('Card {tilt}\n  Title("Tilt")').phone.querySelector<HTMLElement>(".g-tilt")!;

@@ -33,7 +33,7 @@ const LAYOUTS = ["app", "site"];
 const THEMES = ["dark", "light", "auto"];
 const INSTALLS = ["auto", "off"];
 /** The word: settings each component understands inside ( ). */
-export const NAMED: Record<string, string[]> = { Screen: ["fallback"], Input: ["hint"], Image: ["about", "fallback"], Model: ["about"], Video: ["about"], Upload: ["to", "hint"], Scene: ["about"], Data: ["where", "sort", "by"], Meter: ["of"], Link: ["to"] };
+export const NAMED: Record<string, string[]> = { Screen: ["fallback"], Input: ["hint"], Image: ["about", "fallback"], Model: ["about"], Video: ["about"], Upload: ["to", "hint"], Scene: ["about"], Data: ["where", "sort", "by"], Meter: ["of"], Link: ["to"], Slides: ["every"] };
 /** Plain words a component takes as an option, not a value. */
 const OPTIONS: Record<string, string[]> = { Nav: ["bottom", "top"], Image: ["lazy"], List: ["swipe", "tiles"], Light: ["sun", "soft"], Camera: ["orbit", "still"], Data: ["newest", "highest", "one"], Upload: ["many", "video"], Stars: ["pick"] };
 /** Components whose plain name argument is the value they change by themselves. */
@@ -322,6 +322,12 @@ export function validate(program: A.Program): CheckReport {
       const has = (k: string) => program.body.some((b) => b.kind === "Setting" && b.name === k);
       if (!has("supabase") || !has("supabaseKey"))
         report("error", c.args[0], `Data("${c.args[0].value}") reads a table, so Glide needs to know where it lives. Add supabase: "https://….supabase.co" and supabaseKey: "sb_publishable_…" to app.glide, or give a file like Data("data/${c.args[0].value}.json").`);
+    }
+    if (c.name === "Slides") {
+      const cards = c.args.filter((a) => a.kind === "Call" && a.name === "Card").length;
+      if (cards < 2) report("error", nameOnly, `Slides needs two or more Cards indented under it, one for each slide, like Slides(every: 5) with a Card on each line below.`);
+      const every = c.args.find((a): a is A.NamedArg => a.kind === "NamedArg" && a.name === "every");
+      if (every && every.value.kind === "Number" && every.value.value < 3) report("warning", every, `Slides that change every ${every.value.value} seconds are hard to read. Try every: 5 or more.`);
     }
     if (c.name === "Link") {
       const words = c.args.find((a) => a.kind !== "NamedArg"); // words, or parts indented under it

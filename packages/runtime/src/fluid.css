@@ -228,6 +228,23 @@
   [data-layout="site"] .g-card:not(.g-clear, .g-code, .g-phone, .g-tappable):hover { box-shadow: 0 0 0 1px color-mix(in srgb, var(--g-accent) 35%, transparent), 0 16px 40px rgba(0,0,0,.3); }
 }
 
+/* Slides(every: 5): Cards stacked in one place, fading from one to the next; dots underneath */
+.g-slides { display: flex; flex-direction: column; gap: var(--g-space-3); min-width: 0; }
+.g-slides-stage { display: grid; }
+.g-slides-stage > .g-slide { grid-area: 1 / 1; opacity: 0; visibility: hidden; transition: opacity 900ms var(--g-ease), visibility 0s linear 900ms; }
+.g-slides-stage > .g-slide.g-on { opacity: 1; visibility: visible; transition: opacity 900ms var(--g-ease), visibility 0s; }
+/* every slide's picture is the same height, so the slides don't jump and none has a gap at its foot */
+.g-slides-stage > .g-slide { justify-content: center; }
+.g-slides-stage > .g-slide > .g-image { height: 280px; width: 100%; object-fit: cover; aspect-ratio: auto; margin: 0; }
+.g-slides-stage > .g-slide > .g-image.g-whole { object-fit: contain; }
+@media (max-width: 720px) { .g-slides-stage > .g-slide > .g-image { height: 200px; } }
+.g-slides-dots { display: flex; justify-content: center; gap: 8px; }
+.g-slides-dot { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--g-text) 25%, transparent); cursor: pointer; transition: width var(--g-fast) var(--g-ease), background var(--g-fast) var(--g-ease); }
+.g-slides-dot[aria-current] { width: 24px; background: var(--g-accent); }
+.g-slides-dot:focus-visible { outline: none; box-shadow: var(--g-focus); }
+.g-across > .g-slides { flex: 1 1 300px; }
+@media (prefers-reduced-motion: reduce) { .g-slides-stage > .g-slide { transition: none; } }
+
 /* List(each app in apps, swipe): slides you swipe through */
 .g-list.g-swipe {
   flex-direction: row; overflow-x: auto; gap: var(--g-space-3);

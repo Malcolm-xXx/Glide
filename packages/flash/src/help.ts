@@ -50,6 +50,7 @@ export const COMPONENT_HELP: Record<string, string> = {
   Otherwise: "inside a List(each …): what shows when the list has nothing in it, like no apps matching a search",
   Toggle: "an on/off switch. It changes its value by itself: Toggle(\"Dark mode\", darkMode)",
   Stars: "a rating out of 5, painted in stars: Stars(app.rating). Add pick to let people tap one: Stars(myStars, pick) → Save(\"ratings\", stars: myStars)",
+  Slides: "slides that fade from one to the next by themselves: Slides(every: 5) with a Card for each slide indented under it. Dots underneath jump to any slide; it waits while the mouse or keyboard is on it",
   Meter: "a bar filled by how much there is, out of a whole: Meter(balance, of: 50) {green}. Without of:, it's out of 100",
   Steps: "a bar of steps, with the one you're on lit: Steps(2, \"Sign in\", \"Your app\", Check)",
   Choice: "pills to pick one from. It changes its value by itself: Choice(kind, Games, Tools)",

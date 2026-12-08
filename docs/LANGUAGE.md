@@ -176,6 +176,8 @@ Add `{tiles}` to set a Choice out as a grid of tiles, for picking from many: `Ch
 
 `Video("intro.mp4", about: "A quick look at the app")` plays a short video without sound, on a loop, only while it's on screen. If the phone asks for less motion, it waits for a tap on play.
 
+`Slides(every: 5)` with a Card for each slide indented under it shows one Card at a time, fading to the next every 5 seconds (6 without every:). Dots underneath show which slide it's on and jump to any of them. It waits while the mouse or the keyboard is on it, or the page is out of sight, and stays still on a phone that asks for less motion. A picture in each slide is the same height, so the slides don't jump. Flash wants at least two Cards, and warns below every: 3.
+
 `Steps(2, "Sign in", "Your app", Check)` shows a bar of steps: the ones before are done, the one you're on is lit. The first value is a number (1 is the first step) or a step's name, so it can follow a value: `Steps(stage, Sent, "Being checked", Live)`. Step names of more than one word go in quotes.
 
 `Run(myApp)` runs the Glide in a value as a little app of its own, a moment after typing stops. Pair it with a box to type in, and put it in a phone, for tutorials and playgrounds:

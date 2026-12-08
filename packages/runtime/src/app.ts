@@ -809,6 +809,40 @@ export function Steps(current: Get<unknown>, names: unknown[], o: Opts) {
   });
   return e;
 }
+/** Slides(every: 5): the Cards under it fade from one to the next by themselves. Dots underneath jump to any slide.
+ *  It waits while the mouse or the keyboard is on it, or the page is out of sight, and never moves on a phone that asks for less motion. */
+export function Slides(every: Get<unknown>, o: Opts, kids: Node[]) {
+  const e = el("section", "g-slides", o);
+  e.setAttribute("aria-roledescription", "slides");
+  e.setAttribute("aria-label", "Slides");
+  const stage = el("div", "g-slides-stage");
+  const slides = kids.filter((k): k is HTMLElement => k instanceof HTMLElement);
+  slides.forEach((s, i) => { s.classList.add("g-slide"); s.setAttribute("aria-roledescription", "slide"); s.setAttribute("aria-label", `${i + 1} of ${slides.length}`); });
+  stage.append(...slides);
+  const dots = el("div", "g-slides-dots");
+  const marks = slides.map((_, i) => { const d = el("button", "g-slides-dot", { tap: () => { show(i); } }); d.setAttribute("aria-label", `Slide ${i + 1} of ${slides.length}`); dots.append(d); return d; });
+  e.append(stage, dots);
+  let at = 0, held = false;
+  const show = (i: number) => {
+    at = (i + slides.length) % slides.length;
+    slides.forEach((s, j) => { s.classList.toggle("g-on", j === at); s.inert = j !== at; s.setAttribute("aria-hidden", String(j !== at)); });
+    marks.forEach((d, j) => { if (j === at) d.setAttribute("aria-current", "true"); else d.removeAttribute("aria-current"); });
+  };
+  show(0);
+  const hold = (on: boolean) => () => { held = on; };
+  e.addEventListener("pointerenter", hold(true)); e.addEventListener("pointerleave", hold(false));
+  e.addEventListener("focusin", hold(true)); e.addEventListener("focusout", hold(false));
+  if (!calm() && slides.length > 1) {
+    let last = Date.now();
+    const timer = setInterval(() => {
+      const secs = Math.max(3, Number.parseFloat(str(every())) || 6);
+      if (held || (typeof document !== "undefined" && document.hidden)) { last = Date.now(); return; }
+      if (Date.now() - last >= secs * 1000) { last = Date.now(); show(at + 1); }
+    }, 250);
+    onCleanup(() => clearInterval(timer));
+  }
+  return e;
+}
 /** Meter(balance, of: lastTopUp) {green}: a bar filled by how much of the whole there is (out of 100 without of:).
  *  It never goes below empty or past full, and it glides when the value changes. */
 export function Meter(part: Get<unknown>, whole: Get<unknown>, o: Opts) {

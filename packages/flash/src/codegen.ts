@@ -293,6 +293,10 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
         const of = named(c, "of");
         return `$.Meter(${getter(pos[0])}, ${of ? getter(of) : "() => 100"}, ${opts(c)})`;
       }
+      case "Slides": { // Slides(every: 5) with Cards under it: they fade from one to the next
+        const every = named(c, "every");
+        return `$.Slides(${every ? getter(every) : "() => 6"}, ${opts(c)}, ${block(kids(c.args, depth), depth)})`;
+      }
       case "Run": return `$.Run(${getter(pos[0])}, ${opts(c)})`; // Run(myApp): the Glide in myApp, running
       case "Loader": return `$.Loader(${getter(pos[0])}, ${opts(c)})`;
       case "Divider": return `$.Divider(${opts(c)})`;
