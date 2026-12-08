@@ -42,6 +42,8 @@ signedIn is false
 
 With `layout: site`, the bar shows the app's icon and name (just the icon on a narrow phone) and each Nav word as plain text. A picture placed straight on a Screen is a wide banner that fades into the page at its foot; a picture at the top of a Card is a 3 by 2 photo. Each part of a page glides up into place as it scrolls into view, Cards in a row one after another, and glass Cards glow softly at their edge under the mouse. Nothing to write; a phone set to reduce motion skips it.
 
+**Which Nav word is lit.** The Nav lights up the word for the screen you're on. A screen that isn't in the Nav can say which word it belongs under: `Screen(Lists, in: Learn)` keeps Learn lit while Lists is open, like a lesson inside Learn or a detail page inside Apps.
+
 **What people see before they install.** `glide build` puts your app's name, `about:` and `icon:` into the app's install file (its manifest), and adds every picture in `public/screenshots/` in name order (a tall picture counts as a phone screenshot, a wide one as a computer screenshot). Phones and stores like Drop read them from there. Flash says so if the logo is missing, not square, or smaller than 512 by 512.
 
 ---

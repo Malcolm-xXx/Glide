@@ -29,7 +29,7 @@ export const KEYWORD_HELP: Record<string, string> = {
 };
 
 export const COMPONENT_HELP: Record<string, string> = {
-  Screen: "a whole page of your app. Its name goes first: Screen(Home)",
+  Screen: "a whole page of your app. Its name goes first: Screen(Home). Screen(Lists, in: Learn) keeps Learn lit in the Nav while it is open",
   Nav: "the bar for moving between screens: Nav(bottom, Home → /, Apps → /apps)",
   Card: "a box that groups things. Put what's inside on the indented lines below it",
   Title: "big heading text",

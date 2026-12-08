@@ -81,3 +81,13 @@ describe("Plugin actions: Action(Name, from: \"….js\")", () => {
     expect(errors(ACTION + 'Cheer')[0]).toMatch(/Cheer is an action from a plugin, so it goes after →/);
   });
 });
+
+describe("Screen(Lists, in: Learn)", () => {
+  it("the Nav lights up Learn while a screen that's in Learn is open", () => {
+    const phone = run('Screen(Home)\n  Button("Go") → /lists\nScreen(Learn)\n  Title("All lessons")\nScreen(Lists, in: Learn)\n  Title("Lesson 5")\nNav\n  Home → /\n  Learn → /learn');
+    const lit = () => [...phone.querySelectorAll(".g-nav a")].filter((a) => a.getAttribute("aria-current") === "page").map((a) => a.getAttribute("aria-label"));
+    expect(lit()).toEqual(["Home"]);
+    phone.querySelector<HTMLElement>(".g-button")!.click();
+    expect(lit()).toEqual(["Learn"]);
+  });
+});

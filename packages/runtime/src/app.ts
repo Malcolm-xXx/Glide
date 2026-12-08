@@ -985,7 +985,7 @@ export function each(source: unknown, items: Get<unknown>, build: (item: Get<unk
 // (Sandbox's gallery). go() and back() act on the app you last touched.
 interface Route { name: string; value?: unknown; path?: string }
 /** url: this is the app's own page (#app), so the address bar follows the screens (Sandbox's previews leave it alone). */
-interface Run { host: HTMLElement; route: Signal<Route>; history: Route[]; screens: Record<string, () => Node>; url?: boolean }
+interface Run { host: HTMLElement; route: Signal<Route>; history: Route[]; screens: Record<string, () => Node>; url?: boolean; within?: Record<string, string> }
 const none: Run = { host: null as unknown as HTMLElement, route: signal<Route>({ name: "" }), history: [], screens: {} };
 let active: Run = none;
 
@@ -1068,7 +1068,9 @@ export function Nav(position: string, items: { label: string; path: string; show
     // Learn → /learn if …: hidden while the condition is false, and while a table it reads is still on its way
     if (it.show) effect(() => { const before = unsure; const on = it.show!(); a.hidden = !on || unsure !== before; });
     effect(() => {
-      if (me.route().name === screenFor(it.path, me)) a.setAttribute("aria-current", "page");
+      // lit on its own screen, and on any screen that says it's in it: Screen(Lists, in: Learn)
+      const now = me.route().name, home = screenFor(it.path, me), inside = me.within?.[now];
+      if (now === home || (inside && (inside === home || inside.toLowerCase() === it.label.toLowerCase()))) a.setAttribute("aria-current", "page");
       else a.removeAttribute("aria-current");
     });
     nav.append(a);
@@ -1109,9 +1111,9 @@ function missing(name: string, me: Run) {
 
 export interface App { stop(): void; go(path: string): void; screen(): string }
 /** Start an app inside `target`: show the first screen, and switch when → goes somewhere. */
-export function start(target: HTMLElement, app: { screens: Record<string, () => Node>; shared?: () => Node[]; first?: string; given?: string[]; settings?: Record<string, string> }): App {
+export function start(target: HTMLElement, app: { screens: Record<string, () => Node>; shared?: () => Node[]; first?: string; given?: string[]; settings?: Record<string, string>; within?: Record<string, string> }): App {
   const url = target.id === "app" && typeof history !== "undefined" && typeof location !== "undefined";
-  const me: Run = { host: target, route: signal<Route>({ name: "" }), history: [], screens: app.screens, url };
+  const me: Run = { host: target, route: signal<Route>({ name: "" }), history: [], screens: app.screens, url, within: app.within };
   if (url && app.settings?.supabase && app.settings.supabaseKey) arrived(app.settings.supabase, app.settings.supabaseKey);
   // welcome: Welcome — shown instead of the first screen until someone leaves it once; the phone remembers.
   const welcome = app.settings?.welcome && app.screens[app.settings.welcome] ? app.settings.welcome : undefined;

@@ -357,6 +357,7 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
   const screens: { name: string; parts: string[] }[] = [];
   const shared: string[] = [];
   const settings: Record<string, string> = {};
+  const within: Record<string, string> = {};
   let open: { name: string; parts: string[] } | null = null;
   for (const s of program.body) {
     if (s.kind === "Setting") { if (s.value.kind === "Text") settings[s.name] = s.value.value; else if (s.value.kind === "Ref") settings[s.name] = s.value.path.join("."); continue; }
@@ -366,6 +367,10 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
       const name = first && first.kind === "Ref" ? first.path.join(".") : `Screen${screens.length + 1}`;
       open = { name, parts: [] };
       if (first && first.kind === "Ref" && first.with?.kind === "Ref") (open as { given?: string }).given = first.with.path[0];
+      // Screen(Lists, in: Learn): the Nav lights up Learn while this screen is open
+      const inside = s.args.find((a): a is A.NamedArg => a.kind === "NamedArg" && a.name === "in");
+      if (inside?.value.kind === "Ref") within[name] = inside.value.path.join(".");
+      else if (inside?.value.kind === "Text") within[name] = inside.value.value;
       screens.push(open);
       const inner = kids(s.args, 2);
       if (inner.length) open.parts.push(...inner);
@@ -396,7 +401,7 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
   out.push("};");
   // given: screens that only make sense with a value (Screen(App[app])), so a bare link to one opens the first screen instead
   const needs = screens.filter((s) => (s as { given?: string }).given).map((s) => s.name);
-  const app = `{ screens, shared: () => ${block(shared, 1)}, settings: ${JSON.stringify(settings)}${needs.length ? `, given: ${JSON.stringify(needs)}` : ""} }`;
+  const app = `{ screens, shared: () => ${block(shared, 1)}, settings: ${JSON.stringify(settings)}${needs.length ? `, given: ${JSON.stringify(needs)}` : ""}${Object.keys(within).length ? `, within: ${JSON.stringify(within)}` : ""} }`;
   out.push(options.format === "module" ? `export default ${app};` : `return ${app};`);
   return out.join("\n") + "\n";
 }
