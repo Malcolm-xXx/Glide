@@ -10,7 +10,11 @@ export interface Pos {
 }
 
 // ── The file ─────────────────────────────────────────────────
-export interface Program extends Pos { kind: "Program"; body: Statement[] }
+export interface Program extends Pos {
+  kind: "Program"; body: Statement[];
+  /** `Action(Confetti, from: "plugins/confetti/confetti.js")`: actions whose code is in a JavaScript file. */
+  actions?: { name: string; from: string; line: number }[];
+}
 
 /** `name: "Pulse Notes"` */
 export interface Setting extends Pos { kind: "Setting"; name: string; value: Expr }
@@ -30,6 +34,8 @@ export interface Call extends Pos {
   styles?: Style[];
   action?: Action;
   condition?: Condition;
+  /** Where the lines indented under it start in args (the ones before were written inside its ( )). */
+  inner?: number;
 }
 
 /** Something that isn't a component but still does something: `Home → /`, `Text(x) if y` on a joined value. */

@@ -87,7 +87,8 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
   // Sending a code, signing in and Add(…) wait for the internet, so their whole chain waits too.
   const where = () => `${q(conf.supabase ?? "")}, ${q(conf.supabaseKey ?? "")}`;
   const asks = (a: A.SingleAction): a is A.SetValue & { value: A.Call } => a.kind === "Set" && a.value.kind === "Call" && a.value.name === "Ask";
-  const waits = (a: A.SingleAction) => (a.kind === "Do" && ACCOUNT.includes(a.name)) || (a.kind === "Call" && ["Add", "Save", "Change", "Delete"].includes(a.name)) || asks(a);
+  const plugged = new Set((program.actions ?? []).map((a) => a.name));
+  const waits = (a: A.SingleAction) => (a.kind === "Call" && plugged.has(a.name)) || (a.kind === "Do" && ACCOUNT.includes(a.name)) || (a.kind === "Call" && ["Add", "Save", "Change", "Delete"].includes(a.name)) || asks(a);
   const step = (a: A.SingleAction): string => {
     switch (a.kind) {
       case "Route": return `$.go(${q(a.path)}${a.with ? `, ${value(a.with)}` : ""})`;
@@ -106,6 +107,12 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
           ? `$.${a.name === "open" ? "openApp" : a.name === "remove" ? "uninstall" : "install"}(${value(a.with)})`
           : `$.toast(${q(`"${a.name}" isn't something Glide can do yet.`)})`;
       case "Call":
+        if (plugged.has(a.name)) { // → Confetti, → Share("Look", link): the plugin's JavaScript does it
+          const plain = a.args.filter((x) => x.kind !== "NamedArg").map((x) => value(x as A.Expr));
+          const named = a.args.filter((x): x is A.NamedArg => x.kind === "NamedArg").map((x) => `${q(x.name)}: ${value(x.value)}`);
+          if (named.length) plain.push(`{ ${named.join(", ")} }`);
+          return `await $.useAction(${q(a.name)})(${plain.join(", ")})`;
+        }
         if (a.name === "Toast") return `$.toast($.str(${a.args[0] && a.args[0].kind !== "NamedArg" ? value(a.args[0]) : '""'}))`;
         if (a.name === "Notify") { // → Notify("Water", "Time for a glass")
           const said = a.args.filter((x) => x.kind !== "NamedArg");
@@ -373,6 +380,10 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
 
   out.push("// Made by Flash from your Glide code. Don't edit this file: change the .glide file instead.");
   if (options.format === "module") out.push(`import * as $ from "@glide-dev/runtime";`);
+  // Action(Confetti, from: "plugins/confetti/confetti.js"): bring in the plugin's JavaScript (a path from the project's folder, which glide run finds)
+  (program.actions ?? []).forEach((a, i) => {
+    if (options.format === "module") out.push(`import $action${i} from ${q("glide-file:" + a.from.replace(/^\.?\//, ""))};`, `$.addAction(${q(a.name)}, $action${i});`);
+  });
   for (const [name, init] of signals) out.push(`const ${ident(name)} = ${init};`);
   out.push("const screens = {");
   for (const s of screens) {

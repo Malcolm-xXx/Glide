@@ -16,6 +16,8 @@ my-app/
   screens/
     Home.glide       ← one Screen per file
     Detail.glide
+  parts/             ← optional: your own parts, Part(Weather, city) (section 9)
+  plugins/           ← optional: plugins added with glide add confetti (section 9)
   public/
     fonts/           ← optional: your own font files
     images/          ← optional: your pictures and your logo
@@ -367,7 +369,49 @@ Link(to: "https://wellensconsulting.com")
 
 ---
 
-## 9. When things go wrong
+## 9. Your own parts and plugins
+
+**Make a part once, use it everywhere.** `Part(Name, …)` names a new part and what it takes; the lines indented under it are what it's made of. Put it in any file; a `parts/` folder (one file per part) keeps them tidy.
+
+```
+Part(Weather, city, sky)
+  Card {blue}
+    Title(city) {large}
+    Text("Today: " sky) {gray}
+
+Screen(Home)
+  Weather("Lagos", "Sunny")
+  Weather(city: "Oslo", sky: "Rain")
+```
+
+- What it takes are names starting with a small letter. Give them in order, or by name with `city:`.
+- Given a value's name, a part follows it and can change it: `Counter(count)` with `→ n is n + 1` inside changes `count`.
+- In a List, give it the row: `List(each pet in pets)` then `PetCard(pet)`, and inside, `pet.name` works.
+- `{ }`, `→` and `if` on a use go onto the part (when it's made of one line): `Weather("Lagos", "Sunny") {tilt} if showWeather`.
+- A part's name can't be one of Glide's own (Card, Button…), and it can't use itself.
+
+**Plugins** are parts and actions someone else made, kept in `plugins/`. Add one from Glide's gallery:
+
+```
+glide add confetti      → Confetti: a burst of colored paper
+glide add share         → Share("words", "link"): the phone's share sheet (or copies the link)
+glide add cards         Stat(8, "glasses today"), Quote("words", "who"), Tip("words")
+```
+
+`glide add` on its own lists them. A plugin is just a folder: open its `.glide` file to see how it's made, and change it if you like.
+
+**Actions in JavaScript.** For things plain Glide can't do yet, a plugin can bring an action written in JavaScript:
+
+```
+Action(Confetti, from: "plugins/confetti/confetti.js")
+Button("I did it") → Confetti then: Toast("Well done!")
+```
+
+The file's default export is a function. It's given what's in `( )` (and `{ name: value }` for named values). If it gives back a promise, the chain waits and `catch:` runs if it fails; if it gives back words, they show in a Toast. The file must be inside your app's folder. JavaScript actions work in `glide run` and `glide build`, not in the Sandbox. A plugin's JavaScript runs inside your app, so only add plugins you trust, and read the file first.
+
+---
+
+## 10. When things go wrong
 
 ```
 Screen(Home, fallback: Error)        -- if the whole screen fails, show the Error screen
@@ -390,7 +434,7 @@ Red mistakes stop the build. Amber notes don't, but are worth reading:
 
 ---
 
-## 10. ✅ Decided (Dec 4 2026)
+## 11. ✅ Decided (Dec 4 2026)
 
 1. **Comments.** Notes for humans that Flash ignores. **Decided:** `--` (two dashes), like in the examples above.
    `Title("Hi")  -- this is the big heading`

@@ -1,0 +1,83 @@
+// @vitest-environment jsdom
+import { describe, it, expect, vi } from "vitest";
+import { compile } from "@glide-dev/flash";
+import * as $ from "../src/index";
+
+function run(src: string) {
+  const r = compile(src);
+  if (!r.code) throw new Error(r.problems.map((p) => p.message).join("\n"));
+  const phone = document.createElement("div");
+  document.body.replaceChildren(phone);
+  $.start(phone, new Function("$", r.code)($));
+  return phone;
+}
+const errors = (src: string) => compile(src).problems.filter((p) => p.level === "error").map((p) => p.message);
+const tick = () => new Promise((r) => setTimeout(r, 0));
+const WEATHER = 'Part(Weather, city, sky)\n  Card {blue}\n    Title(city) {large}\n    Text("Today: " sky) {gray}\n';
+
+describe("Your own parts: Part(Name, …)", () => {
+  it("Weather(\"Lagos\", \"Sunny\") becomes the lines it's made of, with its names filled in", () => {
+    const phone = run(WEATHER + 'Screen(Home)\n  Weather("Lagos", "Sunny")\n  Weather(sky: "Rain", city: "Oslo")');
+    const cards = phone.querySelectorAll(".g-card");
+    expect(cards).toHaveLength(2);
+    expect(cards[0]!.textContent).toBe("LagosToday: Sunny");
+    expect(cards[1]!.textContent).toBe("OsloToday: Rain");
+  });
+  it("a part given a value's name follows it, and can change it", () => {
+    const phone = run('count is 2\nPart(Counter, n)\n  Card\n    Text("Count: " n)\n    Button("Add") → n is n + 1\nScreen(Home)\n  Counter(count)\n  Text("Outside: " count)');
+    phone.querySelector<HTMLElement>(".g-button")!.click();
+    expect(phone.textContent).toContain("Count: 3");
+    expect(phone.textContent).toContain("Outside: 3");
+  });
+  it("works in a List, with the row's fields", () => {
+    const phone = run('pets is Data("pets.json")\nPart(PetCard, pet)\n  Card\n    Title(pet.name)\nScreen(Home)\n  List(each p in pets)\n    PetCard(p)');
+    expect(phone.querySelector(".g-list, .g-loader")).not.toBeNull();
+  });
+  it("{ }, → and if on a use go onto the part", () => {
+    const phone = run('show is false\nPart(Hello)\n  Button("Hi")\nScreen(Home)\n  Hello {ghost} → Toast("Hello back")\n  Hello if show');
+    const buttons = phone.querySelectorAll(".g-button");
+    expect(buttons).toHaveLength(1);
+    expect(buttons[0]!.className).toContain("ghost");
+  });
+  it("parts can use other parts", () => {
+    const phone = run('Part(Inner, w)\n  Text(w)\nPart(Outer, w)\n  Card\n    Inner(w)\n    Inner("and more")\nScreen(Home)\n  Outer("Hi")');
+    expect(phone.querySelector(".g-card")!.textContent).toBe("Hiand more");
+  });
+  it("explains mistakes in plain English", () => {
+    expect(errors(WEATHER + 'Weather("Lagos")')[0]).toMatch(/Weather needs a sky, like Weather\(city, sky\)/);
+    expect(errors(WEATHER + 'Weather("A", "B", "C")')[0]).toMatch(/Weather takes 2 values: city and sky, but this gives it 3/);
+    expect(errors('Part(Card, x)\n  Text(x)')[0]).toMatch(/Card is already one of Glide's own parts/);
+    expect(errors('Part(Loop)\n  Loop\nLoop')[0]).toMatch(/Loop keeps using itself/);
+    expect(errors('Card\n  Part(Inside)\n    Text("x")')[0]).toMatch(/goes at the start of a line on its own/);
+    expect(errors('Forecast("Lagos")')[0]).toMatch(/To make your own, write Part\(Forecast, …\)/);
+  });
+});
+
+describe("Plugin actions: Action(Name, from: \"….js\")", () => {
+  const ACTION = 'Action(Cheer, from: "plugins/cheer/cheer.js")\n';
+  it("→ Cheer calls the plugin's function with what was given, and its words show in a Toast", async () => {
+    const fn = vi.fn(async (_a: unknown, _b: unknown) => "Hooray!");
+    $.addAction("Cheer", fn);
+    const phone = run(ACTION + 'name is "Ray"\nButton("Go") → Cheer(name, loud: true)');
+    phone.querySelector<HTMLElement>(".g-button")!.click();
+    await tick(); await tick();
+    expect(fn).toHaveBeenCalledWith("Ray", { loud: true });
+    expect(document.body.textContent).toContain("Hooray!");
+  });
+  it("the chain waits for it, and catch: runs if it fails", async () => {
+    $.addAction("Cheer", async () => { throw new Error("no"); });
+    const phone = run(ACTION + 'Button("Go") → Cheer then: Toast("done") catch: Toast("It didn\'t work")');
+    phone.querySelector<HTMLElement>(".g-button")!.click();
+    await tick(); await tick();
+    expect(document.body.textContent).toContain("It didn't work");
+  });
+  it("a module brings in the plugin's file", () => {
+    const code = compile(ACTION + 'Button("Go") → Cheer', { format: "module" }).code!;
+    expect(code).toContain('import $action0 from "glide-file:plugins/cheer/cheer.js";');
+    expect(code).toContain('$.addAction("Cheer", $action0);');
+  });
+  it("explains mistakes in plain English", () => {
+    expect(errors('Action(Cheer)')[0]).toMatch(/needs the JavaScript file that does it/);
+    expect(errors(ACTION + 'Cheer')[0]).toMatch(/Cheer is an action from a plugin, so it goes after →/);
+  });
+});

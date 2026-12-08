@@ -1,6 +1,6 @@
-// ◈ glide: four commands. create · run · build · publish.
+// ◈ glide: five commands. create · run · build · add · publish.
 
-import { existsSync, mkdirSync, writeFileSync, cpSync, readdirSync, renameSync, realpathSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync, cpSync, readdirSync, readFileSync, renameSync, realpathSync } from "node:fs";
 import { join, resolve, dirname, basename } from "node:path";
 import { fileURLToPath } from "node:url";
 import { glide } from "./plugin";
@@ -20,6 +20,7 @@ export const HELP = `${teal("◈ glide")}: if you can describe it, you can build
   glide create my-app   make a new app in the folder my-app
   glide run             open your app, and update it every time you save
   glide build           make the finished app in dist/: installable, works offline
+  glide add confetti    add a plugin to your app (glide add on its own lists them)
   glide publish         put your app in Drop Store (not open yet)
 `;
 
@@ -162,6 +163,39 @@ export async function preview(dir: string, port = 5181): Promise<number> {
   return 0;
 }
 
+// ── add: copy a plugin from Glide's gallery into plugins/ ──
+const GALLERY = join(CLI, "plugins");
+/** The first comment lines of a plugin's .glide file: what it does and how to use it. */
+function aboutPlugin(name: string): string[] {
+  const folder = join(GALLERY, name);
+  const file = readdirSync(folder).find((f) => f.endsWith(".glide"));
+  if (!file) return [];
+  const lines: string[] = [];
+  for (const l of readFileSync(join(folder, file), "utf8").split("\n")) { if (!l.startsWith("--")) break; lines.push(l.replace(/^--\s?/, "")); }
+  return lines;
+}
+export function add(name: string | undefined, dir: string): number {
+  const all = existsSync(GALLERY) ? readdirSync(GALLERY).filter((f) => !f.startsWith(".")).sort() : [];
+  if (!name) {
+    say(`${teal("◈")} Plugins you can add with ${teal("glide add <name>")}:`);
+    for (const p of all) say(`  ${teal(p.padEnd(10))} ${aboutPlugin(p)[0]?.replace(/^\w+: /, "") ?? ""}`);
+    return 0;
+  }
+  name = name.toLowerCase();
+  if (!all.includes(name)) {
+    say(red(`There's no plugin called "${name}" yet.`));
+    say(`  The plugins are ${all.join(", ")}. Or make your own: write Part(Name, …) in parts/.`);
+    return 1;
+  }
+  if (!existsSync(join(dir, "app.glide")) && !existsSync(join(dir, "screens"))) { say(red(`This folder isn't a Glide app. Go into your app's folder first, then glide add ${name}.`)); return 1; }
+  const into = join(dir, "plugins", name);
+  if (existsSync(into)) { say(`${teal("◈")} ${name} is already in your app, in plugins/${name}.`); return 0; }
+  cpSync(join(GALLERY, name), into, { recursive: true });
+  say(`${teal("◈")} Added ${teal(name)} to plugins/${name}.`);
+  for (const l of aboutPlugin(name)) say(`  ${l}`);
+  return 0;
+}
+
 // ── publish ──────────────────────────────────────────────────
 export function publish(): number {
   say(`${teal("◈")} Drop Store isn't open yet. When it is, glide publish will put your app there.`);
@@ -177,6 +211,7 @@ export async function main(args: string[], cwd: string): Promise<number> {
     case "run": return run(resolve(cwd, arg && !arg.startsWith("--") ? arg : "."), port);
     case "build": return build(resolve(cwd, arg && !arg.startsWith("--") ? arg : "."));
     case "preview": return preview(resolve(cwd, arg && !arg.startsWith("--") ? arg : "."), port);
+    case "add": return add(arg, cwd);
     case "publish": return publish();
     case undefined: case "help": case "--help": case "-h": say(HELP); return 0;
     default: say(red(`I don't know "glide ${cmd}".`)); say(HELP); return 1;

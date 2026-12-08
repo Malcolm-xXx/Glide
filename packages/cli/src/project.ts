@@ -16,9 +16,16 @@ export interface Built {
   files: string[];
 }
 
-/** The .glide files of a project, app.glide first, then the screens (Home first). */
+/** The .glide files of a project: plugins and your own parts first (each folder in plugins/, then parts/), then app.glide, then the screens (Home first). */
 export function glideFiles(dir: string): string[] {
   const files: string[] = [];
+  const plugins = join(dir, "plugins");
+  if (existsSync(plugins)) for (const p of readdirSync(plugins).sort()) {
+    const folder = join(plugins, p);
+    if (statSync(folder).isDirectory()) files.push(...readdirSync(folder).filter((f) => f.endsWith(".glide")).sort().map((f) => `plugins/${p}/${f}`));
+  }
+  const parts = join(dir, "parts");
+  if (existsSync(parts)) files.push(...readdirSync(parts).filter((f) => f.endsWith(".glide")).sort().map((f) => `parts/${f}`));
   if (existsSync(join(dir, "app.glide"))) files.push("app.glide");
   const screens = join(dir, "screens");
   if (existsSync(screens)) {

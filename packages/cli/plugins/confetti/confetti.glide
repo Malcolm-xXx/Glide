@@ -1,0 +1,5 @@
+-- Confetti: a burst of colored paper across the screen, for a moment worth cheering.
+--   Button("I did it") → Confetti
+--   Button("Done") → Confetti then: Toast("All done!")
+-- Phones set to reduce motion skip the burst.
+Action(Confetti, from: "plugins/confetti/confetti.js")

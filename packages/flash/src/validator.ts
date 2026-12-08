@@ -83,6 +83,7 @@ export function validate(program: A.Program): CheckReport {
   const uses: Use[] = [];
   const decls: Decl[] = [];
   let animations = 0;
+  const plugged = new Set((program.actions ?? []).map((a) => a.name));
 
   const report = (level: Problem["level"], at: A.Pos, message: string) =>
     problems.push({ level, message: `Line ${at.line}: ${message}`, line: at.line, col: at.col, start: at.start, end: at.end });
@@ -233,9 +234,13 @@ export function validate(program: A.Program): CheckReport {
       report("error", nameOnly, `Ask(…) asks one of your Supabase functions and waits for the answer, so it goes after → and keeps the answer in a value, like Button("Fill in") → site is Ask("read-manifest", link: link).`);
       return;
     }
+    if (plugged.has(c.name)) {
+      report("error", nameOnly, `${c.name} is an action from a plugin, so it goes after →, like Button("Go") → ${c.name}.`);
+      return;
+    }
     if (!COMPONENTS.has(c.name)) {
       const close = suggest(c.name, COMPONENTS);
-      report("error", nameOnly, close ? `I don't know "${c.name}". Did you mean ${close}?` : `I don't know "${c.name}". The components are ${list([...COMPONENTS])}.`);
+      report("error", nameOnly, close ? `I don't know "${c.name}". Did you mean ${close}?` : `I don't know "${c.name}". The components are ${list([...COMPONENTS])}. To make your own, write Part(${c.name}, …) with its lines under it.`);
     }
     let scope = outer;
     if (c.name === "Screen") animations = 0; // the limit is per screen
@@ -472,10 +477,15 @@ export function validate(program: A.Program): CheckReport {
         if (a.with) value(a.with, scope);
         return;
       case "Call":
+        if (plugged.has(a.name)) { // → Confetti, → Share("Look", link): an Action from a plugin
+          for (const x of a.args) value((x.kind === "NamedArg" ? x.value : x) as A.Expr, scope);
+          if (a.styles) report("warning", a.styles[0]!, `{ } does nothing on an action. Put it on the part that's tapped.`);
+          return;
+        }
         if (a.name === "Notify") { // → Notify("Title", "words"): a notification on the phone
           const said = a.args.filter((x) => x.kind !== "NamedArg");
           if (!said.length) report("error", a, `Notify needs at least a title, like → Notify("Water", "Time for a glass").`);
-          for (const x of said) value(x, scope);
+          for (const x of said) value(x as A.Expr, scope);
           return;
         }
         return a.name === "Add" || a.name === "Save" ? addRow(a, scope) : a.name === "Change" || a.name === "Delete" ? editRow(a, scope) : call(a, scope);

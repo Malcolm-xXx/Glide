@@ -270,3 +270,34 @@ describe("glide (help and unknown commands)", () => {
   it("glide publish says Drop Store isn't open yet", async () => expect(await quiet(() => main(["publish"], tmp()))).toBe(0));
   it("an unknown command fails kindly", async () => expect(await quiet(() => main(["deploy"], tmp()))).toBe(1));
 });
+
+describe("glide add: plugins", () => {
+  it("copies a plugin into plugins/, and its parts and actions work in the app", async () => {
+    const dir = tmp();
+    await quiet(() => create("a", dir));
+    const app = join(dir, "a");
+    expect(await quiet(() => main(["add", "confetti"], app))).toBe(0);
+    expect(await quiet(() => main(["add", "cards"], app))).toBe(0);
+    expect(existsSync(join(app, "plugins", "confetti", "confetti.js"))).toBe(true);
+    expect(glideFiles(app).slice(0, 2)).toEqual(["plugins/cards/cards.glide", "plugins/confetti/confetti.glide"]);
+    writeFileSync(join(app, "screens", "Home.glide"), 'Screen(Home)\n  Stat(8, "glasses today")\n  Button("Done") → Confetti\n');
+    const b = buildProject(app);
+    expect(b.problems.filter((p) => p.level === "error")).toEqual([]);
+    expect(b.code).toContain('import $action0 from "glide-file:plugins/confetti/confetti.js";');
+  });
+  it("your own parts in parts/ work in every screen, and mistakes name their file", async () => {
+    const dir = tmp();
+    await quiet(() => create("a", dir));
+    const app = join(dir, "a");
+    mkdirSync(join(app, "parts"));
+    writeFileSync(join(app, "parts", "Hello.glide"), 'Part(Hello, who)\n  Title("Hi " who)\n');
+    writeFileSync(join(app, "screens", "Home.glide"), 'Screen(Home)\n  Hello\n');
+    expect(buildProject(app).problems[0]!.message).toBe("screens/Home.glide, line 2: Hello needs a who, like Hello(who).");
+  });
+  it("an unknown plugin lists the ones there are", async () => {
+    const said: string[] = [];
+    const log = console.log; console.log = (s: string) => said.push(s);
+    try { expect(await main(["add", "rockets"], tmp())).toBe(1); } finally { console.log = log; }
+    expect(said.join("\n")).toContain("cards, confetti, share");
+  });
+});

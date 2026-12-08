@@ -57,6 +57,8 @@ export const COMPONENT_HELP: Record<string, string> = {
   Divider: "a thin line between things",
   Loader: "a spinner that shows something is loading",
   Toast: "a short pop-up message, usually after →",
+  Part: "makes your own part: Part(Weather, city) with the lines it's made of indented under it. Then Weather(\"Lagos\") works like any other part",
+  Action: "an action from a plugin's JavaScript: Action(Confetti, from: \"plugins/confetti/confetti.js\"), then Button(\"Yay\") → Confetti",
   Notify: "a notification on the phone, after →: Notify(\"Water\", \"Time for a glass\"). The first time, the phone asks if it's allowed; if not, it shows as a Toast",
   Sheet: "a drawer that slides up from the bottom. Put what's inside on the indented lines below it",
   Data: "loads data from the internet: apps is Data(\"https://…\")",

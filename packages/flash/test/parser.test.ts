@@ -168,7 +168,8 @@ describe("Parser: the tree (indented lines go inside)", () => {
   it("the tree style and the bracket style read the same", () => {
     const tree = parse('Card {gray}\n  Title("A")\n  Button("B") → /b').program!;
     const brackets = parse('Card(Title("A"), Button("B") → /b){gray}').program!;
-    const strip = (v: unknown): unknown => JSON.parse(JSON.stringify(v, (k, x) => (["line", "col", "start", "end"].includes(k) ? undefined : x)));
+    // inner only says where the indented lines start, which the bracket style doesn't have
+    const strip = (v: unknown): unknown => JSON.parse(JSON.stringify(v, (k, x) => (["line", "col", "start", "end", "inner"].includes(k) ? undefined : x)));
     expect(strip(tree)).toEqual(strip(brackets));
   });
 });

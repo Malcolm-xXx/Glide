@@ -2,6 +2,7 @@
 // one JavaScript module (virtual:glide-app), and reloads the page when you save one.
 
 import type { Plugin } from "vite";
+import { resolve, sep } from "node:path";
 import { buildProject, type Built } from "./project";
 
 const ID = "virtual:glide-app";
@@ -11,7 +12,15 @@ export function glide(dir: string, opts: { dev?: boolean; onBuild?: (b: Built) =
   let last: Built | null = null;
   return {
     name: "glide",
-    resolveId: (id) => (id === ID ? RESOLVED : undefined),
+    resolveId(id) {
+      if (id === ID) return RESOLVED;
+      // Action(Confetti, from: "plugins/confetti/confetti.js"): a file in the project, and never outside it
+      if (id.startsWith("glide-file:")) {
+        const file = resolve(dir, id.slice("glide-file:".length));
+        if (!file.startsWith(resolve(dir) + sep)) throw new Error(`${id.slice(11)} is outside your app's folder. A plugin's JavaScript has to be inside it, like plugins/confetti/confetti.js.`);
+        return file;
+      }
+    },
     load(id) {
       if (id !== RESOLVED) return;
       last = buildProject(dir, opts.dev);

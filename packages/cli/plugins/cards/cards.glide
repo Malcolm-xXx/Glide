@@ -1,0 +1,19 @@
+-- Cards: three ready-made cards, written in plain Glide. Open this file to see how they're made.
+--   Stat(8, "glasses today")
+--   Quote("Mantas don't flap. They glide.", "Ray")
+--   Tip("Drink a glass when you wake up.")
+
+Part(Stat, number, label)
+  Card {clear}
+    Title(number) {giant, teal}
+    Text(label) {gray}
+
+Part(Quote, words, who)
+  Card {purple}
+    Title("“" words "”") {large}
+    Text("— " who) {gray}
+
+Part(Tip, words)
+  Card {row, teal}
+    Badge("Tip") {teal}
+    Text(words)

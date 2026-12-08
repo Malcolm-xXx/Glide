@@ -1175,6 +1175,22 @@ export function start(target: HTMLElement, app: { screens: Record<string, () => 
 // ── Toast and Sheet ──────────────────────────────────────────
 /** → Notify("Water", "Time for a glass"): a notification on the phone, from the app itself.
  *  The first time, the phone asks whether the app may send them. If it can't or isn't allowed, the words show as a Toast instead. */
+// ── Plugin actions: Action(Confetti, from: "plugins/confetti/confetti.js") ──
+// A plugin's JavaScript file exports one function as its default. → Confetti calls it with what
+// was given in ( ), plus { name: value } for any named values. If it returns a promise, the
+// rest of the chain waits for it, and catch: runs if it fails. If it gives back words, they show in a Toast.
+const pluginActions = new Map<string, (...given: unknown[]) => unknown>();
+export function addAction(name: string, fn: unknown) {
+  const run = typeof fn === "function" ? fn : (fn as { default?: unknown } | null)?.default;
+  if (typeof run === "function") pluginActions.set(name, run as (...given: unknown[]) => unknown);
+}
+export function useAction(name: string) {
+  const fn = pluginActions.get(name);
+  if (!fn) return () => toast(`The ${name} plugin isn't working: its JavaScript file doesn't give back a function.`);
+  // If the plugin gives back words, they show in a Toast: return "Link copied".
+  return async (...given: unknown[]) => { const said = await fn(...given); if (typeof said === "string" && said) toast(said); };
+}
+
 export async function notify(title: string, words: string) {
   const fallback = () => toast(words ? `${title}: ${words}` : title);
   const N = typeof window !== "undefined" ? (window as { Notification?: typeof Notification }).Notification : undefined;

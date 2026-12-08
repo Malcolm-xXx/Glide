@@ -44,7 +44,14 @@ function show(t: Token | undefined): string {
 
 class Parser {
   private i = 0;
-  constructor(private readonly tokens: Token[], private readonly source: string) {}
+  /** The built-in components, plus the names your own Part(…) and Action(…) lines make, so they read the same way. */
+  private known = new Set(COMPONENTS);
+  constructor(private readonly tokens: Token[], private readonly source: string) {
+    tokens.forEach((t, i) => {
+      const named = tokens[i + 2];
+      if (t.type === "component" && (t.value === "Part" || t.value === "Action") && tokens[i + 1]?.value === "(" && named?.type === "component") this.known.add(named.value);
+    });
+  }
 
   // ── Cursor helpers ───────────────────────────────────────
   private peek(k = 0) { return this.tokens[this.i + k]; }
@@ -129,6 +136,7 @@ class Parser {
           this.fail(`Line ${nx.line} is indented, but ${what} isn't a component, so nothing can go inside it. Move line ${nx.line} back to line up with line ${t.line}.`, nx);
         }
         this.open.push({ indent: nx.indent!, owner, line: t.line });
+        owner.inner ??= owner.args.length;
         owner.args.push(...(this.block(nx.indent!) as A.Arg[]));
         this.closed = this.open.pop();
         owner.end = Math.max(owner.end, this.tokens[this.i - 1]!.end);
@@ -270,7 +278,7 @@ class Parser {
       case "hex": this.next(); return { kind: "Color", value: t.value, ...this.pos(t) };
       case "component":
         if (this.sym("(", 1)) return this.call();
-        if (COMPONENTS.has(t.value)) return this.bareCall();
+        if (this.known.has(t.value)) return this.bareCall();
         return this.ref();
       case "word": return this.ref();
       case "symbol":
@@ -445,7 +453,7 @@ class Parser {
     if (this.is("word", "back") && !this.sym("[", 1)) { this.next(); return { kind: "Back", ...this.pos(t) }; }
     // → Toast("Saved"), Sheet(…)
     if (t.type === "component" && this.sym("(", 1)) return this.call();
-    if (t.type === "component" && COMPONENTS.has(t.value)) return this.bareCall();
+    if (t.type === "component" && this.known.has(t.value)) return this.bareCall();
     // → install[app], → save
     if (t.type === "word") {
       const r = this.ref();

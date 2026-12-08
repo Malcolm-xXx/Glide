@@ -1,7 +1,8 @@
 // Flash: the Glide compiler. Reads Glide (lexer + parser), checks it (validator), writes JavaScript (codegen).
 // No Node-only APIs here: Flash runs in the browser (Sandbox) as well as in the CLI.
 
-import { parse } from "./parser";
+import { parse, COMPONENTS } from "./parser";
+import { expandParts } from "./parts";
 import { validate, type Problem, type Use, type Decl } from "./validator";
 import type { Program } from "./ast";
 import type { Token } from "./lexer";
@@ -38,7 +39,9 @@ export function check(source: string): CheckResult {
   if (!r.program) {
     return { program: null, tokens: r.tokens, problems: r.errors.map((e) => ({ ...e, level: "error" as const })), uses: [], decls: [], ok: false };
   }
+  const made = expandParts(r.program, COMPONENTS);
   const v = validate(r.program);
+  v.problems.unshift(...made);
   return { program: r.program, tokens: r.tokens, ...v, ok: !v.problems.some((p) => p.level === "error") };
 }
 
