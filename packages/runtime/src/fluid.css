@@ -699,6 +699,8 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
   .g-card.g-columns:has(> .g-card.g-story:first-child) { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); column-gap: 18px; }
   #app .g-card.g-columns > .g-card.g-story:first-child > .g-title { font-size: 36px; max-width: 14ch; }
   .g-card.g-across > .g-card.g-wide:not(.g-clear) { flex: 0 1 300px; box-sizing: border-box; margin-left: auto; padding-block: 10px; }
+  /* an Input {wide} in a header row is a 300px search box at the end, like the Drop preview's desktop Home */
+  .g-card.g-across > .g-input.g-wide { flex: 0 1 300px; width: auto; min-width: 0; box-sizing: border-box; margin-left: auto; min-height: 44px; font-size: 14px; border-radius: var(--g-radius-card) 6px var(--g-radius-card) var(--g-radius-card); }
 }
 .g-card.g-columns > .g-card.g-clear { padding: 0; }
 /* frosted glass stacked inside columns can stop browsers drawing whole rows, so glass in there is plain, a little more solid */

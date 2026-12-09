@@ -82,4 +82,5 @@ describe("the Drop preview's sizes in an app", () => {
     expect(fluid).toContain(".g-flip-inner > .g-card.g-across { align-items: center; }");
     expect(fluid).toMatch(/\.g-screen:has\(> \.g-card\.g-columns[^{]*\{ --g-page: 1024px; \}/);
   });
+  it("an Input {wide} in a row is a 300px search box at its end", () => expect(fluid).toContain(".g-card.g-across > .g-input.g-wide { flex: 0 1 300px;"));
 });
