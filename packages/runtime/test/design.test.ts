@@ -47,3 +47,25 @@ describe("Nav picks icons from words", () => {
     expect(r.html).toContain("Z");
   });
 });
+
+describe("the Drop preview's sizes in an app", () => {
+  const fluid = readFileSync(new URL("../src/fluid.css", import.meta.url), "utf8");
+  it("a small Button is a 32px pill in 13px words, outlined in the accent color with ghost", () => {
+    expect(fluid).toMatch(/\.g-button\.g-compact \{[^}]*min-height: 32px;[^}]*font-size: 13px;/);
+    expect(fluid).toMatch(/\.g-button\.g-compact\.g-ghost \{[^}]*color-mix\(in srgb, var\(--g-accent\) 55%/);
+  });
+  it("on a wide window a huge Title is 40px and tiles show four across", () => {
+    expect(fluid).toContain('[data-layout="app"] #app .g-title[style*="--g-huge"] { font-size: 40px !important; }');
+    expect(fluid).toContain("calc((100% - 3 * var(--g-space-3)) / 4)");
+  });
+  it("tiles snap to the page edge, so the first lines up with the titles", () => expect(fluid).toContain(".g-list.g-swipe.g-tiles { scroll-padding-inline: var(--g-space-4); }"));
+  it("a story first in columns takes two thirds; a wide glass Card in a row keeps to 320px", () => {
+    expect(fluid).toContain(".g-card.g-columns:has(> .g-card.g-story:first-child) { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);");
+    expect(fluid).toContain(".g-card.g-across > .g-card.g-wide:not(.g-clear) { flex: 0 1 320px;");
+  });
+  it("beside an Image, a clear Card with a Title takes the room left", () => expect(fluid).toMatch(/\.g-across:has\(> \.g-image\) > \.g-card\.g-clear:not\(\.g-across\):has\(> \.g-title[^{]*\{ flex: 1 1 0;/));
+  it("a popup groups its List on one glass panel, with a 17px heading", () => {
+    expect(fluid).toContain(".g-sheet.g-popup > .g-title:not([style]) { font-size: 17px; }");
+    expect(fluid).toMatch(/\.g-sheet\.g-popup > \.g-list \{ background: rgba\(255,255,255,\.045\);/);
+  });
+});

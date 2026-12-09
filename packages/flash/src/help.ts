@@ -65,7 +65,7 @@ export const COMPONENT_HELP: Record<string, string> = {
 };
 
 export const WORD_HELP: Record<string, string> = {
-  ...Object.fromEntries(SIZES.map((s) => [s, `a text size: ${SIZE_PX[s]}`])),
+  ...Object.fromEntries(SIZES.map((s) => [s, `a text size: ${SIZE_PX[s]}${s === "huge" ? " (a Title grows to 40 on a wide window)" : ""}`])),
   ...Object.fromEntries(COLORS.map((c) => [c, `the color ${c}`])),
   ...Object.fromEntries(ANIMATIONS.map((a) => [a, `an animation: it appears with a ${a} motion`])),
   bold: "thick text",

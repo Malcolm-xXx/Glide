@@ -338,6 +338,9 @@
 .g-card.g-across { flex-wrap: wrap; }
 .g-across > .g-col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .g-across > .g-col > * { overflow: hidden; text-overflow: ellipsis; }
+/* beside an Image in a row, a clear Card with a Title (a name, what it does, a Button under them) takes the room left, like a run of Titles and Texts */
+.g-across:has(> .g-image) > .g-card.g-clear:not(.g-across):has(> .g-title, > [data-when] > .g-title) { flex: 1 1 0; min-width: 0; gap: 2px; }
+.g-across:has(> .g-image) > .g-card.g-clear:not(.g-across):has(> .g-title) > .g-card.g-across { margin-top: 8px; }
 .g-across > .g-col > .g-badge, .g-across > .g-col > [data-when] > .g-badge, .g-across > .g-col > .g-stars, .g-across > .g-col > [data-when] > .g-stars { align-self: flex-start; margin-top: 2px; }
 .g-across > .g-badge, .g-across > [data-when] > .g-badge { align-self: center; }
 /* Card {teal}: tinted glass, brightest at the top corner */
@@ -367,6 +370,8 @@
 .g-pill:focus-visible { outline: none; box-shadow: var(--g-focus); }
 /* List(…, tiles): small tiles you swipe through, each as wide as it needs */
 .g-list.g-swipe.g-tiles > li:not([data-each]), .g-list.g-swipe.g-tiles > [data-each] > li { flex: 0 0 auto; scroll-snap-align: start; }
+/* tiles snap to the page edge, so the first one lines up with the titles above it */
+.g-list.g-swipe.g-tiles { scroll-padding-inline: var(--g-space-4); }
 /* a row whose only part is hidden by if takes no room */
 .g-list li:has(> [data-when]:only-child:empty) { display: none; }
 /* a Card in a List row takes the whole row; Cards in a row of Cards need no lines between them */
@@ -451,8 +456,8 @@
 .g-input { box-sizing: border-box; }
 .g-screen { overflow-x: clip; }
 /* Button {small}: a compact pill on the left, like a Back button */
-.g-button.g-compact { align-self: flex-start; min-height: 36px; padding: 0 var(--g-space-4) 0 var(--g-space-3); font-size: 14px; }
-.g-button.g-compact.g-ghost { background: var(--g-glass); box-shadow: inset 0 0 0 1px var(--g-glass-line); -webkit-backdrop-filter: blur(var(--g-blur)); backdrop-filter: blur(var(--g-blur)); }
+.g-button.g-compact { align-self: flex-start; min-height: 32px; padding: 0 14px 0 12px; font-size: 13px; font-weight: 700; }
+.g-button.g-compact.g-ghost { background: var(--g-glass); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--g-accent) 55%, transparent); -webkit-backdrop-filter: blur(var(--g-blur)); backdrop-filter: blur(var(--g-blur)); }
 /* A Button with one character, like Button("‹") → back: a round glass button on the left */
 .g-button.g-round { align-self: flex-start; width: 44px; min-height: 44px; height: 44px; padding: 0; font-size: 26px; line-height: 1; display: grid; place-items: center; padding-bottom: 3px; }
 .g-button.g-round.g-ghost { background: var(--g-glass); box-shadow: inset 0 0 0 1px var(--g-glass-line); -webkit-backdrop-filter: blur(var(--g-blur)); backdrop-filter: blur(var(--g-blur)); }
@@ -646,6 +651,17 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
 .g-sheet.g-popup { width: 100%; max-width: 420px; max-height: calc(100dvh - 2 * var(--g-space-4)); overflow-y: auto; border: 1px solid color-mix(in srgb, var(--g-accent) 25%, var(--g-glass-line)); border-radius: 26px; padding: var(--g-space-5); box-shadow: 0 20px 60px rgba(0,0,0,.6); }
 .g-sheet.g-popup.g-drop { border-radius: 26px 8px 26px 26px; }
 .g-sheet.g-popup::before { display: none; }
+/* Inside a popup, like the Drop preview's profile popup: a 17px heading, a List of places on one grouped glass panel
+   (a Toggle right after it joins the panel), Buttons side by side as tinted tiles, and a small last Button (Done) on the right. */
+.g-sheet.g-popup > .g-title:not([style]) { font-size: 17px; }
+.g-sheet.g-popup > .g-list { background: rgba(255,255,255,.045); border-radius: 16px 4px 16px 16px; overflow: hidden; gap: 0; }
+.g-sheet.g-popup > .g-list > li, .g-sheet.g-popup > .g-list > [data-each] > li { padding: 0; }
+.g-sheet.g-popup > .g-list .g-row-link { padding: 11px 12px; font-size: 14px; }
+.g-sheet.g-popup > .g-list > li + li, .g-sheet.g-popup > .g-list > [data-each] > li + li { border-top: 1px solid var(--g-glass-line); }
+.g-sheet.g-popup > .g-list:has(+ .g-toggle-row) { border-radius: 16px 4px 0 0; }
+.g-sheet.g-popup > .g-list + .g-toggle-row { margin-top: calc(-1 * var(--g-space-3)); background: rgba(255,255,255,.045); border-top: 1px solid var(--g-glass-line); border-radius: 0 0 16px 16px; padding: 9px 12px; font-size: 14px; }
+.g-sheet.g-popup .g-card.g-across > .g-button.g-ghost { background: color-mix(in srgb, var(--g-accent) 8%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--g-accent) 20%, transparent); border-radius: 14px 4px 14px 14px; font-size: 12.5px; min-height: 44px; }
+.g-sheet.g-popup > .g-button.g-compact:last-child, .g-sheet.g-popup > [data-when]:last-child > .g-button.g-compact { align-self: flex-end; }
 @media (prefers-reduced-motion: no-preference) { .g-sheet.g-popup { animation: g-popup-in 300ms cubic-bezier(.16, 1, .3, 1); } }
 @keyframes g-popup-in { from { opacity: 0; scale: .94; } }
 /* Card {columns}: two columns on a wide screen, one under the other on a phone */
@@ -667,6 +683,13 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
 }
 .g-card.g-columns { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; }
 @media (min-width: 900px) { .g-card.g-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--g-space-6); } }
+/* a story first in {columns} is the big one: two thirds of the width, the other column a third (like the Drop preview's desktop Home).
+   A {wide} glass Card in a row (a search box beside a page's name) keeps to 320px at the end of the row. */
+@media (min-width: 900px) {
+  .g-card.g-columns:has(> .g-card.g-story:first-child) { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); column-gap: 18px; }
+  #app .g-card.g-columns > .g-card.g-story:first-child > .g-title { font-size: 36px; max-width: 14ch; }
+  .g-card.g-across > .g-card.g-wide:not(.g-clear) { flex: 0 1 320px; margin-left: auto; padding-block: 10px; }
+}
 .g-card.g-columns > .g-card.g-clear { padding: 0; }
 /* frosted glass stacked inside columns can stop browsers drawing whole rows, so glass in there is plain, a little more solid */
 .g-card.g-columns .g-card:not(.g-clear), .g-card.g-columns .g-button, .g-card.g-columns .g-badge { -webkit-backdrop-filter: none; backdrop-filter: none; }
@@ -764,9 +787,11 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
   [data-layout="site"] #app > .g-nav.g-nav-top > .g-nav-end { position: sticky; right: 0; margin-left: 0; padding-left: var(--g-space-2); padding-right: var(--g-space-5); background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--g-bg) 92%, transparent) 14px); }
   [data-layout="site"] #app > .g-nav.g-nav-top > .g-nav-end > .g-button { min-height: 34px; padding-inline: 14px; font-size: 14px; }
 }
-/* List(…, tiles) on a wide window: three wide tiles fill the row, like the shelf in the Drop preview; the rest slide in sideways. */
+/* List(…, tiles) on a wide window: four tiles fill the row, like the shelf in the Drop preview; the rest slide in sideways.
+   A huge Title (a page's name) is 40px there, 32px on a phone. */
 @media (min-width: 900px) {
-  [data-layout="app"] #app .g-list.g-swipe.g-tiles > li:not([data-each]), [data-layout="app"] #app .g-list.g-swipe.g-tiles > [data-each] > li { flex: 0 0 calc((100% - 2 * var(--g-space-3)) / 3); }
+  [data-layout="app"] #app .g-title[style*="--g-huge"] { font-size: 40px !important; }
+  [data-layout="app"] #app .g-list.g-swipe.g-tiles > li:not([data-each]), [data-layout="app"] #app .g-list.g-swipe.g-tiles > [data-each] > li { flex: 0 0 calc((100% - 3 * var(--g-space-3)) / 4); }
   [data-layout="app"] #app .g-list.g-swipe.g-tiles > li > .g-card, [data-layout="app"] #app .g-list.g-swipe.g-tiles > [data-each] > li > .g-card { width: 100%; padding: 14px 16px; gap: 6px; }
   [data-layout="app"] #app .g-list.g-swipe.g-tiles .g-card > .g-button { align-self: flex-start; margin-top: 6px; }
 }
