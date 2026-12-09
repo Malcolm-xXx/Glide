@@ -46,6 +46,10 @@ describe("Code generator: Glide becomes plain JavaScript", () => {
     expect(compile('Screen(Home)\n  Card {story}\n    Image("shots/a.svg") {backdrop}\n    Title("Hi")').code ?? "").toContain('"g-backdrop"');
     expect(compile('Text("a") {backdrop}').problems.map((p) => p.message).join()).toContain("backdrop fills a story Card");
   });
+  it("{live} is a Text look: a glowing dot before the words", () => {
+    expect(compile('Screen(Home)\n  Text("Wed 9 Dec") {live}').code ?? "").toContain('"g-live"');
+    expect(compile('Screen(Home)\n  Title("a") {live}').problems.map((p) => p.message).join()).toContain("live puts a glowing dot");
+  });
   it("{initials} is a Badge look", () => {
     expect(compile('Screen(Home)\n  Badge("Tola Ade") {initials}').code ?? "").toContain('"g-initials"');
     expect(compile('Text("a") {initials}').problems.map((p) => p.message).join()).toContain("initials shows a name's first letters");

@@ -457,6 +457,7 @@
 .g-screen { overflow-x: clip; }
 /* Button {small}: a compact pill on the left, like a Back button */
 .g-button.g-compact { align-self: flex-start; min-height: 32px; padding: 0 14px 0 12px; font-size: 13px; font-weight: 700; }
+.g-across > .g-button.g-compact, .g-across > [data-when] > .g-button.g-compact { min-height: 32px; padding: 0 14px 0 12px; }
 .g-button.g-compact.g-ghost { background: var(--g-glass); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--g-accent) 55%, transparent); -webkit-backdrop-filter: blur(var(--g-blur)); backdrop-filter: blur(var(--g-blur)); }
 /* A Button with one character, like Button("‹") → back: a round glass button on the left */
 .g-button.g-round { align-self: flex-start; width: 44px; min-height: 44px; height: 44px; padding: 0; font-size: 26px; line-height: 1; display: grid; place-items: center; padding-bottom: 3px; }
@@ -651,6 +652,10 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
 .g-sheet.g-popup { width: 100%; max-width: 420px; max-height: calc(100dvh - 2 * var(--g-space-4)); overflow-y: auto; border: 1px solid color-mix(in srgb, var(--g-accent) 25%, var(--g-glass-line)); border-radius: 26px; padding: var(--g-space-5); box-shadow: 0 20px 60px rgba(0,0,0,.6); }
 .g-sheet.g-popup.g-drop { border-radius: 26px 8px 26px 26px; }
 .g-sheet.g-popup::before { display: none; }
+/* teal words (Text or Title {teal}) use the theme's teal for words: lighter on the night so small text reads */
+.g-text[style*="color: var(--g-teal)"], .g-title[style*="color: var(--g-teal)"] { color: var(--g-teal-ink, var(--g-teal)) !important; }
+/* Text {live}: a small glowing dot in the accent color before the words, for a line about right now */
+.g-text.g-live::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--g-accent); box-shadow: 0 0 10px var(--g-accent); margin-right: 8px; vertical-align: middle; translate: 0 -1px; }
 /* Inside a popup, like the Drop preview's profile popup: a 17px heading, a List of places on one grouped glass panel
    (a Toggle right after it joins the panel), Buttons side by side as tinted tiles, and a small last Button (Done) on the right. */
 .g-sheet.g-popup > .g-title:not([style]) { font-size: 17px; }
@@ -683,6 +688,8 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
 }
 .g-card.g-columns { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; }
 @media (min-width: 900px) { .g-card.g-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--g-space-6); } }
+/* in an app, the left column (the app itself) is a little wider than the right (what people say), 1.4 to 1, like the Drop preview */
+@media (min-width: 900px) { [data-layout="app"] .g-card.g-columns { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); column-gap: 22px; } }
 /* a story first in {columns} is the big one: two thirds of the width, the other column a third (like the Drop preview's desktop Home).
    A {wide} glass Card in a row (a search box beside a page's name) keeps to 320px at the end of the row. */
 @media (min-width: 900px) {
@@ -723,6 +730,16 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
 /* each tile glows faintly in its corner with the colors of its own icon */
 .g-list.g-swipe.g-tiles .g-card::before { content: ""; position: absolute; right: -40px; bottom: -60px; width: 130px; height: 130px; border-radius: 50%; pointer-events: none; background: var(--g-icon, none) center / cover; filter: blur(24px) saturate(1.4); opacity: .3; }
 .g-list.g-swipe.g-tiles .g-card > * { position: relative; }
+/* a tile like the Drop preview's shelf: a 60px icon, 8px between parts, the name sitting right on its line of words, Get just under */
+.g-list.g-swipe.g-tiles > li > .g-card, .g-list.g-swipe.g-tiles > [data-each] > li > .g-card { gap: 8px; }
+.g-list.g-swipe.g-tiles .g-card > .g-image.g-icon:not([style]) { width: 60px; height: 60px; }
+.g-list.g-swipe.g-tiles .g-card > .g-title + .g-text, .g-list.g-swipe.g-tiles .g-card > .g-title + [data-when] > .g-text { margin-top: -8px; line-height: 1.35; }
+.g-list.g-swipe.g-tiles .g-card > .g-button, .g-list.g-swipe.g-tiles .g-card > [data-when] > .g-button { margin-top: 4px; }
+/* a chart row (a Card {row} with an outlined rank number): snug, with a 46px icon */
+.g-card.g-across:not(.g-clear):has(> .g-title.g-outline, > .g-col > .g-title.g-outline) { padding: 10px 12px; }
+.g-card.g-across:has(> .g-title.g-outline, > .g-col > .g-title.g-outline) > .g-image.g-icon:not([style]) { width: 46px; height: 46px; }
+/* a section head (a row of a Title and a Link, like New this week · See all): more room above, close to what it heads */
+.g-screen > .g-card.g-across.g-clear:has(> .g-link, > [data-when] > .g-link), .g-card.g-clear > .g-card.g-across.g-clear:first-child:has(> .g-link) { margin-top: 8px; margin-bottom: -4px; align-items: baseline; }
 /* in a story with its icon up in the corner, the words keep clear of the icon */
 .g-card.g-story:has(> .g-image.g-icon) > .g-title, .g-card.g-story:has(> .g-image.g-icon) > .g-text { max-width: calc(100% - 92px); }
 /* inside a half of {columns} there's no room for two to a row: one Card per row */
@@ -848,7 +865,7 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
   background: linear-gradient(180deg, rgb(7 7 11 / .78) 0%, rgb(7 7 11 / .2) 42%, rgb(7 7 11 / .25) 62%, rgb(7 7 11 / .82) 100%);
 }
 .g-card.g-story:has(> .g-backdrop, > [data-when] > .g-backdrop) > :not(.g-backdrop):not(:has(> .g-backdrop)) { z-index: 2; }
-.g-card.g-story:has(> .g-backdrop, > [data-when] > .g-backdrop) > .g-title { font-size: 28px; text-shadow: 0 2px 18px rgb(0 0 0 / .45); }
+.g-card.g-story:has(> .g-backdrop, > [data-when] > .g-backdrop) > .g-title { font-size: 25px; text-shadow: 0 2px 18px rgb(0 0 0 / .45); }
 .g-card.g-story:has(> .g-backdrop, > [data-when] > .g-backdrop) > .g-card.g-clear:last-child {
   padding: 10px 12px; border-radius: var(--g-radius-card); background: rgb(18 18 26 / .55);
   -webkit-backdrop-filter: blur(18px) saturate(150%); backdrop-filter: blur(18px) saturate(150%); border: 1px solid rgb(255 255 255 / .1);

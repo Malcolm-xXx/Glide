@@ -26,9 +26,10 @@ export const MODEL_WORDS = ["spin"];
  *  {columns} puts a Card's parts in two columns on a wide screen, {orb} puts a soft glowing ball of the Card's color in its corner,
  *  {story} makes a Card a tall story: the glow, its first icon up in the corner, the headline, and its last row at the bottom,
  *  {wide} shows a part only on a wide window (900px and up), for extras a phone has no room for,
+ *  {live} puts a small glowing dot in the accent color before a Text, for a line that is about right now (today's date),
  *  {initials} makes a Badge of a name a round badge with its first letters, like "TA" for Tola Ade,
  *  {stay} keeps a Sheet open when a Button in it is tapped, for a step before the last ("Email me a code"). */
-export const LAYOUT_WORDS = ["icon", "row", "sticky", "clear", "round", "tiles", "whole", "code", "phone", "drop", "outline", "receipt", "popup", "columns", "orb", "story", "wide", "initials", "stay", "backdrop", "side"];
+export const LAYOUT_WORDS = ["icon", "row", "sticky", "clear", "round", "tiles", "whole", "code", "phone", "drop", "outline", "receipt", "popup", "columns", "orb", "story", "wide", "initials", "stay", "backdrop", "side", "live"];
 export const STYLE_WORDS = [...SIZES, ...COLORS, "bold", "ghost", "private", ...MOTION_WORDS, ...MODEL_WORDS, ...LAYOUT_WORDS];
 export const ANIMATIONS = ["fade", "slide-up", "pop"];
 /** The word: settings inside { }, and the words each one takes. */
@@ -194,6 +195,7 @@ export function validate(program: A.Program): CheckReport {
           if ((word === "orb" || word === "story") && c.name !== "Card") report("warning", s, `${word} is a look for a Card, so it does nothing on ${c.name}. Put it on a Card.`);
           if (word === "stay" && c.name !== "Button") report("warning", s, `stay keeps a Sheet open when a Button in it is tapped, so it does nothing on ${c.name}. Put it on a Button inside a Sheet.`);
           if (word === "backdrop" && c.name !== "Image") report("warning", s, `backdrop fills a story Card with a picture, so it does nothing on ${c.name}. Write Image(story.image) {backdrop} inside a Card {story}.`);
+          if (word === "live" && c.name !== "Text") report("warning", s, `live puts a glowing dot before a line of words, so it does nothing on ${c.name}. Write Text("Today") {live}.`);
           if (word === "initials" && c.name !== "Badge") report("warning", s, `initials shows a name's first letters in a round badge, so it does nothing on ${c.name}. Write Badge(c.name) {initials}.`);
           if (word === "side" && c.name !== "Card") report("warning", s, `side puts a menu beside a Card's other parts, so it does nothing on ${c.name}. Put it on a Card: the menu first, then the page.`);
           if (word === "columns" && c.name !== "Card") report("warning", s, `columns puts a Card's parts in two columns, so it does nothing on ${c.name}. Put it on a Card.`);

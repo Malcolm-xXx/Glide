@@ -68,4 +68,11 @@ describe("the Drop preview's sizes in an app", () => {
     expect(fluid).toContain(".g-sheet.g-popup > .g-title:not([style]) { font-size: 17px; }");
     expect(fluid).toMatch(/\.g-sheet\.g-popup > \.g-list \{ background: rgba\(255,255,255,\.045\);/);
   });
+  it("small pills stay 32px in a row; chart rows are snug; tiles have a 60px icon; dark teal words are lighter", () => {
+    expect(fluid).toContain(".g-across > .g-button.g-compact, .g-across > [data-when] > .g-button.g-compact { min-height: 32px;");
+    expect(fluid).toMatch(/\.g-card\.g-across:not\(\.g-clear\):has\(> \.g-title\.g-outline[^{]*\{ padding: 10px 12px; \}/);
+    expect(fluid).toContain(".g-list.g-swipe.g-tiles .g-card > .g-image.g-icon:not([style]) { width: 60px; height: 60px; }");
+    expect(tokens).toContain("--g-teal-ink:  #5CF2D6;");
+    expect(fluid).toContain(".g-text.g-live::before");
+  });
 });
