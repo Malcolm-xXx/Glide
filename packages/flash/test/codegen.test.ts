@@ -21,5 +21,16 @@ describe("Code generator: Glide becomes plain JavaScript", () => {
     expect(code).toContain("$.only(apps(), (app) => $.has(");
     expect(code).toMatch(/true, \(\) => \[\s*\$\.Text\(\(\) => "No apps match"/);
   });
+  it("Drop's looks: {drop}, {outline}, {receipt}, {columns} become classes, and → Sheet {popup} opens in the middle", () => {
+    const r = compile('Screen(Home)\n  Card {drop, receipt}\n    Title("1") {outline}\n  Card {columns}\n    Text("a")\n  Button("Me") {drop} → Sheet {popup, drop}\n    Title("You")');
+    const code = r.code ?? "";
+    expect(r.problems.filter((p) => p.severity === "error")).toEqual([]);
+    expect(code).toContain('"g-drop","g-receipt"');
+    expect(code).toContain('"g-outline"');
+    expect(code).toContain('"g-columns"');
+    expect(code).toContain('["g-popup","g-drop"]');
+  });
+  it("{outline} away from a Title is a warning", () =>
+    expect(compile('Text("1") {outline}').problems.map((p) => p.message).join()).toContain("outline draws a Title's letters"));
   it("Glide names that JavaScript reserves still work", () => expect(ident("new")).toBe("new_"));
 });

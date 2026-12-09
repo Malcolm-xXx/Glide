@@ -132,6 +132,11 @@ The address bar follows the screens: `/today` opens Today, refresh keeps you whe
 | `round` | an Image becomes a circle with a thin ring, like a profile photo |
 | `tiles` | a Choice becomes a grid of tiles instead of a row of pills |
 | `whole` | an Image shows the whole picture, uncropped, like a phone screenshot |
+| `drop` | one sharp top-right corner, like the tip of a drop, on a Card, Button, Input, Badge or Sheet. A Button with it also gets a small drop before its words: `Button("Get") {small, ghost, drop}`. Use it on your own parts, not on app icons, so icons keep their own shape |
+| `outline` on a Title | the letters are drawn as outlines in the accent color, for chart numbers: `Title(app.topRank) {outline}` |
+| `receipt` on a Card | a dashed receipt with a dotted line under each row inside it; a `Card {row}` inside is one line, its words on the left and the last part on the right |
+| `popup` on a Sheet | `→ Sheet {popup}` opens in the middle of the screen as a popup instead of sliding up from the bottom (add `drop` for the drop corner) |
+| `columns` on a Card | its parts sit in two columns when the window is wide (900px and up), one under the other on a phone: an app's details on the left and what people say on the right |
 | `small` on a Button | a compact pill on the left. A Button with one character, like `Button("‹") → back`, is a round button (screen readers hear "Back") |
 | `animate: fade` / `slide-up` / `pop` | appears with motion (Flash warns at 3+ animations on one screen) |
 

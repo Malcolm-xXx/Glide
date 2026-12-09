@@ -1114,6 +1114,7 @@ export interface App { stop(): void; go(path: string): void; screen(): string }
 export function start(target: HTMLElement, app: { screens: Record<string, () => Node>; shared?: () => Node[]; first?: string; given?: string[]; settings?: Record<string, string>; within?: Record<string, string> }): App {
   const url = target.id === "app" && typeof history !== "undefined" && typeof location !== "undefined";
   const me: Run = { host: target, route: signal<Route>({ name: "" }), history: [], screens: app.screens, url, within: app.within };
+  resumeReminders();
   if (url && app.settings?.supabase && app.settings.supabaseKey) arrived(app.settings.supabase, app.settings.supabaseKey);
   // welcome: Welcome — shown instead of the first screen until someone leaves it once; the phone remembers.
   const welcome = app.settings?.welcome && app.screens[app.settings.welcome] ? app.settings.welcome : undefined;
@@ -1207,6 +1208,58 @@ export async function notify(title: string, words: string) {
     new N(title, { body: words, icon });
   } catch { fallback(); }
 }
+// ── Reminders: → Notify("Water", "Time for a glass", in: "30 minutes") or at: "9:00" ──
+// The phone keeps them, so a reminder still comes if the app was closed and opened again later:
+// it shows as soon as the app opens. While the app is open it shows right on time.
+const REMINDERS = "glide-reminders";
+type Reminder = { title: string; words: string; when: number };
+const timers = new Set<ReturnType<typeof setTimeout>>();
+/** "30 minutes", "2 hours", "1 day", "45 seconds" → milliseconds, or undefined if it doesn't read as a wait. */
+export function waitFor(said: string): number | undefined {
+  const m = /^\s*(\d+(?:\.\d+)?)\s*(seconds?|secs?|minutes?|mins?|hours?|hrs?|days?|weeks?)\s*$/i.exec(said);
+  if (!m) return undefined;
+  const unit = m[2]!.toLowerCase()[0] === "s" ? 1e3 : m[2]!.toLowerCase().startsWith("m") ? 6e4 : m[2]!.toLowerCase()[0] === "h" ? 36e5 : m[2]!.toLowerCase()[0] === "d" ? 864e5 : 6048e5;
+  return Number(m[1]) * unit;
+}
+/** "9:00", "21:30", "9am", "9:30 pm" → the next time the clock says that (today, or tomorrow if it's passed). */
+export function nextTime(said: string, now = new Date()): Date | undefined {
+  const m = /^\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\s*$/i.exec(said);
+  if (!m) return undefined;
+  let h = Number(m[1]); const min = Number(m[2] ?? 0); const half = m[3]?.toLowerCase();
+  if (min > 59 || h > (half ? 12 : 23) || (half && h === 0)) return undefined;
+  if (half === "pm" && h < 12) h += 12;
+  if (half === "am" && h === 12) h = 0;
+  const at = new Date(now); at.setHours(h, min, 0, 0);
+  if (at.getTime() <= now.getTime()) at.setDate(at.getDate() + 1);
+  return at;
+}
+const kept = (): Reminder[] => { try { return JSON.parse(keep?.getItem(REMINDERS) ?? "[]") as Reminder[]; } catch { return []; } };
+const keepAll = (list: Reminder[]) => { try { keep?.setItem(REMINDERS, JSON.stringify(list)); } catch { /* private window */ } };
+function due(r: Reminder) {
+  const t = setTimeout(() => {
+    timers.delete(t);
+    keepAll(kept().filter((x) => !(x.when === r.when && x.title === r.title && x.words === r.words)));
+    void notify(r.title, r.words);
+  }, Math.max(0, r.when - Date.now()));
+  timers.add(t);
+}
+/** Set the reminders the phone kept going again when the app opens; any that came due while it was closed show now. */
+export function resumeReminders() { timers.forEach(clearTimeout); timers.clear(); kept().forEach(due); }
+export async function notifyLater(title: string, words: string, later: { in?: unknown; at?: unknown }) {
+  const now = Date.now();
+  const wait = later.in !== undefined ? waitFor(String(later.in)) : undefined;
+  const at = later.at !== undefined ? nextTime(String(later.at)) : undefined;
+  const when = wait !== undefined ? now + wait : at?.getTime();
+  if (when === undefined) return toast(later.in !== undefined ? `"${String(later.in)}" isn't a wait Glide knows. Try "30 minutes" or "2 hours".` : `"${String(later.at)}" isn't a time Glide knows. Try "9:00" or "9pm".`);
+  // Ask now, while the person is tapping: phones only ask after a tap.
+  const N = typeof window !== "undefined" ? (window as { Notification?: typeof Notification }).Notification : undefined;
+  if (N?.permission === "default") { try { await N.requestPermission(); } catch { /* asked again when it's due */ } }
+  const r = { title, words, when };
+  keepAll([...kept(), r]);
+  due(r);
+  const clock = new Date(when).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  toast(when - now < 864e5 && new Date(when).getDate() === new Date(now).getDate() ? `Reminder set for ${clock}` : `Reminder set for ${new Date(when).toLocaleDateString([], { weekday: "long" })} at ${clock}`);
+}
 export function toast(text: string) {
   const t = el("div", "g-toast g-animate-slide-up");
   t.setAttribute("role", "status");
@@ -1216,10 +1269,12 @@ export function toast(text: string) {
 }
 const open = new Set<() => void>();
 const closeSheets = () => open.forEach((close) => close());
-export function sheet(build: () => Node[]) {
+/** A Sheet. looks: ["g-popup"] opens it in the middle of the screen; ["g-drop"] gives it the drop corner. */
+export function sheet(build: () => Node[], looks: string[] = []) {
   root((stop) => {
-    const back = el("div", "g-sheet-backdrop g-animate-fade");
-    const s = el("div", "g-sheet g-animate-slide-up");
+    const popup = looks.includes("g-popup");
+    const back = el("div", `g-sheet-backdrop g-animate-fade${popup ? " g-popup-backdrop" : ""}`);
+    const s = el("div", `g-sheet${popup ? "" : " g-animate-slide-up"} ${looks.join(" ")}`.trim());
     s.setAttribute("role", "dialog");
     s.setAttribute("aria-modal", "true");
     s.append(...build());

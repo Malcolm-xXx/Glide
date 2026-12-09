@@ -60,7 +60,7 @@ export const COMPONENT_HELP: Record<string, string> = {
   Part: "makes your own part: Part(Weather, city) with the lines it's made of indented under it. Then Weather(\"Lagos\") works like any other part",
   Action: "an action from a plugin's JavaScript: Action(Confetti, from: \"plugins/confetti/confetti.js\"), then Button(\"Yay\") → Confetti",
   Notify: "a notification on the phone, after →: Notify(\"Water\", \"Time for a glass\"). The first time, the phone asks if it's allowed; if not, it shows as a Toast",
-  Sheet: "a drawer that slides up from the bottom. Put what's inside on the indented lines below it",
+  Sheet: "a drawer that slides up from the bottom. Put what's inside on the indented lines below it. → Sheet {popup} opens it in the middle of the screen instead",
   Data: "loads data from the internet: apps is Data(\"https://…\")",
 };
 
@@ -80,6 +80,11 @@ export const WORD_HELP: Record<string, string> = {
   tilt: "leans toward your finger or mouse, in 3D",
   code: "on a Card: its Texts become numbered, colored lines of Glide, one Text per line. On an Input: a box to type Glide in, for Run(…)",
   Run: "runs the Glide in a value as a little app, and says what's wrong in plain English: Input(myApp) {code}, then Run(myApp), in a Card {phone}",
+  drop: "one sharp top-right corner, like the tip of a drop, on a Card, Button, Input, Badge or Sheet. A Button with it also gets a small drop before its words",
+  outline: "on a Title: the letters are drawn as outlines in the accent color, like big chart numbers",
+  receipt: "on a Card: a dashed receipt, with a dotted line under each row inside it",
+  popup: "on a Sheet: it opens in the middle of the screen as a popup, instead of sliding up from the bottom",
+  columns: "on a Card: its parts sit in two columns when the screen is wide, one under the other on a phone",
   phone: "on a Card: it looks like a phone, to show an app inside a page",
   spin: "turns a Model slowly, all by itself. On a Scene's Camera, it circles the whole Scene",
   Scene: "a 3D scene: indent Models under it (they stand side by side), plus a Light and a Camera if you like",

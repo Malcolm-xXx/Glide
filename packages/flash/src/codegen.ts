@@ -116,9 +116,15 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
         if (a.name === "Toast") return `$.toast($.str(${a.args[0] && a.args[0].kind !== "NamedArg" ? value(a.args[0]) : '""'}))`;
         if (a.name === "Notify") { // → Notify("Water", "Time for a glass")
           const said = a.args.filter((x) => x.kind !== "NamedArg");
-          return `$.notify($.str(${said[0] ? value(said[0]) : '""'}), $.str(${said[1] ? value(said[1]) : '""'}))`;
+          const later = a.args.filter((x): x is A.NamedArg => x.kind === "NamedArg" && (x.name === "in" || x.name === "at"));
+          const both = `$.str(${said[0] ? value(said[0]) : '""'}), $.str(${said[1] ? value(said[1]) : '""'})`;
+          if (later.length) return `await $.notifyLater(${both}, { ${later.map((x) => `${q(x.name)}: ${value(x.value)}`).join(", ")} })`;
+          return `$.notify(${both})`;
         }
-        if (a.name === "Sheet") return `$.sheet(() => [${kids(a.args, 3).join(", ")}])`;
+        if (a.name === "Sheet") { // → Sheet {popup, drop}: its looks go on the Sheet itself
+          const looks = (a.styles ?? []).filter((x): x is A.Ref => x.kind === "Ref").map((x) => x.path.join(".")).filter((w) => w === "popup" || w === "drop");
+          return `$.sheet(() => [${kids(a.args, 3).join(", ")}]${looks.length ? `, ${JSON.stringify(looks.map((w) => `g-${w}`))}` : ""})`;
+        }
         if (a.name === "Add" || a.name === "Save") { // Save: add the row, or change it if it's already there (same key)
           const name = a.args[0]?.kind === "Text" ? a.args[0].value : "";
           const row = a.args.filter((x): x is A.NamedArg => x.kind === "NamedArg").map((x) => `${q(x.name)}: ${value(x.value)}`);

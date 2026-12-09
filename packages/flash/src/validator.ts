@@ -20,8 +20,11 @@ export const COLORS = ["teal", "amber", "red", "blue", "purple", "coral", "green
 export const MOTION_WORDS = ["tilt", "flip", "depth"];
 export const MODEL_WORDS = ["spin"];
 /** Layout looks: {icon} makes an Image a rounded app icon, {row} lays a Card's parts side by side, {tiles} sets a Choice out as a grid of tiles,
- *  {code} shows a Card's Texts as numbered lines of Glide, {phone} makes a Card look like a phone with an app inside. */
-export const LAYOUT_WORDS = ["icon", "row", "sticky", "clear", "round", "tiles", "whole", "code", "phone"];
+ *  {code} shows a Card's Texts as numbered lines of Glide, {phone} makes a Card look like a phone with an app inside,
+ *  {drop} gives a Card, Button, Input, Badge or Sheet one sharp top-right corner like the tip of a drop, {outline} draws a Title's letters as outlines,
+ *  {receipt} makes a Card a dashed receipt with a line under each row, {popup} opens a Sheet in the middle of the screen,
+ *  {columns} puts a Card's parts in two columns on a wide screen. */
+export const LAYOUT_WORDS = ["icon", "row", "sticky", "clear", "round", "tiles", "whole", "code", "phone", "drop", "outline", "receipt", "popup", "columns"];
 export const STYLE_WORDS = [...SIZES, ...COLORS, "bold", "ghost", "private", ...MOTION_WORDS, ...MODEL_WORDS, ...LAYOUT_WORDS];
 export const ANIMATIONS = ["fade", "slide-up", "pop"];
 /** The word: settings inside { }, and the words each one takes. */
@@ -178,6 +181,11 @@ export function validate(program: A.Program): CheckReport {
           if (word === "round" && c.name !== "Image") report("warning", s, `round makes an Image a circle, like a profile photo, so it does nothing on ${c.name}.`);
           if (word === "whole" && c.name !== "Image") report("warning", s, `whole shows a whole picture without cropping it, so it does nothing on ${c.name}. Put it on an Image.`);
           if (word === "tiles" && c.name !== "Choice") report("warning", s, `tiles sets a Choice out as a grid of tiles, so it does nothing on ${c.name}. For a List, write List(each app in apps, tiles).`);
+          if (word === "drop" && !["Card", "Button", "Input", "Badge", "Sheet"].includes(c.name)) report("warning", s, `drop gives a Card, Button, Input, Badge or Sheet a pointed corner, so it does nothing on ${c.name}.`);
+          if (word === "outline" && c.name !== "Title") report("warning", s, `outline draws a Title's letters as outlines, so it does nothing on ${c.name}. Put it on a Title.`);
+          if (word === "receipt" && c.name !== "Card") report("warning", s, `receipt makes a Card look like a receipt, so it does nothing on ${c.name}. Put it on a Card.`);
+          if (word === "popup" && c.name !== "Sheet") report("warning", s, `popup opens a Sheet in the middle of the screen, so it does nothing on ${c.name}. Write → Sheet {popup}.`);
+          if (word === "columns" && c.name !== "Card") report("warning", s, `columns puts a Card's parts in two columns, so it does nothing on ${c.name}. Put it on a Card.`);
           if (word === "flip" && c.name !== "Card") report("warning", s, `flip turns a Card over, so it does nothing on ${c.name}. Put it on a Card that holds two Cards: the front, then the back.`);
           if (word === "flip" && c.name === "Card" && c.args.filter((a) => a.kind === "Call" && a.name === "Card").length !== 2)
             report("warning", s, `A Card with {flip} needs two Cards inside it: the front first, then the back.`);
