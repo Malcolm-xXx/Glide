@@ -90,6 +90,7 @@ export const WORD_HELP: Record<string, string> = {
   initials: "on a Badge of a name: a round badge with its first letters (\"TA\" for Tola Ade), each person in their own color, for beside a comment",
   wide: "shows a part only on a wide window (900px and up); a phone leaves it out, for extras a phone has no room for",
   story: "on a Card: a tall story card that glows in the colors of its app icon (with motion: lively the light drifts like a moving picture), its first icon floating up there, a big headline, and its last row (a Card {row, clear}) at the bottom",
+  side: "on a Card: its first part is a narrow menu that stays in view beside the rest when the screen is wide, and sits on top on a phone",
   columns: "on a Card: its parts sit in two columns when the screen is wide, one under the other on a phone",
   phone: "on a Card: it looks like a phone, to show an app inside a page",
   spin: "turns a Model slowly, all by itself. On a Scene's Camera, it circles the whole Scene",

@@ -28,6 +28,7 @@ describe("Code generator: Glide becomes plain JavaScript", () => {
     expect(code).toContain('"g-drop","g-receipt"');
     expect(code).toContain('"g-outline"');
     expect(code).toContain('"g-columns"');
+    expect(compile('Screen(Home)\n  Card {side}\n    Card\n      Text("menu")\n    Text("page")').code).toContain('"g-side"');
     expect(code).toContain('["g-popup","g-drop"]');
   });
   it("{story} and {orb} are Card looks", () => {
