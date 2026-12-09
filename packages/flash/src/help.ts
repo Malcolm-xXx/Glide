@@ -113,8 +113,9 @@ export const WORD_HELP: Record<string, string> = {
   lazy: "lazy: load the picture only when it scrolls into view",
   bottom: "put the Nav at the bottom", top: "put the Nav at the top",
   true: "yes", false: "no",
-  name: "name: your app's name", theme: "theme: dark, light or auto", font: "font: your own font file", icon: "icon: your app's logo, a square .png (512 by 512), used on the home screen and in Drop",
+  name: "name: your app's name", theme: "theme: dark, light or auto", font: "font: your own font file", headings: "headings: a font file just for titles and big numbers, like headings: \"fonts/Display.woff2\"; everything else keeps font:", icon: "icon: your app's logo, a square .png (512 by 512), used on the home screen and in Drop",
   install: "install: auto offers to put your app on the home screen; off never asks. (install[app] arrives with Drop Store.)",
+  glow: "glow: bright (teal and purple glows behind every page, the usual), soft (one faint teal glow at the top) or none",
   layout: "layout: app (a phone app, the usual) or site (a website: a bar across the top with the app's name, wider pages, bigger headlines)",
 };
 

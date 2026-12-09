@@ -32,7 +32,9 @@ about: "Notes that save before you blink."  -- optional; one or two lines, shown
 icon: "images/logo.png"             -- optional; a square .png, 512 by 512. Leave out to use ◈
 theme: auto                         -- dark, light or auto (follows the phone)
 font: "fonts/MyBrand.woff2"         -- optional; leave out to use the phone's own font
+headings: "fonts/Display.woff2"     -- optional; a font just for titles and big numbers (everything else keeps font:)
 welcome: Welcome                    -- optional; Screen(Welcome) opens the first time only, without the Nav
+glow: soft                          -- optional; bright (the usual: teal and purple glows behind every page), soft (one faint teal glow at the top) or none
 layout: site                        -- optional; a website: a bar across the top with the app's name, wider pages, bigger headlines
 
 Nav(bottom, Home → /, Apps → /apps, Saved → /saved, Profile → /profile)

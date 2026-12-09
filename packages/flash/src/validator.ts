@@ -35,8 +35,9 @@ export const ANIMATIONS = ["fade", "slide-up", "pop"];
 export const MOTIONS: Record<string, string[]> = { animate: ANIMATIONS, hover: ["lift", "glow", "none"], tap: ["press", "none"], on: ["scroll"] };
 /** Data("apps") names a table: one plain word. "data/apps.json" or "https://…" is a file or an address. */
 export const isTable = (s: string) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(s);
-export const SETTINGS = ["name", "about", "icon", "theme", "font", "install", "welcome", "supabase", "supabaseKey", "layout"];
+export const SETTINGS = ["name", "about", "icon", "theme", "font", "headings", "install", "welcome", "supabase", "supabaseKey", "layout", "glow"];
 const LAYOUTS = ["app", "site"];
+const GLOWS = ["bright", "soft", "none"];
 const THEMES = ["dark", "light", "auto"];
 const INSTALLS = ["auto", "off"];
 /** The word: settings each component understands inside ( ). */
@@ -549,6 +550,9 @@ export function validate(program: A.Program): CheckReport {
         } else if (s.name === "layout") {
           const v = s.value.kind === "Ref" ? s.value.path.join(".") : "";
           if (!LAYOUTS.includes(v)) report("error", s.value, `layout: can be app (a phone app, the usual) or site (a website: a bar across the top with your app's name, wider pages, bigger headlines).${v ? mean(v, LAYOUTS) : ""}`);
+        } else if (s.name === "glow") {
+          const v = s.value.kind === "Ref" ? s.value.path.join(".") : "";
+          if (!GLOWS.includes(v)) report("error", s.value, `glow: can be bright (teal and purple glows behind every page, the usual), soft (one faint teal glow at the top) or none (the plain background).${v ? mean(v, GLOWS) : ""}`);
         } else if (s.name === "install") {
           const v = s.value.kind === "Ref" ? s.value.path.join(".") : "";
           if (!INSTALLS.includes(v)) report("error", s.value, `install: can be auto (offer to install the app) or off.${v ? mean(v, INSTALLS) : ""}`);
@@ -566,11 +570,11 @@ export function validate(program: A.Program): CheckReport {
           const names = program.body.flatMap((b) => b.kind === "Call" && b.name === "Screen" && b.args[0]?.kind === "Ref" ? [b.args[0].path.join(".")] : []);
           if (!v) report("error", s.value, `welcome: names the screen to show the first time, like welcome: Welcome.`);
           else if (!names.includes(v)) report("error", s.value, `welcome: ${v} needs a Screen(${v}) to show.${mean(v, names)}`);
-        } else if (s.value.kind !== "Text") report("error", s.value, `${s.name}: needs text in quotes, like ${s.name}: "${s.name === "font" ? "fonts/MyBrand.woff2" : "Pulse Notes"}".`);
+        } else if (s.value.kind !== "Text") report("error", s.value, `${s.name}: needs text in quotes, like ${s.name}: "${s.name === "font" || s.name === "headings" ? "fonts/MyBrand.woff2" : "Pulse Notes"}".`);
         else if (s.name === "icon" && !/\.png(\?.*)?$/i.test(s.value.value))
           report("error", s.value, `icon: needs a square picture ending in .png, like icon: "images/logo.png". 512 by 512 works on every phone.`);
-        else if (s.name === "font" && !/\.(woff2?|ttf|otf)(\?.*)?$/i.test(s.value.value))
-          report("error", s.value, `font: needs a font file ending in .woff2, .woff, .ttf or .otf, like font: "fonts/MyBrand.woff2".`);
+        else if ((s.name === "font" || s.name === "headings") && !/\.(woff2?|ttf|otf)(\?.*)?$/i.test(s.value.value))
+          report("error", s.value, `${s.name}: needs a font file ending in .woff2, .woff, .ttf or .otf, like ${s.name}: "fonts/MyBrand.woff2".`);
         break;
       }
       case "State": value(s.value, global); break;

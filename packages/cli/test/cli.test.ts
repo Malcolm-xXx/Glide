@@ -21,6 +21,13 @@ describe("font:", () => {
     expect(buildProject(join(dir, "a")).problems).toEqual([{ level: "warning",
       message: "app.glide: I can't find public/fonts/Brand.woff2. Put your font file there; until then your app uses the phone's own font." }]);
   });
+  it("a headings font that isn't in public/ gets a friendly note", async () => {
+    const dir = tmp();
+    await quiet(() => create("a", dir));
+    writeFileSync(join(dir, "a", "app.glide"), 'headings: "fonts/Display.woff2"\n' + readFileSync(join(dir, "a", "app.glide"), "utf8"));
+    expect(buildProject(join(dir, "a")).problems).toEqual([{ level: "warning",
+      message: "app.glide: I can't find public/fonts/Display.woff2. Put your font file there; until then titles use the same font as everything else." }]);
+  });
   it("a font from a web address isn't looked for on disk", async () => {
     const dir = tmp();
     await quiet(() => create("a", dir));
@@ -217,8 +224,8 @@ describe("glide build (the real thing)", () => {
     const dir = tmp();
     await quiet(() => create("app", dir));
     const app = join(dir, "app");
-    writeFileSync(join(app, "app.glide"), 'font: "fonts/My Brand.woff2"\n' + readFileSync(join(app, "app.glide"), "utf8"));
-    mkdirSync(join(app, "public", "fonts")); writeFileSync(join(app, "public", "fonts", "My Brand.woff2"), "pretend font");
+    writeFileSync(join(app, "app.glide"), 'font: "fonts/My Brand.woff2"\nheadings: "fonts/Display.woff2"\nglow: soft\n' + readFileSync(join(app, "app.glide"), "utf8"));
+    mkdirSync(join(app, "public", "fonts")); writeFileSync(join(app, "public", "fonts", "My Brand.woff2"), "pretend font"); writeFileSync(join(app, "public", "fonts", "Display.woff2"), "pretend font");
     writeFileSync(join(app, "screens", "Gem.glide"), 'Screen(Gem)\n  Model("models/gem.glb", about: "The Glide gem") {spin}\n');
     mkdirSync(join(app, "public", "models")); writeFileSync(join(app, "public", "models", "gem.glb"), "pretend model");
     expect(await quiet(() => build(app))).toBe(0);
@@ -245,6 +252,14 @@ describe("glide build (the real thing)", () => {
     expect(js).toContain("GlideCustom");
     expect(js).toContain("fonts/My Brand.woff2");
     expect(readFileSync(join(dist, "sw.js"), "utf8")).toContain("./fonts/My Brand.woff2");
+  });
+  it("glow: soft marks the page, so the background has one faint glow", () => {
+    expect(readFileSync(join(dist, "index.html"), "utf8")).toContain('data-glow="soft"');
+  });
+  it("headings: puts a second font in the app, just for titles and big numbers", () => {
+    const js = readFileSync(join(dist, readFileSync(join(dist, "index.html"), "utf8").match(/assets\/[^"]+\.js/)![0]), "utf8");
+    expect(js).toContain("GlideHeadings");
+    expect(js).toContain("fonts/Display.woff2");
   });
   it("three.js is a separate file, so it only downloads when a Model appears", () => {
     const html = readFileSync(join(dist, "index.html"), "utf8");

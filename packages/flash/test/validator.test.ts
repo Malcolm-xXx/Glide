@@ -83,6 +83,14 @@ describe("Validator: the word: settings", () => {
     expect(all("install: off")).toEqual([]);
     expect(one("install: of")).toBe("error: Line 1: install: can be auto (offer to install the app) or off. Did you mean off?");
   });
+  it("glow: is bright, soft or none", () => {
+    expect(all("glow: soft")).toEqual([]);
+    expect(one("glow: dim")).toContain("glow: can be bright");
+  });
+  it("headings: must be a font file too", () => {
+    expect(all('headings: "fonts/Display.woff2"')).toEqual([]);
+    expect(one('headings: "fonts/Display.png"')).toBe('error: Line 1: headings: needs a font file ending in .woff2, .woff, .ttf or .otf, like headings: "fonts/MyBrand.woff2".');
+  });
   it("font: must be a font file", () => {
     expect(all('font: "fonts/Brand.woff2"')).toEqual([]);
     expect(one('font: "fonts/Brand.png"')).toBe('error: Line 1: font: needs a font file ending in .woff2, .woff, .ttf or .otf, like font: "fonts/MyBrand.woff2".');

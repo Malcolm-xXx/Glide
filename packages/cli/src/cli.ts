@@ -49,7 +49,7 @@ function scaffold(dir: string, settings: Record<string, string>, dev: boolean) {
   const theme = ["dark", "light", "auto"].includes(settings.theme ?? "") ? settings.theme : "auto";
   const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
   writeFileSync(join(dot, "index.html"), `<!DOCTYPE html>
-<html lang="en" data-theme="${theme}" data-layout="${settings.layout === "site" ? "site" : "app"}">
+<html lang="en" data-theme="${theme}" data-layout="${settings.layout === "site" ? "site" : "app"}"${settings.glow === "soft" || settings.glow === "none" ? ` data-glow="${settings.glow}"` : ""}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -68,11 +68,17 @@ function scaffold(dir: string, settings: Record<string, string>, dev: boolean) {
 f.textContent = \`@font-face { font-family: "GlideCustom"; src: url(\"\${${JSON.stringify(settings.font)}.startsWith("http") ? ${JSON.stringify(settings.font)} : import.meta.env.BASE_URL + ${JSON.stringify(settings.font)}}\"); font-display: swap; } :root { --g-font: "GlideCustom", system-ui, sans-serif; }\`;
 document.head.append(f);
 ` : "";
+  // headings: a font just for titles and big numbers; everything else keeps font: (or the phone's own).
+  const headings = settings.headings
+    ? `const h = document.createElement("style");
+h.textContent = \`@font-face { font-family: "GlideHeadings"; src: url(\"\${${JSON.stringify(settings.headings)}.startsWith("http") ? ${JSON.stringify(settings.headings)} : import.meta.env.BASE_URL + ${JSON.stringify(settings.headings)}}\"); font-display: swap; } :root { --g-font-headings: "GlideHeadings", var(--g-font); }\`;
+document.head.append(h);
+` : "";
   const head = `// Made by glide. Don't edit: change your .glide files instead.
 import "@glide-dev/runtime/src/tokens.css";
 import "@glide-dev/runtime/src/fluid.css";
 import * as $ from "@glide-dev/runtime";
-${font}`;
+${font}${headings}`;
   writeFileSync(join(dot, "main.js"), dev ? `${head}
 // While you work: if Flash finds a mistake, show it on the page in plain English.
 import("virtual:glide-app").then((m) => $.start(document.getElementById("app"), m.default), async () => {

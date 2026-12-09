@@ -61,6 +61,9 @@ export function buildProject(dir: string, dev = false): Built {
   const font = settings.font;
   if (font && !/^https?:/.test(font) && /\.(woff2?|ttf|otf)(\?.*)?$/i.test(font) && !existsSync(join(dir, "public", font.split("?")[0]!)))
     problems.push({ level: "warning", message: `app.glide: I can't find public/${font}. Put your font file there; until then your app uses the phone's own font.` });
+  const headings = settings.headings;
+  if (headings && !/^https?:/.test(headings) && /\.(woff2?|ttf|otf)(\?.*)?$/i.test(headings) && !existsSync(join(dir, "public", headings.split("?")[0]!)))
+    problems.push({ level: "warning", message: `app.glide: I can't find public/${headings}. Put your font file there; until then titles use the same font as everything else.` });
   const logo = settings.icon && /\.png(\?.*)?$/i.test(settings.icon) ? join(dir, "public", settings.icon.split("?")[0]!) : "";
   if (logo && !existsSync(logo))
     problems.push({ level: "warning", message: `app.glide: I can't find public/${settings.icon}. Put your logo there; until then your app uses the ◈ icon.` });
