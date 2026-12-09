@@ -49,7 +49,7 @@ function scaffold(dir: string, settings: Record<string, string>, dev: boolean) {
   const theme = ["dark", "light", "auto"].includes(settings.theme ?? "") ? settings.theme : "auto";
   const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
   writeFileSync(join(dot, "index.html"), `<!DOCTYPE html>
-<html lang="en" data-theme="${theme}" data-layout="${settings.layout === "site" ? "site" : "app"}"${settings.glow === "soft" || settings.glow === "none" ? ` data-glow="${settings.glow}"` : ""}>
+<html lang="en" data-theme="${theme}" data-layout="${settings.layout === "site" ? "site" : "app"}"${settings.glow === "soft" || settings.glow === "none" ? ` data-glow="${settings.glow}"` : ""}${settings.motion === "lively" ? ` data-motion="lively"` : ""}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">

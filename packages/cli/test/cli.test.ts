@@ -224,7 +224,7 @@ describe("glide build (the real thing)", () => {
     const dir = tmp();
     await quiet(() => create("app", dir));
     const app = join(dir, "app");
-    writeFileSync(join(app, "app.glide"), 'font: "fonts/My Brand.woff2"\nheadings: "fonts/Display.woff2"\nglow: soft\n' + readFileSync(join(app, "app.glide"), "utf8"));
+    writeFileSync(join(app, "app.glide"), 'font: "fonts/My Brand.woff2"\nheadings: "fonts/Display.woff2"\nglow: soft\nmotion: lively\n' + readFileSync(join(app, "app.glide"), "utf8"));
     mkdirSync(join(app, "public", "fonts")); writeFileSync(join(app, "public", "fonts", "My Brand.woff2"), "pretend font"); writeFileSync(join(app, "public", "fonts", "Display.woff2"), "pretend font");
     writeFileSync(join(app, "screens", "Gem.glide"), 'Screen(Gem)\n  Model("models/gem.glb", about: "The Glide gem") {spin}\n');
     mkdirSync(join(app, "public", "models")); writeFileSync(join(app, "public", "models", "gem.glb"), "pretend model");
@@ -255,6 +255,9 @@ describe("glide build (the real thing)", () => {
   });
   it("glow: soft marks the page, so the background has one faint glow", () => {
     expect(readFileSync(join(dist, "index.html"), "utf8")).toContain('data-glow="soft"');
+  });
+  it("motion: lively marks the page, so glows drift and cards glide in", () => {
+    expect(readFileSync(join(dist, "index.html"), "utf8")).toContain('data-motion="lively"');
   });
   it("headings: puts a second font in the app, just for titles and big numbers", () => {
     const js = readFileSync(join(dist, readFileSync(join(dist, "index.html"), "utf8").match(/assets\/[^"]+\.js/)![0]), "utf8");

@@ -35,9 +35,10 @@ export const ANIMATIONS = ["fade", "slide-up", "pop"];
 export const MOTIONS: Record<string, string[]> = { animate: ANIMATIONS, hover: ["lift", "glow", "none"], tap: ["press", "none"], on: ["scroll"] };
 /** Data("apps") names a table: one plain word. "data/apps.json" or "https://…" is a file or an address. */
 export const isTable = (s: string) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(s);
-export const SETTINGS = ["name", "about", "icon", "theme", "font", "headings", "install", "welcome", "supabase", "supabaseKey", "layout", "glow"];
+export const SETTINGS = ["name", "about", "icon", "theme", "font", "headings", "install", "welcome", "supabase", "supabaseKey", "layout", "glow", "motion"];
 const LAYOUTS = ["app", "site"];
 const GLOWS = ["bright", "soft", "none"];
+const MOTION_LEVELS = ["calm", "lively"];
 const THEMES = ["dark", "light", "auto"];
 const INSTALLS = ["auto", "off"];
 /** The word: settings each component understands inside ( ). */
@@ -553,6 +554,9 @@ export function validate(program: A.Program): CheckReport {
         } else if (s.name === "glow") {
           const v = s.value.kind === "Ref" ? s.value.path.join(".") : "";
           if (!GLOWS.includes(v)) report("error", s.value, `glow: can be bright (teal and purple glows behind every page, the usual), soft (one faint teal glow at the top) or none (the plain background).${v ? mean(v, GLOWS) : ""}`);
+        } else if (s.name === "motion") {
+          const v = s.value.kind === "Ref" ? s.value.path.join(".") : "";
+          if (!MOTION_LEVELS.includes(v)) report("error", s.value, `motion: can be calm (things move only when touched, the usual) or lively (glows drift, story icons float, cards glide in as you scroll, and a light sweeps across cards and buttons under the mouse).${v ? mean(v, MOTION_LEVELS) : ""}`);
         } else if (s.name === "install") {
           const v = s.value.kind === "Ref" ? s.value.path.join(".") : "";
           if (!INSTALLS.includes(v)) report("error", s.value, `install: can be auto (offer to install the app) or off.${v ? mean(v, INSTALLS) : ""}`);

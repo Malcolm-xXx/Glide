@@ -83,6 +83,10 @@ describe("Validator: the word: settings", () => {
     expect(all("install: off")).toEqual([]);
     expect(one("install: of")).toBe("error: Line 1: install: can be auto (offer to install the app) or off. Did you mean off?");
   });
+  it("motion: is calm or lively", () => {
+    expect(all("motion: lively")).toEqual([]);
+    expect(one("motion: wild")).toContain("motion: can be calm");
+  });
   it("glow: is bright, soft or none", () => {
     expect(all("glow: soft")).toEqual([]);
     expect(one("glow: dim")).toContain("glow: can be bright");

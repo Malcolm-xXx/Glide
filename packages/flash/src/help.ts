@@ -115,6 +115,7 @@ export const WORD_HELP: Record<string, string> = {
   true: "yes", false: "no",
   name: "name: your app's name", theme: "theme: dark, light or auto", font: "font: your own font file", headings: "headings: a font file just for titles and big numbers, like headings: \"fonts/Display.woff2\"; everything else keeps font:", icon: "icon: your app's logo, a square .png (512 by 512), used on the home screen and in Drop",
   install: "install: auto offers to put your app on the home screen; off never asks. (install[app] arrives with Drop Store.)",
+  motion: "motion: calm (things move only when touched, the usual) or lively (glows drift, story icons float, cards glide in as you scroll, a light sweeps across cards and buttons under the mouse). Phones set to reduce motion stay still either way",
   layout: "layout: app (a phone app, the usual) or site (a website: a bar across the top with the app's name, wider pages, bigger headlines)",
 };
 

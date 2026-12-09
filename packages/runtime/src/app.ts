@@ -431,10 +431,10 @@ function brandLogo(e: HTMLElement, text: Get<unknown>) {
 }
 
 export const Screen = (o: Opts, kids: Node[]) => reveal(add(el("div", "g-screen", o), kids));
-/** layout: site: each part of a page glides up into place as it scrolls into view (nothing to write; calm phones skip it). */
+/** layout: site and motion: lively: each part of a page glides up into place as it scrolls into view (nothing to write; calm phones skip it). */
 let revealer: IntersectionObserver | null = null;
 function reveal(screen: HTMLElement) {
-  if (typeof document === "undefined" || document.documentElement.dataset.layout !== "site" || typeof IntersectionObserver === "undefined" || calm()) return screen;
+  if (typeof document === "undefined" || (document.documentElement.dataset.layout !== "site" && document.documentElement.dataset.motion !== "lively") || typeof IntersectionObserver === "undefined" || calm()) return screen;
   revealer ??= new IntersectionObserver((all) => {
     for (const x of all) if (x.isIntersecting) { x.target.classList.add("g-shown"); revealer!.unobserve(x.target); }
   }, { threshold: 0.08, rootMargin: "0px 0px -40px 0px" });

@@ -699,3 +699,33 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
 /* glow: soft — one faint teal glow at the top of the page; glow: none — the plain background. */
 [data-glow="soft"] .g-screen { background: radial-gradient(700px 400px at 20% 0, color-mix(in srgb, var(--g-glow-1) 36%, transparent), transparent 70%), var(--g-bg); background-attachment: local; }
 [data-glow="none"] .g-screen { background: var(--g-bg); }
+/* motion: lively — the page moves gently on its own: the background glow and the orbs drift, a story's icon floats,
+   each part of a page glides up as it scrolls in, and a light sweeps across a card or button under the mouse.
+   Phones set to reduce motion keep everything still. */
+@property --g-drift { syntax: "<percentage>"; inherits: false; initial-value: 20%; }
+@media (prefers-reduced-motion: no-preference) {
+  [data-motion="lively"][data-glow="soft"] .g-screen { background: radial-gradient(700px 400px at var(--g-drift) 0, color-mix(in srgb, var(--g-glow-1) 36%, transparent), transparent 70%), var(--g-bg); animation: g-drift 18s ease-in-out infinite alternate; }
+  @keyframes g-drift { to { --g-drift: 70%; } }
+  [data-motion="lively"] .g-card.g-orb::before, [data-motion="lively"] .g-card.g-story::before { animation: g-breathe 9s ease-in-out infinite alternate; }
+  @keyframes g-breathe { 50% { translate: -18px 14px; scale: 1.12; } to { translate: 10px 22px; scale: .94; } }
+  [data-motion="lively"] .g-card.g-story > .g-image.g-icon, [data-motion="lively"] .g-card.g-story > [data-when] > .g-image.g-icon { animation: g-float 5s ease-in-out infinite alternate; }
+  @keyframes g-float { to { translate: 0 -8px; rotate: -3deg; } }
+  [data-motion="lively"] .g-reveal { transition: opacity 700ms var(--g-ease), translate 700ms var(--g-ease); }
+  [data-motion="lively"] .g-reveal:not(.g-shown) { opacity: 0; translate: 0 28px; }
+  [data-motion="lively"] .g-reveal.g-across > * { transition: opacity 600ms var(--g-ease), translate 600ms var(--g-ease); }
+  [data-motion="lively"] .g-reveal.g-across:not(.g-shown) > * { opacity: 0; translate: 0 20px; }
+  [data-motion="lively"] .g-reveal.g-across > :nth-child(2) { transition-delay: 90ms; }
+  [data-motion="lively"] .g-reveal.g-across > :nth-child(3) { transition-delay: 180ms; }
+  [data-motion="lively"] .g-reveal.g-across > :nth-child(n+4) { transition-delay: 270ms; }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  [data-motion="lively"] .g-card.g-tappable:not(.g-sticky), [data-motion="lively"] .g-button:not(.g-sticky) { position: relative; overflow: hidden; }
+  [data-motion="lively"] .g-sticky { overflow: hidden; }
+  [data-motion="lively"] .g-card.g-tappable::after, [data-motion="lively"] .g-button::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+    background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / .10) 50%, transparent 65%) no-repeat; background-size: 250% 100%; background-position: 130% 0;
+  }
+  [data-motion="lively"] .g-card.g-tappable:hover::after, [data-motion="lively"] .g-button:hover::after { transition: background-position 900ms var(--g-ease); background-position: -30% 0; }
+  [data-motion="lively"] .g-card.g-tappable .g-image.g-icon { transition: scale 400ms var(--g-ease), rotate 400ms var(--g-ease); }
+  [data-motion="lively"] .g-card.g-tappable:hover .g-image.g-icon { scale: 1.06; rotate: -3deg; }
+}

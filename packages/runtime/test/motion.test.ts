@@ -56,6 +56,16 @@ describe("Motion in the runtime", () => {
       expect(parts.map((p) => p.classList.contains("g-shown"))).toEqual([true, false]);
     } finally { delete document.documentElement.dataset.layout; delete (globalThis as any).IntersectionObserver; }
   });
+  it("motion: lively: an app's pages glide in as they scroll into view too; a calm app's pages just sit there", () => {
+    (globalThis as any).IntersectionObserver = class { observe() {} unobserve() {} };
+    try {
+      const calmParts = [...run('Screen(Home)\n  Title("Hi")').phone.querySelectorAll<HTMLElement>(".g-screen > *")];
+      expect(calmParts.some((p) => p.classList.contains("g-reveal"))).toBe(false);
+      document.documentElement.dataset.motion = "lively";
+      const parts = [...run('Screen(Home)\n  Title("Hi")\n  Card\n    Text("More")').phone.querySelectorAll<HTMLElement>(".g-screen > *")];
+      expect(parts.every((p) => p.classList.contains("g-reveal"))).toBe(true);
+    } finally { delete document.documentElement.dataset.motion; delete (globalThis as any).IntersectionObserver; }
+  });
   it("Slides(every: 5) fades from one Card to the next by itself, waits while the mouse is on it, and its dots jump", () => {
     vi.useFakeTimers();
     try {
