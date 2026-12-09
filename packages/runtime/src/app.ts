@@ -1334,11 +1334,21 @@ export const installed = () => installedList();
 const save = (list: unknown[]) => { installedList.set(list); try { keep?.setItem(KEPT, JSON.stringify(list)); } catch { /* private mode: kept until the page closes */ } };
 const nameOf = (app: unknown) => str(at(app, ["name"])) || "It";
 
+/** Get: keep the app in My Apps, then open its own site with ?install, where it offers to go on the home screen.
+ *  A web page can't install another site's app itself; the browser only lets each app offer itself, on its own site. */
 export function install(app: unknown) {
   if (empty(app)) return;
   fly(tapped); // first: once it's saved, the button you tapped may turn into "Added"
   if (!has(installedList.peek(), app)) save([app, ...installedList.peek()]);
-  toast(`${nameOf(app)} is in My Apps`);
+  const site = installAddress(str(at(app, ["url"])));
+  if (!site) return toast(`${nameOf(app)} is in My Apps`);
+  window.open(site, "_blank", "noopener");
+  toast(`${nameOf(app)} opened in a new tab: install it from there`);
+}
+/** The app's address with ?install added, so its install offer shows straight away. Empty when there's no usable address. */
+export function installAddress(url: string): string {
+  if (!url) return "";
+  try { const u = new URL(url); if (!/^https?:$/.test(u.protocol)) return ""; u.searchParams.set("install", ""); return u.toString().replace(/install=(&|$|#)/, "install$1"); } catch { return ""; }
 }
 export function uninstall(app: unknown) {
   save(installedList.peek().filter((x) => !same(x, app)));

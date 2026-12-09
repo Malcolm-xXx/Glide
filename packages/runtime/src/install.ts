@@ -2,6 +2,7 @@
 // Android and desktop Chrome/Edge: we catch the browser's own install offer and show ours instead, with an Install button.
 // iPhone and iPad Safari have no install button for web pages, so we show the two steps to do it by hand.
 // Already installed, or the person said "Not now" in the last week: we say nothing.
+// Opened from a store's Get (the address ends ?install): they came here to install, so we offer even after a "Not now".
 
 const LATER = "glide-install-later";
 const WEEK = 7 * 24 * 60 * 60 * 1000;
@@ -11,7 +12,8 @@ type InstallEvent = Event & { prompt(): Promise<void>; userChoice: Promise<{ out
 export function offerInstall(settings: { name?: string; install?: string } = {}, w: Window = window): HTMLElement | null {
   if (settings.install === "off") return null;
   if (w.matchMedia?.("(display-mode: standalone)").matches || (w.navigator as { standalone?: boolean }).standalone) return null;
-  try { if (Date.now() - Number(w.localStorage.getItem(LATER) ?? 0) < WEEK) return null; } catch { /* private mode: just ask */ }
+  const asked = /[?&]install(=|&|$)/.test(w.location?.search ?? "");
+  try { if (!asked && Date.now() - Number(w.localStorage.getItem(LATER) ?? 0) < WEEK) return null; } catch { /* private mode: just ask */ }
 
   const name = settings.name || "this app";
   const doc = w.document;

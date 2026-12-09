@@ -253,7 +253,7 @@ Card {row, drop}
 
 `has` asks if text holds other text (any case), or a list holds an item: `Card if app.name has search`, `Badge("Added") if installed has app`.
 
-`installed` is kept for you: every app `install[app]` added, remembered on the phone.
+`installed` is kept for you: every app `install[app]` added, remembered on the phone. A Glide app opened with `?install` on its address offers to install even if the person said Not now before.
 
 Inside `if`, `is` means "equals": `Badge("Zero") if count is 0`.
 
@@ -399,7 +399,7 @@ List(each app in apps if app.name has search)
 | `→ Notify("Water", "Time for a glass")` | a notification on the phone, from the app itself. The first time, the phone asks if it may; if it can't or isn't allowed, the words show as a Toast. Messages from a server are still to come |
 | `→ Notify("Water", "Time for a glass", in: "30 minutes")` | a reminder later: `in:` takes a number and seconds, minutes, hours, days or weeks; `at: "9:00"` (or `"9pm"`) is the next time the clock says that. A Toast says when it's set. The phone keeps it: on time while the app is open, and the moment the app opens again if it was closed |
 | `→ back` | go back |
-| `→ install[app]` | add the app to `installed`; its icon flies to the My Apps tab |
+| `→ install[app]` | Get: add the app to `installed` (its icon flies to the My Apps tab), then open its own site (`app.url`) in a new tab with `?install`, where it offers to go on the home screen straight away. A web page can't install another site's app itself; each app offers itself on its own site |
 | `→ open[app]` | open the app's own site (`app.url`), where it installs itself |
 | `→ remove[app]` | take it out of `installed` |
 | `→ sendCode[email]` | email a sign-in code (needs `supabase:`) |
