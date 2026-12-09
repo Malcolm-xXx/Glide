@@ -652,3 +652,10 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
 .g-card.g-columns { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; }
 @media (min-width: 900px) { .g-card.g-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--g-space-6); } }
 .g-card.g-columns > .g-card.g-clear { padding: 0; }
+/* an outlined number on its own in a {row} stays its own width, so the app beside it keeps its place */
+.g-across > .g-col:has(> .g-title.g-outline:only-child) { flex: none; min-width: 1.6em; }
+/* a receipt line: the label on the left, the value on the right; listed items sit close together */
+.g-card.g-receipt > .g-card.g-across > .g-col { flex-direction: row; justify-content: space-between; align-items: baseline; gap: var(--g-space-3); }
+.g-card.g-receipt > .g-card.g-across > .g-col > :last-child:not(:first-child) { text-align: right; }
+.g-card.g-receipt .g-list li { padding-block: 2px; border-top: 0; }
+.g-card.g-receipt > .g-card.g-across > .g-col > :first-child:not(:last-child) { flex: none; }
