@@ -35,7 +35,7 @@ font: "fonts/MyBrand.woff2"         -- optional; leave out to use the phone's ow
 headings: "fonts/Display.woff2"     -- optional; a font just for titles and big numbers (everything else keeps font:)
 welcome: Welcome                    -- optional; Screen(Welcome) opens the first time only, without the Nav
 motion: lively                      -- optional; calm (the usual: things move only when touched) or lively (glows drift, story icons float, cards glide in as you scroll)
-glow: soft                          -- optional; bright (the usual: teal and purple glows behind every page), soft (one faint teal glow at the top) or none
+glow: soft                          -- optional; bright (the usual: teal and purple glows behind every page), soft (one faint teal glow at the top, and quieter glass Cards without a drop shadow) or none
 layout: site                        -- optional; a website: a bar across the top with the app's name, wider pages, bigger headlines
 
 Nav(bottom, Home → /, Apps → /apps, Saved → /saved, Profile → /profile)

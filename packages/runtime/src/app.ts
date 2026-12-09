@@ -612,6 +612,11 @@ export function Image(src: Get<unknown>, about: Get<unknown> | undefined, lazy: 
   e.addEventListener("load", () => e.classList.remove("g-empty"));
   effect(() => { const s = str(src()); e.classList.toggle("g-empty", !s); if (s) e.src = s; else e.removeAttribute("src"); });
   effect(() => { e.alt = str(about?.()); });
+  // An app icon lends its colors to the Card around it, for the soft glow in a tile's corner.
+  if (e.classList.contains("g-icon")) queueMicrotask(() => {
+    const card = e.parentElement?.closest(".g-card") as HTMLElement | null;
+    if (card && e.getAttribute("src")) card.style.setProperty("--g-icon", `url("${e.src.replace(/"/g, "%22")}")`);
+  });
   return e;
 }
 /** Video("intro.mp4", about: "…"): plays by itself, without sound and on a loop, only while it's on screen.

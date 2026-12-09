@@ -76,7 +76,7 @@ export const WORD_HELP: Record<string, string> = {
   tap: "tap: what happens when you press it: press (shrinks a little) or none",
   on: "on: scroll plays the animation when it scrolls into view",
   scroll: "on: scroll plays the animation when it scrolls into view",
-  lift: "rises a little, with a deeper shadow", glow: "hover: glow gets a soft accent glow. In app.glide, glow: bright (teal and purple glows behind every page, the usual), soft (one faint teal glow at the top) or none", press: "shrinks a little while pressed", none: "turns the built-in motion off",
+  lift: "rises a little, with a deeper shadow", glow: "hover: glow gets a soft accent glow. In app.glide, glow: bright (teal and purple glows behind every page, the usual), soft (one faint teal glow at the top, and quieter glass Cards without a drop shadow) or none", press: "shrinks a little while pressed", none: "turns the built-in motion off",
   tilt: "leans toward your finger or mouse, in 3D",
   code: "on a Card: its Texts become numbered, colored lines of Glide, one Text per line. On an Input: a box to type Glide in, for Run(…)",
   Run: "runs the Glide in a value as a little app, and says what's wrong in plain English: Input(myApp) {code}, then Run(myApp), in a Card {phone}",

@@ -665,13 +665,13 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
 
 /* Card {orb}: a soft glowing ball of the Card's color in its top corner. Card {story}: a tall story card with the glow, its icon up in the corner and its last row at the bottom. */
 .g-card.g-orb, .g-card.g-story { position: relative; overflow: hidden; }
-.g-card.g-orb.g-tinted, .g-card.g-story.g-tinted { background: var(--g-glass); }
+.g-card.g-orb.g-tinted, .g-card.g-story.g-tinted { background: var(--g-glass); border-color: var(--g-glass-line); }
 .g-card.g-orb::before, .g-card.g-story::before {
   content: ""; position: absolute; right: -60px; top: -60px; width: 220px; height: 220px; border-radius: 50%; pointer-events: none;
   background: radial-gradient(circle, color-mix(in srgb, var(--g-tint, var(--g-accent)) 80%, transparent), transparent 66%); opacity: .45;
 }
 .g-card.g-story::before { right: -40px; top: -40px;
-  background: radial-gradient(circle at 35% 35%, color-mix(in srgb, var(--g-tint, var(--g-accent)) 70%, #fff), color-mix(in srgb, var(--g-tint, var(--g-accent)) 45%, #3b2ccf) 55%, transparent 72%); opacity: .6; }
+  background: radial-gradient(circle at 35% 35%, color-mix(in srgb, var(--g-tint, var(--g-accent)) 70%, #fff), color-mix(in srgb, var(--g-tint, var(--g-accent)) 45%, #3b2ccf) 58%, transparent 72%); opacity: .85; }
 .g-card.g-orb > *, .g-card.g-story > * { position: relative; }
 .g-card.g-story { min-height: 250px; justify-content: space-between; gap: var(--g-space-1); }
 .g-card.g-story > .g-image.g-icon, .g-card.g-story > [data-when] > .g-image.g-icon { position: absolute; right: 26px; top: 34px; }
@@ -680,7 +680,10 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
 .g-card.g-story > .g-text:first-child, .g-card.g-story > .g-badge:first-child { color: color-mix(in srgb, var(--g-tint, var(--g-accent)) 60%, #fff); }
 /* a story beside other stories on a wide window: shorter, without the floating icon */
 /* List(…, tiles) of Cards: small tiles of one width, like an app shelf */
-.g-list.g-swipe.g-tiles > li > .g-card, .g-list.g-swipe.g-tiles > [data-each] > li > .g-card { width: 156px; box-sizing: border-box; height: 100%; }
+.g-list.g-swipe.g-tiles > li > .g-card, .g-list.g-swipe.g-tiles > [data-each] > li > .g-card { width: 148px; padding: 12px; box-sizing: border-box; height: 100%; position: relative; overflow: hidden; }
+/* each tile glows faintly in its corner with the colors of its own icon */
+.g-list.g-swipe.g-tiles .g-card::before { content: ""; position: absolute; right: -40px; bottom: -60px; width: 130px; height: 130px; border-radius: 50%; pointer-events: none; background: var(--g-icon, none) center / cover; filter: blur(24px) saturate(1.4); opacity: .3; }
+.g-list.g-swipe.g-tiles .g-card > * { position: relative; }
 /* in a story with its icon up in the corner, the words keep clear of the icon */
 .g-card.g-story:has(> .g-image.g-icon) > .g-title, .g-card.g-story:has(> .g-image.g-icon) > .g-text { max-width: calc(100% - 92px); }
 /* inside a half of {columns} there's no room for two to a row: one Card per row */
@@ -697,15 +700,19 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
 /* headings: a font just for titles and big numbers (the app's other font when there's none). */
 .g-title, .g-stars-num { font-family: var(--g-font-headings, var(--g-font)); }
 /* glow: soft — one faint teal glow at the top of the page; glow: none — the plain background. */
-[data-glow="soft"] .g-screen { background: radial-gradient(700px 400px at 20% 0, color-mix(in srgb, var(--g-glow-1) 36%, transparent), transparent 70%), var(--g-bg); background-attachment: local; }
+[data-glow="soft"] .g-screen { background: radial-gradient(400px 260px at 0 0, color-mix(in srgb, var(--g-glow-1) 43%, transparent), transparent 70%), var(--g-bg); background-attachment: local; }
+/* glow: soft also makes the glass quieter: a fainter pane and edge, and Cards sit flat on the page without a drop shadow. */
+[data-glow="soft"] { --g-glass: rgba(255, 255, 255, 0.055); --g-glass-line: rgba(255, 255, 255, 0.09); }
+[data-glow="soft"][data-theme="light"] { --g-glass: rgba(255, 255, 255, 0.55); --g-glass-line: rgba(255, 255, 255, 0.80); }
+[data-glow="soft"] .g-card:not(.g-clear, .g-sticky) { box-shadow: var(--g-glass-shine); }
 [data-glow="none"] .g-screen { background: var(--g-bg); }
 /* motion: lively — the page moves gently on its own: the background glow and the orbs drift, a story's icon floats,
    each part of a page glides up as it scrolls in, and a light sweeps across a card or button under the mouse.
    Phones set to reduce motion keep everything still. */
-@property --g-drift { syntax: "<percentage>"; inherits: false; initial-value: 20%; }
+@property --g-drift { syntax: "<percentage>"; inherits: false; initial-value: 0%; }
 @media (prefers-reduced-motion: no-preference) {
-  [data-motion="lively"][data-glow="soft"] .g-screen { background: radial-gradient(700px 400px at var(--g-drift) 0, color-mix(in srgb, var(--g-glow-1) 36%, transparent), transparent 70%), var(--g-bg); animation: g-drift 18s ease-in-out infinite alternate; }
-  @keyframes g-drift { to { --g-drift: 70%; } }
+  [data-motion="lively"][data-glow="soft"] .g-screen { background: radial-gradient(400px 260px at var(--g-drift) 0, color-mix(in srgb, var(--g-glow-1) 43%, transparent), transparent 70%), var(--g-bg); animation: g-drift 18s ease-in-out infinite alternate; }
+  @keyframes g-drift { to { --g-drift: 45%; } }
   [data-motion="lively"] .g-card.g-orb::before, [data-motion="lively"] .g-card.g-story::before { animation: g-breathe 9s ease-in-out infinite alternate; }
   @keyframes g-breathe { 50% { translate: -18px 14px; scale: 1.12; } to { translate: 10px 22px; scale: .94; } }
   [data-motion="lively"] .g-card.g-story > .g-image.g-icon, [data-motion="lively"] .g-card.g-story > [data-when] > .g-image.g-icon { animation: g-float 5s ease-in-out infinite alternate; }

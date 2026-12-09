@@ -66,6 +66,11 @@ describe("Motion in the runtime", () => {
       expect(parts.every((p) => p.classList.contains("g-reveal"))).toBe(true);
     } finally { delete document.documentElement.dataset.motion; delete (globalThis as any).IntersectionObserver; }
   });
+  it("an app icon lends its colors to its Card, for the faint glow in a tile's corner", async () => {
+    const { phone } = run('Card\n  Image("icons/orbit.png", about: "Orbit") {icon}\n  Text("Orbit Run")');
+    await Promise.resolve();
+    expect(phone.querySelector<HTMLElement>(".g-card")!.style.getPropertyValue("--g-icon")).toContain("icons/orbit.png");
+  });
   it("Slides(every: 5) fades from one Card to the next by itself, waits while the mouse is on it, and its dots jump", () => {
     vi.useFakeTimers();
     try {
