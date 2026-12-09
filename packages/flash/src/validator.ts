@@ -23,8 +23,9 @@ export const MODEL_WORDS = ["spin"];
  *  {code} shows a Card's Texts as numbered lines of Glide, {phone} makes a Card look like a phone with an app inside,
  *  {drop} gives a Card, Button, Input, Badge or Sheet one sharp top-right corner like the tip of a drop, {outline} draws a Title's letters as outlines,
  *  {receipt} makes a Card a dashed receipt with a line under each row, {popup} opens a Sheet in the middle of the screen,
- *  {columns} puts a Card's parts in two columns on a wide screen. */
-export const LAYOUT_WORDS = ["icon", "row", "sticky", "clear", "round", "tiles", "whole", "code", "phone", "drop", "outline", "receipt", "popup", "columns"];
+ *  {columns} puts a Card's parts in two columns on a wide screen, {orb} puts a soft glowing ball of the Card's color in its corner,
+ *  {story} makes a Card a tall story: the glow, its first icon up in the corner, the headline, and its last row at the bottom. */
+export const LAYOUT_WORDS = ["icon", "row", "sticky", "clear", "round", "tiles", "whole", "code", "phone", "drop", "outline", "receipt", "popup", "columns", "orb", "story"];
 export const STYLE_WORDS = [...SIZES, ...COLORS, "bold", "ghost", "private", ...MOTION_WORDS, ...MODEL_WORDS, ...LAYOUT_WORDS];
 export const ANIMATIONS = ["fade", "slide-up", "pop"];
 /** The word: settings inside { }, and the words each one takes. */
@@ -36,7 +37,7 @@ const LAYOUTS = ["app", "site"];
 const THEMES = ["dark", "light", "auto"];
 const INSTALLS = ["auto", "off"];
 /** The word: settings each component understands inside ( ). */
-export const NAMED: Record<string, string[]> = { Screen: ["fallback", "in"], Input: ["hint"], Image: ["about", "fallback"], Model: ["about"], Video: ["about"], Upload: ["to", "hint"], Scene: ["about"], Data: ["where", "sort", "by"], Meter: ["of"], Link: ["to"], Slides: ["every", "at"] };
+export const NAMED: Record<string, string[]> = { Screen: ["fallback", "in"], Input: ["hint"], Image: ["about", "fallback"], Model: ["about"], Video: ["about"], Upload: ["to", "hint"], Scene: ["about"], Data: ["where", "sort", "by", "first"], Meter: ["of"], Link: ["to"], Slides: ["every", "at"] };
 /** Plain words a component takes as an option, not a value. */
 const OPTIONS: Record<string, string[]> = { Nav: ["bottom", "top"], Image: ["lazy"], List: ["swipe", "tiles"], Light: ["sun", "soft"], Camera: ["orbit", "still"], Data: ["newest", "highest", "one"], Upload: ["many", "video"], Stars: ["pick"] };
 /** Components whose plain name argument is the value they change by themselves. */
@@ -185,6 +186,7 @@ export function validate(program: A.Program): CheckReport {
           if (word === "outline" && c.name !== "Title") report("warning", s, `outline draws a Title's letters as outlines, so it does nothing on ${c.name}. Put it on a Title.`);
           if (word === "receipt" && c.name !== "Card") report("warning", s, `receipt makes a Card look like a receipt, so it does nothing on ${c.name}. Put it on a Card.`);
           if (word === "popup" && c.name !== "Sheet") report("warning", s, `popup opens a Sheet in the middle of the screen, so it does nothing on ${c.name}. Write → Sheet {popup}.`);
+          if ((word === "orb" || word === "story") && c.name !== "Card") report("warning", s, `${word} is a look for a Card, so it does nothing on ${c.name}. Put it on a Card.`);
           if (word === "columns" && c.name !== "Card") report("warning", s, `columns puts a Card's parts in two columns, so it does nothing on ${c.name}. Put it on a Card.`);
           if (word === "flip" && c.name !== "Card") report("warning", s, `flip turns a Card over, so it does nothing on ${c.name}. Put it on a Card that holds two Cards: the front, then the back.`);
           if (word === "flip" && c.name === "Card" && c.args.filter((a) => a.kind === "Call" && a.name === "Card").length !== 2)
@@ -327,6 +329,11 @@ export function validate(program: A.Program): CheckReport {
         }
         if (c.name === "Data") { // where: and sort: name a column of the table, not a value
           const src = c.args[0];
+          if (a.name === "first") { // first: 3 keeps just the first three rows
+            if (!(src?.kind === "Text" && isTable(src.value))) report("error", a, `first: only works on a table, like Data("apps", first: 3).`);
+            else if (a.value.kind !== "Number" || a.value.value < 1 || !Number.isInteger(a.value.value)) report("error", a.value, `first: takes a whole number, like first: 3.`);
+            return;
+          }
           if (!(src?.kind === "Text" && isTable(src.value))) report("error", a, `${a.name}: only works on a table, like Data("apps", ${a.name}: ${a.name === "sort" ? "rating" : a.name === "by" ? "key" : "featured"}).`);
           else if (a.value.kind !== "Ref" || a.value.path.length !== 1) report("error", a.value, `${a.name}: takes a column name, like ${a.name}: ${a.name === "sort" ? "rating" : a.name === "by" ? "key" : "featured"}.`);
           return;

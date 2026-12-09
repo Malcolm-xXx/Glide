@@ -30,6 +30,16 @@ describe("Code generator: Glide becomes plain JavaScript", () => {
     expect(code).toContain('"g-columns"');
     expect(code).toContain('["g-popup","g-drop"]');
   });
+  it("{story} and {orb} are Card looks", () => {
+    const r = compile('Screen(Home)\n  Card {purple, story}\n    Title("Hi")\n  Card {orb}\n    Text("a")');
+    expect(r.code ?? "").toContain('"g-story"');
+    expect(r.code ?? "").toContain('"g-orb"');
+    expect(compile('Text("a") {story}').problems.map((p) => p.message).join()).toContain("story is a look for a Card");
+  });
+  it("Data(…, first: 3) asks the table for just three rows", () => {
+    expect(compile('supabase: "https://x.supabase.co"\nsupabaseKey: "k"\nlatest is Data("comments", sort: at, newest, first: 3)').code ?? "").toContain('"first":"3"');
+    expect(compile('latest is Data("comments", first: "a")').problems.map((p) => p.message).join()).toContain("first: takes a whole number");
+  });
   it("{outline} away from a Title is a warning", () =>
     expect(compile('Text("1") {outline}').problems.map((p) => p.message).join()).toContain("outline draws a Title's letters"));
   it("Glide names that JavaScript reserves still work", () => expect(ident("new")).toBe("new_"));

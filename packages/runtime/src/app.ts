@@ -74,9 +74,9 @@ export function data<T = unknown>(url: string): DataSignal<T> {
   return load<T>(url, undefined, `I couldn't load ${url}. Check the address, or your connection.`);
 }
 
-/** How Data("apps", …) reads a table. where: a yes/no column. sort: a column, smallest first, or newest/highest first. one: just the first row.
+/** How Data("apps", …) reads a table. where: a yes/no column. sort: a column, smallest first, or newest/highest first. one: just the first row. first: 3, just the first three.
  *  by: a column whose value names each row, so Data("words", by: key) gives words.hello for the row whose key is hello. */
-export interface TableAsk { where?: string; sort?: string; desc?: boolean; one?: boolean; by?: string }
+export interface TableAsk { where?: string; sort?: string; desc?: boolean; one?: boolean; by?: string; first?: string }
 /** The rows as they come, or just the first, or named by a column. */
 const shaped = (v: unknown, ask: TableAsk) => {
   if (ask.one) return Array.isArray(v) ? v[0] : v;
@@ -89,6 +89,7 @@ export function table<T = unknown>(base: string, key: string, name: string, ask:
   if (ask.where) q.set(ask.where, "is.true");
   if (ask.sort) q.set("order", `${ask.sort}.${ask.desc ? "desc" : "asc"}.nullslast`);
   if (ask.one) q.set("limit", "1");
+  else if (ask.first) q.set("limit", ask.first); // first: 3, the first three rows
   const url = `${rest(base)}/rest/v1/${encodeURIComponent(name)}?${q}`;
   const value = signal<T | undefined>(undefined), loading = signal(true), failed = signal<string | null>(null);
   let asked = 0, who: string | undefined;

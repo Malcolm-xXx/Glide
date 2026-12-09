@@ -61,6 +61,7 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
             if (a.kind === "NamedArg" && (a.name === "where" || a.name === "sort" || a.name === "by") && a.value.kind === "Ref") ask[a.name] = a.value.path.join(".");
             else if (a.kind === "Ref" && a.path.length === 1 && ["newest", "highest"].includes(a.path[0]!)) ask.desc = true;
             else if (a.kind === "Ref" && a.path.length === 1 && a.path[0] === "one") ask.one = true;
+            else if (a.kind === "NamedArg" && a.name === "first" && a.value.kind === "Number") ask.first = String(a.value.value);
           }
           return `$.table(${q(conf.supabase ?? "")}, ${q(conf.supabaseKey ?? "")}, ${q(src.value)}, ${JSON.stringify(ask)})`;
         }

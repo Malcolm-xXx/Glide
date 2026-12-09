@@ -136,6 +136,8 @@ The address bar follows the screens: `/today` opens Today, refresh keeps you whe
 | `outline` on a Title | the letters are drawn as outlines in the accent color, for chart numbers: `Title(app.topRank) {outline}` |
 | `receipt` on a Card | a dashed receipt with a dotted line under each row inside it; a `Card {row}` inside is one line, its words on the left and the last part on the right |
 | `popup` on a Sheet | `→ Sheet {popup}` opens in the middle of the screen as a popup instead of sliding up from the bottom (add `drop` for the drop corner) |
+| `orb` on a Card | a soft glowing ball of the Card's color in its top corner, behind the parts: `Card {purple, orb}` for an app's header |
+| `story` on a Card | a tall story card: the glow in its corner, its first icon floating up there, a big headline, and its last row (a `Card {row, clear}` with the app and Get) at the bottom. Color it like any Card: `Card {teal, story}` |
 | `columns` on a Card | its parts sit in two columns when the window is wide (900px and up), one under the other on a phone: an app's details on the left and what people say on the right |
 | `small` on a Button | a compact pill on the left. A Button with one character, like `Button("‹") → back`, is a round button (screen readers hear "Back") |
 | `animate: fade` / `slide-up` / `pop` | appears with motion (Flash warns at 3+ animations on one screen) |
@@ -317,6 +319,8 @@ List(each app in apps)
 Read it as: *a list of each app in apps, each one a card…*
 
 Add `swipe` for slides you swipe through, or `tiles` for small tiles side by side: `List(each app in apps, tiles)`.
+
+A table can hand over just its first few rows: `latest is Data("comments", sort: at, newest, first: 3)` keeps the three newest.
 
 Add `if` to keep only some: `List(each app in apps if app.name has search)` shows the apps whose name has what's typed in search, and updates as people type. Read it as: *a list of each app in apps, if the app's name has the search…*
 

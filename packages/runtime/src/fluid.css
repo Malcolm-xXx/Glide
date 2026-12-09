@@ -659,3 +659,20 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
 .g-card.g-receipt > .g-card.g-across > .g-col > :last-child:not(:first-child) { text-align: right; }
 .g-card.g-receipt .g-list li { padding-block: 2px; border-top: 0; }
 .g-card.g-receipt > .g-card.g-across > .g-col > :first-child:not(:last-child) { flex: none; }
+
+/* Card {orb}: a soft glowing ball of the Card's color in its top corner. Card {story}: a tall story card with the glow, its icon up in the corner and its last row at the bottom. */
+.g-card.g-orb, .g-card.g-story { position: relative; overflow: hidden; }
+.g-card.g-orb.g-tinted, .g-card.g-story.g-tinted { background: var(--g-glass); }
+.g-card.g-orb::before, .g-card.g-story::before {
+  content: ""; position: absolute; right: -60px; top: -60px; width: 220px; height: 220px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, color-mix(in srgb, var(--g-tint, var(--g-accent)) 80%, transparent), transparent 66%); opacity: .45;
+}
+.g-card.g-story::before { right: -40px; top: -40px; opacity: .85;
+  background: radial-gradient(circle at 35% 35%, color-mix(in srgb, var(--g-tint, var(--g-accent)) 55%, #fff), var(--g-tint, var(--g-accent)) 58%, transparent 72%); }
+.g-card.g-orb > *, .g-card.g-story > * { position: relative; }
+.g-card.g-story { min-height: 250px; justify-content: space-between; gap: var(--g-space-1); }
+.g-card.g-story > .g-image.g-icon, .g-card.g-story > [data-when] > .g-image.g-icon { position: absolute; right: 26px; top: 34px; }
+.g-card.g-story > .g-title { font-size: 26px; line-height: 1.1; max-width: 13ch; }
+.g-card.g-story > .g-card:last-child, .g-card.g-story > :last-child > .g-card { margin-top: auto; }
+.g-card.g-story > .g-text:first-child, .g-card.g-story > .g-badge:first-child { color: color-mix(in srgb, var(--g-tint, var(--g-accent)) 60%, #fff); }
+/* a story beside other stories on a wide window: shorter, without the floating icon */
