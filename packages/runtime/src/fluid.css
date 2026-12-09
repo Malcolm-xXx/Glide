@@ -744,6 +744,7 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
   [data-layout="site"] #app > .g-nav.g-nav-top { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
   [data-layout="site"] #app > .g-nav.g-nav-top::-webkit-scrollbar { display: none; }
   [data-layout="site"] #app > .g-nav.g-nav-top > * { flex: none; }
-  [data-layout="site"] #app > .g-nav.g-nav-top > .g-nav-end { position: sticky; right: 0; margin-left: 0; padding-left: var(--g-space-2); background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--g-bg) 92%, transparent) 14px); }
+  [data-layout="site"] #app > .g-nav.g-nav-top:has(> .g-nav-end) { padding-right: 0; }
+  [data-layout="site"] #app > .g-nav.g-nav-top > .g-nav-end { position: sticky; right: 0; margin-left: 0; padding-left: var(--g-space-2); padding-right: var(--g-space-5); background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--g-bg) 92%, transparent) 14px); }
   [data-layout="site"] #app > .g-nav.g-nav-top > .g-nav-end > .g-button { min-height: 34px; padding-inline: 14px; font-size: 14px; }
 }
