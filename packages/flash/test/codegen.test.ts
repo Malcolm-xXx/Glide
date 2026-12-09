@@ -21,6 +21,12 @@ describe("Code generator: Glide becomes plain JavaScript", () => {
     expect(code).toContain("$.only(apps(), (app) => $.has(");
     expect(code).toMatch(/true, \(\) => \[\s*\$\.Text\(\(\) => "No apps match"/);
   });
+  it("{sign} makes a Badge a held-up sign, and warns on anything else", () => {
+    const r = compile('Screen(Home)\n  Card {clear}\n    Badge("How it works") {sign}\n    Text("Hi") {sign}\n');
+    expect(r.code).toContain('"g-sign"');
+    expect(r.problems.map((p) => p.message).join()).toContain("sign makes a Badge");
+  });
+
   it("Drop's looks: {drop}, {outline}, {receipt}, {columns} become classes, and → Sheet {popup} opens in the middle", () => {
     const r = compile('Screen(Home)\n  Card {drop, receipt}\n    Title("1") {outline}\n  Card {columns}\n    Text("a")\n  Button("Me") {drop} → Sheet {popup, drop}\n    Title("You")');
     const code = r.code ?? "";

@@ -1060,3 +1060,21 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
 /* the front of a {flip} Card laid out as a row (like the preview's maker row): centred, a 42px picture or initials */
 .g-flip-inner > .g-card.g-across { align-items: center; }
 .g-flip-inner > .g-card.g-across > .g-badge.g-initials, .g-flip-inner > .g-card.g-across > [data-when] > .g-badge.g-initials { width: 42px; height: 42px; font-size: 14px; }
+/* {sign} on a Badge: a cardboard sign held up, tilted a little. With a {whole} picture under it in the same Card,
+   the two stand together in the middle, the picture 220px wide, so the picture holds the sign. */
+.g-badge.g-sign { align-self: center; background: #f3e7c9; color: #3a2a10; font-weight: 800; font-size: 13px; padding: 6px 12px; border-radius: 6px; rotate: -6deg; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.4); position: relative; z-index: 1; }
+.g-card:has(> .g-badge.g-sign) { align-items: center; text-align: center; gap: 0; }
+.g-card:has(> .g-badge.g-sign) > .g-image.g-whole { width: min(100%, 220px); height: auto; aspect-ratio: auto; }
+/* layout: site Showcase, measured against the mockup: a page's opening line runs the full width, 42px under its heading,
+   and a purple story's small first line is gold. */
+[data-layout="site"] #app .g-screen > .g-text { max-width: none; }
+[data-layout="site"] #app .g-screen > .g-title[style*="--g-giant"] + .g-text,
+[data-layout="site"] #app .g-screen > .g-card.g-across:has(> .g-title[style*="--g-huge"]:only-child) + .g-text { margin-top: 16px; }
+[data-layout="site"] #app .g-card.g-story[style*="--g-purple"] > .g-text:first-child,
+[data-layout="site"] #app .g-card.g-story[style*="--g-purple"] > .g-image.g-icon + .g-text { color: #ffc56b; }
+[data-layout="site"] #app .g-screen > .g-text.g-text { max-width: none !important; }
+.g-card.g-across:has(> .g-card > .g-badge.g-sign) { align-items: center; }
+[data-layout="site"] #app .g-screen > .g-title[style*="--g-giant"] + .g-text,
+[data-layout="site"] #app .g-screen > .g-card.g-across:has(> .g-title[style*="--g-huge"]:only-child) + .g-text { margin-bottom: 16px; }
+[data-layout="site"] #app .g-card.g-across:has(> .g-card > .g-badge.g-sign) .g-title { line-height: 1.55; }
+[data-layout="site"] #app .g-screen > .g-card.g-across:has(> .g-col > .g-title[style*="--g-huge"]) + .g-text { margin: 16px 0; }

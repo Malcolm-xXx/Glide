@@ -83,6 +83,7 @@ export const WORD_HELP: Record<string, string> = {
   drop: "one sharp top-right corner, like the tip of a drop, on a Card, Button, Input, Badge or Sheet. A Button with it also gets a small drop before its words",
   outline: "on a Title: the letters are drawn as outlines in the accent color, like big chart numbers",
   receipt: "on a Card: a dashed receipt, with a dotted line under each row inside it",
+  sign: "on a Badge: a cardboard sign, tilted a little, like one held up; beside a {whole} picture they stand together, centered",
   popup: "on a Sheet: it opens in the middle of the screen as a popup, instead of sliding up from the bottom",
   orb: "on a Card: a soft glowing ball of the Card's color in its top corner. Color it like any Card: Card {purple, orb}",
   stay: "on a Button in a Sheet: tapping it does its thing and the Sheet stays open, for a step before the last, like \"Email me a code\"",
