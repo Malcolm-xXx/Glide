@@ -878,3 +878,37 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
 [data-layout="site"] #app .g-card.g-tinted.g-across:has(> .g-phone) > :not(.g-phone) { flex: 1 1 0; }
 [data-layout="site"] #app .g-card.g-tinted.g-across:has(> .g-phone) > .g-phone { margin-inline: calc((50% - 272px) / 2); }
 [data-layout="site"] #app .g-card:not(.g-phone, .g-run, .g-sheet) > .g-button:not(.g-sticky), [data-layout="site"] #app .g-card:not(.g-phone, .g-run, .g-sheet) > [data-when] > .g-button:not(.g-sticky) { align-self: flex-start; width: auto; }
+/* Card {phone, small}: a small phone, for showing an app beside others (every screen, iPhone and Android). */
+#app .g-card.g-phone[style*="--g-small"] { width: 170px; flex: 0 0 170px; min-height: 0; font-size: var(--g-normal); border-radius: 30px; border-width: 6px; padding: 30px 12px 16px; gap: 8px; }
+#app .g-card.g-phone[style*="--g-small"]::before { top: 8px; width: 56px; height: 14px; border-radius: 9px; }
+#app .g-card.g-phone[style*="--g-small"] .g-title { font-size: 20px !important; }
+#app .g-card.g-phone[style*="--g-small"] .g-text { font-size: 12px; }
+#app .g-card.g-phone[style*="--g-small"] .g-button { min-height: 0; min-width: 0; box-sizing: border-box; padding: 7px 10px; font-size: 12px; width: 100%; }
+/* Small phones side by side sit together in the middle, each with its label centered under it. */
+#app .g-card.g-across:has(> .g-card.g-clear > .g-phone[style*="--g-small"]) { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; }
+#app .g-card.g-across > .g-card.g-clear:has(> .g-phone[style*="--g-small"]) { flex: 0 0 auto; align-items: center; }
+#app .g-card.g-clear:has(> .g-phone[style*="--g-small"]) > .g-text { text-align: center; align-self: center; }
+#app .g-card.g-clear:has(> .g-across > .g-clear > .g-phone[style*="--g-small"]) > .g-title { text-align: center; align-self: center; }
+/* Beside a small phone, the other Cards in the row get a device frame too: the first is a computer, the next a tablet,
+   all standing on one line in the middle, each label centered under it. */
+#app .g-card.g-across:has(> .g-card.g-clear > .g-phone[style*="--g-small"]) { align-items: flex-end; gap: 18px; }
+#app .g-card.g-across:has(> .g-card.g-clear > .g-phone[style*="--g-small"]) > .g-card.g-clear { flex: 0 0 auto; align-items: center; }
+#app .g-card.g-across:has(> .g-card.g-clear > .g-phone[style*="--g-small"]) > .g-card.g-clear > .g-text { text-align: center; align-self: center; }
+#app .g-card.g-across:has(> .g-card.g-clear > .g-phone[style*="--g-small"]) > .g-card.g-clear > .g-card:not(.g-phone) {
+  background: #101018; border: 6px solid #1f1f29; border-radius: 20px; padding: 14px; gap: 8px; width: 200px; min-height: 250px; box-shadow: 0 24px 50px -20px #000;
+}
+#app .g-card.g-across:has(> .g-card.g-clear > .g-phone[style*="--g-small"]) > .g-card.g-clear:first-child > .g-card:not(.g-phone) { width: 380px; min-height: 230px; border-radius: 12px; }
+#app .g-card.g-across:has(> .g-card.g-clear > .g-phone[style*="--g-small"]) > .g-card.g-clear > .g-card .g-title { font-size: 16px !important; font-weight: 800; }
+#app .g-card.g-across:has(> .g-card.g-clear > .g-phone[style*="--g-small"]) > .g-card.g-clear > .g-card .g-text { font-size: 11px; }
+#app .g-card.g-across:has(> .g-card.g-clear > .g-phone[style*="--g-small"]) > .g-card.g-clear > .g-card .g-button { width: 100%; min-width: 0; box-sizing: border-box; min-height: 0; padding: 6px; font-size: 11px; }
+#app .g-card.g-across:has(> .g-card.g-clear > .g-card:not(.g-phone)) > .g-card.g-clear > .g-phone[style*="--g-small"] { width: 120px; flex-basis: 120px; min-height: 230px; border-radius: 24px; padding: 14px; }
+/* layout: site orbs, as in the mockup: a colored Card keeps its diagonal wash, and the orb is a clear glowing ball, 230px, in the top corner. */
+[data-layout="site"] #app .g-card.g-orb.g-tinted {
+  background: linear-gradient(140deg, color-mix(in srgb, var(--g-tint) 32%, transparent), color-mix(in srgb, var(--g-tint) 6%, transparent)), var(--g-glass);
+  border-color: color-mix(in srgb, var(--g-tint) 35%, transparent);
+}
+[data-layout="site"] #app .g-card.g-orb::before {
+  inset: auto; right: -70px; top: -70px; left: auto; width: 230px; height: 230px; border-radius: 50%; filter: none; opacity: .55;
+  background: radial-gradient(circle at 35% 35%, color-mix(in srgb, var(--g-tint, var(--g-accent)) 62%, #fff), color-mix(in srgb, var(--g-tint, var(--g-accent)) 45%, #2a3fb0) 60%, transparent 72%);
+}
+[data-layout="site"] #app .g-card.g-tinted:has(> .g-image.g-whole:only-child) { padding: 20px; }
