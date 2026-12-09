@@ -836,6 +836,45 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
 @media (max-width: 899.98px) {
   #app > .g-nav:not(.g-nav-top) a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: 66px; height: 52px; }
   #app > .g-nav:not(.g-nav-top) a svg { width: 20px; height: 20px; }
+  #app > .g-nav:not(.g-nav-top) a { text-decoration: none; font-family: var(--g-font); }
   #app > .g-nav:not(.g-nav-top) .g-nav-label { display: block; font-size: 11px; font-weight: 600; line-height: 1; white-space: nowrap; }
   #app > .g-nav:not(.g-nav-top) a[aria-current="page"] { width: 66px; background: color-mix(in srgb, var(--g-accent) 16%, transparent); color: var(--g-accent); }
 }
+/* layout: site, matched to Glide Studio's approved mockup (concepts/mockup) by measuring both at 1280px:
+   Apple's own font first, the mockup's night, ink and gray, a quiet teal and purple glow that stays put while the page scrolls,
+   40px page edges, 26px between parts, 40px section titles, bold card titles, filled tabs, and a phone panel without extra room. */
+[data-layout="site"] {
+  --g-font: -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto, sans-serif;
+  --g-huge: clamp(28px, 3.4vw, 40px);
+  --g-site: 1200px;
+}
+[data-layout="site"][data-theme="dark"], [data-layout="site"]:not([data-theme="light"]) { --g-bg: #07070b; --g-text: #f3f4f7; --g-muted: #9a9cab; --g-glass: rgba(255, 255, 255, 0.05); --g-glass-line: rgba(255, 255, 255, 0.09); }
+[data-layout="site"]:not([data-theme="light"]) body { background: var(--g-bg); }
+[data-layout="site"]:not([data-theme="light"]) #app > div > .g-screen {
+  background: radial-gradient(900px 520px at 0 0, rgba(0, 201, 167, 0.15), transparent 60%), radial-gradient(700px 520px at 100% 30%, rgba(122, 92, 255, 0.12), transparent 60%), var(--g-bg);
+  background-attachment: fixed;
+}
+[data-layout="site"] #app > div > .g-screen { gap: 26px; padding-inline: max(var(--g-space-5), (100% - var(--g-site)) / 2); }
+[data-layout="site"] #app > div > .g-screen > .g-title:not(:first-child), [data-layout="site"] #app > div > .g-screen > [data-when] > .g-title { margin-top: 8px; }
+[data-layout="site"] #app > div > .g-screen > .g-title { letter-spacing: -0.02em; line-height: 1.08; max-width: none; }
+[data-layout="site"] #app > div > .g-screen > .g-text { font-size: 16px; line-height: 1.55; }
+[data-layout="site"] #app .g-title { font-weight: 700; }
+[data-layout="site"] #app .g-title[style*="--g-huge"] { font-weight: 800; letter-spacing: -0.02em; line-height: 1.08; }
+[data-layout="site"] #app { --g-large: 22px; }
+[data-layout="site"] #app .g-title[style*="--g-normal"] { font-size: 17px !important; }
+[data-layout="site"] #app .g-card.g-story > .g-title { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.08; }
+[data-layout="site"] #app .g-list.g-swipe.g-tiles > li > .g-card, [data-layout="site"] #app .g-list.g-swipe.g-tiles > [data-each] > li > .g-card { padding: 20px; gap: 10px; }
+[data-layout="site"] #app .g-list.g-swipe.g-tiles .g-card > .g-image.g-icon { width: 52px; height: 52px; border-radius: 13px; }
+/* Tabs: a glass track with the chosen one filled. */
+[data-layout="site"] .g-choice:not(.g-tiles) { display: inline-flex; align-self: flex-start; gap: 4px; padding: 4px; margin: 0; border-radius: 999px; background: var(--g-glass); border: 1px solid var(--g-glass-line); }
+[data-layout="site"] .g-choice:not(.g-tiles) .g-pill { min-height: 0; padding: 8px 16px; font-size: 14px; border: 0; background: none; color: var(--g-muted); box-shadow: none; }
+[data-layout="site"] .g-choice:not(.g-tiles) .g-pill[aria-checked="true"] { background: var(--g-accent); color: #07070b; }
+/* A colored Card with words and a phone side by side: ordinary card padding, a 290px phone. */
+[data-layout="site"] #app .g-card.g-tinted.g-across:has(> .g-phone) { padding: 20px; }
+[data-layout="site"] #app .g-card.g-tinted.g-across > .g-phone { width: min(100%, 272px); flex: none; }
+[data-layout="site"] #app .g-card.g-code { font: 13px/1.7 ui-monospace, Menlo, monospace; padding: 14px 16px; }
+/* Two Buttons side by side in a popup share its width evenly, like two doors. */
+.g-sheet .g-card.g-across:has(> .g-button:first-child + .g-button:last-child) > .g-button { flex: 1 1 0; min-width: 0; white-space: normal; text-align: center; justify-content: center; }
+[data-layout="site"] #app .g-card.g-tinted.g-across:has(> .g-phone) > :not(.g-phone) { flex: 1 1 0; }
+[data-layout="site"] #app .g-card.g-tinted.g-across:has(> .g-phone) > .g-phone { margin-inline: calc((50% - 272px) / 2); }
+[data-layout="site"] #app .g-card:not(.g-phone, .g-run, .g-sheet) > .g-button:not(.g-sticky), [data-layout="site"] #app .g-card:not(.g-phone, .g-run, .g-sheet) > [data-when] > .g-button:not(.g-sticky) { align-self: flex-start; width: auto; }
