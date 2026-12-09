@@ -24,8 +24,10 @@ export const MODEL_WORDS = ["spin"];
  *  {drop} gives a Card, Button, Input, Badge or Sheet one sharp top-right corner like the tip of a drop, {outline} draws a Title's letters as outlines,
  *  {receipt} makes a Card a dashed receipt with a line under each row, {popup} opens a Sheet in the middle of the screen,
  *  {columns} puts a Card's parts in two columns on a wide screen, {orb} puts a soft glowing ball of the Card's color in its corner,
- *  {story} makes a Card a tall story: the glow, its first icon up in the corner, the headline, and its last row at the bottom. */
-export const LAYOUT_WORDS = ["icon", "row", "sticky", "clear", "round", "tiles", "whole", "code", "phone", "drop", "outline", "receipt", "popup", "columns", "orb", "story"];
+ *  {story} makes a Card a tall story: the glow, its first icon up in the corner, the headline, and its last row at the bottom,
+ *  {wide} shows a part only on a wide window (900px and up), for extras a phone has no room for,
+ *  {initials} makes a Badge of a name a round badge with its first letters, like "TA" for Tola Ade. */
+export const LAYOUT_WORDS = ["icon", "row", "sticky", "clear", "round", "tiles", "whole", "code", "phone", "drop", "outline", "receipt", "popup", "columns", "orb", "story", "wide", "initials"];
 export const STYLE_WORDS = [...SIZES, ...COLORS, "bold", "ghost", "private", ...MOTION_WORDS, ...MODEL_WORDS, ...LAYOUT_WORDS];
 export const ANIMATIONS = ["fade", "slide-up", "pop"];
 /** The word: settings inside { }, and the words each one takes. */
@@ -187,6 +189,7 @@ export function validate(program: A.Program): CheckReport {
           if (word === "receipt" && c.name !== "Card") report("warning", s, `receipt makes a Card look like a receipt, so it does nothing on ${c.name}. Put it on a Card.`);
           if (word === "popup" && c.name !== "Sheet") report("warning", s, `popup opens a Sheet in the middle of the screen, so it does nothing on ${c.name}. Write → Sheet {popup}.`);
           if ((word === "orb" || word === "story") && c.name !== "Card") report("warning", s, `${word} is a look for a Card, so it does nothing on ${c.name}. Put it on a Card.`);
+          if (word === "initials" && c.name !== "Badge") report("warning", s, `initials shows a name's first letters in a round badge, so it does nothing on ${c.name}. Write Badge(c.name) {initials}.`);
           if (word === "columns" && c.name !== "Card") report("warning", s, `columns puts a Card's parts in two columns, so it does nothing on ${c.name}. Put it on a Card.`);
           if (word === "flip" && c.name !== "Card") report("warning", s, `flip turns a Card over, so it does nothing on ${c.name}. Put it on a Card that holds two Cards: the front, then the back.`);
           if (word === "flip" && c.name === "Card" && c.args.filter((a) => a.kind === "Call" && a.name === "Card").length !== 2)

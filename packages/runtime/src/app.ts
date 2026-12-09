@@ -463,7 +463,7 @@ export function Card(o: Opts, kids: Node[]) {
   // A part with `if` counts as what it shows, so it lands in the same place whether it's showing yet or not.
   const kind = (k: Node) => !(k instanceof HTMLElement) ? "" : k.dataset.part ? k.dataset.part
     : k.classList.contains("g-title") ? "Title" : k.classList.contains("g-text") ? "Text"
-    : k.classList.contains("g-stars") ? "Stars" : k.classList.contains("g-badge") ? "Badge" : "";
+    : k.classList.contains("g-stars") ? "Stars" : k.classList.contains("g-initials") ? "" : k.classList.contains("g-badge") ? "Badge" : "";
   const kinds = kids.map(kind);
   let col: HTMLElement | null = null;
   kids.forEach((k, i) => {
@@ -511,7 +511,16 @@ function colorGlide(line: HTMLElement) {
 }
 export const Title = (text: Get<unknown>, o: Opts) => live(el("h2", "g-title", o), text);
 export const Text = (text: Get<unknown>, o: Opts) => live(el("p", "g-text", o), text);
-export const Badge = (text: Get<unknown>, o: Opts) => live(el("span", "g-badge", o), text);
+/** {initials}: "Tola Ade" → "TA" in a round badge, its color picked from the name so each person keeps theirs. */
+const initialsOf = (s: string) => s.trim().split(/\s+/).slice(0, 2).map((w) => [...w][0] ?? "").join("").toUpperCase();
+const hueOf = (s: string) => [...s].reduce((h, c) => (h * 31 + c.codePointAt(0)!) % 360, 7);
+export const Badge = (text: Get<unknown>, o: Opts) => {
+  if (!o.cls?.includes("g-initials")) return live(el("span", "g-badge", o), text);
+  const e = el("span", "g-badge", o);
+  e.setAttribute("aria-hidden", "true"); // the name is written beside it
+  effect(() => { const name = str(text()); e.textContent = initialsOf(name); e.style.setProperty("--g-initials-hue", String(hueOf(name))); });
+  return e;
+};
 /** Link("GitHub", to: "https://…"): words that open a web address in a new tab, or a screen here when it starts with /.
  *  With no address (an empty value), it hides itself. */
 export function Link(text: Get<unknown> | undefined, to: Get<unknown> | undefined, o: Opts, inside?: Node[]) {

@@ -36,6 +36,15 @@ describe("Code generator: Glide becomes plain JavaScript", () => {
     expect(r.code ?? "").toContain('"g-orb"');
     expect(compile('Text("a") {story}').problems.map((p) => p.message).join()).toContain("story is a look for a Card");
   });
+  it("{wide} shows a part only on a wide window", () => {
+    const r = compile('Screen(Home)\n  Card {clear, wide}\n    Text("a")\n  Text("b") {wide}');
+    expect(r.problems.filter((p) => p.level === "error")).toEqual([]);
+    expect(r.code ?? "").toContain('"g-wide"');
+  });
+  it("{initials} is a Badge look", () => {
+    expect(compile('Screen(Home)\n  Badge("Tola Ade") {initials}').code ?? "").toContain('"g-initials"');
+    expect(compile('Text("a") {initials}').problems.map((p) => p.message).join()).toContain("initials shows a name's first letters");
+  });
   it("Data(…, first: 3) asks the table for just three rows", () => {
     expect(compile('supabase: "https://x.supabase.co"\nsupabaseKey: "k"\nlatest is Data("comments", sort: at, newest, first: 3)').code ?? "").toContain('"first":"3"');
     expect(compile('latest is Data("comments", first: "a")').problems.map((p) => p.message).join()).toContain("first: takes a whole number");

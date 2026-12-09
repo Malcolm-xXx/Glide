@@ -85,6 +85,8 @@ export const WORD_HELP: Record<string, string> = {
   receipt: "on a Card: a dashed receipt, with a dotted line under each row inside it",
   popup: "on a Sheet: it opens in the middle of the screen as a popup, instead of sliding up from the bottom",
   orb: "on a Card: a soft glowing ball of the Card's color in its top corner. Color it like any Card: Card {purple, orb}",
+  initials: "on a Badge of a name: a round badge with its first letters (\"TA\" for Tola Ade), each person in their own color, for beside a comment",
+  wide: "shows a part only on a wide window (900px and up); a phone leaves it out, for extras a phone has no room for",
   story: "on a Card: a tall story card with a glow in its corner, its first icon floating up there, a big headline, and its last row (a Card {row, clear}) at the bottom",
   columns: "on a Card: its parts sit in two columns when the screen is wide, one under the other on a phone",
   phone: "on a Card: it looks like a phone, to show an app inside a page",

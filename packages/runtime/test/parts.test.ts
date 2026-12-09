@@ -91,3 +91,14 @@ describe("Screen(Lists, in: Learn)", () => {
     expect(lit()).toEqual(["Learn"]);
   });
 });
+
+describe("Badge(name) {initials}", () => {
+  it("shows a name's first letters in a round badge, beside the name in a row, hidden from screen readers", () => {
+    const phone = run('Screen(Home)\n  Card {row, clear}\n    Badge("tola ade") {initials}\n    Text("tola ade")\n  Badge("Ngozi") {initials}');
+    const b = [...phone.querySelectorAll(".g-initials")] as HTMLElement[];
+    expect(b.map((x) => x.textContent)).toEqual(["TA", "N"]);
+    expect(b[0]!.getAttribute("aria-hidden")).toBe("true");
+    expect(b[0]!.style.getPropertyValue("--g-initials-hue")).not.toBe("");
+    expect(b[0]!.parentElement!.classList.contains("g-col")).toBe(false); // it sits to the side, not in the words' column
+  });
+});

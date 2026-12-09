@@ -685,3 +685,8 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
 .g-card.g-story:has(> .g-image.g-icon) > .g-title, .g-card.g-story:has(> .g-image.g-icon) > .g-text { max-width: calc(100% - 92px); }
 /* inside a half of {columns} there's no room for two to a row: one Card per row */
 @media (min-width: 1100px) { #app .g-card.g-columns > .g-card .g-list.g-list.g-list:not(.g-swipe) { display: flex; flex-direction: column; } }
+
+/* {wide}: shown only on a wide window; a phone leaves it out. */
+@media (max-width: 899.98px) { #app .g-wide { display: none !important; } }
+/* {initials}: a name's first letters in a round badge, each person in their own color. */
+.g-badge.g-initials { flex: none; display: inline-grid; place-items: center; width: 34px; height: 34px; padding: 0; border-radius: 50%; font-size: 13px; font-weight: 700; letter-spacing: .02em; color: #fff; background: hsl(var(--g-initials-hue, 170) 45% 34%); border: 1px solid hsl(var(--g-initials-hue, 170) 50% 55% / .45); }
