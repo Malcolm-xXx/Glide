@@ -966,3 +966,10 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
 [data-layout="site"] #app .g-card.g-phone:has(> .g-image:only-child)::before { display: none; }
 [data-layout="site"] #app .g-card.g-phone > .g-image:only-child { aspect-ratio: auto; height: auto; border-radius: 0; }
 [data-layout="site"] #app .g-card.g-phone:not([style*="--g-small"]) { box-sizing: border-box; }
+/* layout: site rows and small words as in the mockup: 13px small text, card titles on a 1.55 line,
+   18px between Cards side by side, and shorter Cards centered in the row. */
+[data-layout="site"] #app { --g-small: 13px; }
+[data-layout="site"] #app .g-card:not(.g-story) > .g-title[style*="--g-normal"] { line-height: 1.55; }
+[data-layout="site"] #app .g-card.g-across.g-clear:has(> .g-card:not(.g-clear)) { gap: 18px; align-items: center; }
+[data-layout="site"] #app .g-card:not(.g-clear, .g-phone, .g-story, .g-code, .g-across) { gap: 10px; }
+[data-layout="site"] #app .g-card.g-columns > .g-card.g-story:first-child > .g-title { font-size: 28px; max-width: none; }
