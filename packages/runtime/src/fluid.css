@@ -652,6 +652,13 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
 /* Card {side}: the first part is a narrow menu that stays in view beside the rest, like a docs page; on a phone it sits on top. */
 .g-card.g-side { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--g-space-5); align-items: start; padding: 0; background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 .g-card.g-side > :first-child { padding: var(--g-space-3); }
+#app .g-card.g-side > :first-child .g-list.g-list.g-list.g-list { display: flex; flex-direction: column; gap: 2px; }
+#app .g-card.g-side > :first-child { gap: 6px; }
+#app .g-card.g-side { padding: 0; background: none; border: 0; box-shadow: none; }
+#app .g-card.g-side > .g-list.g-list.g-list.g-list { display: flex; flex-direction: column; }
+#app .g-card.g-side > :first-child .g-list .g-card { padding: 8px 12px; min-height: 0; border-radius: 12px 3px 12px 12px; }
+#app .g-card.g-side > :first-child .g-list .g-card .g-text { font-size: 14px; }
+#app .g-card.g-side > :first-child > .g-text:not(:first-child) { margin-top: 10px; }
 @media (min-width: 900px) {
   .g-card.g-side { grid-template-columns: 240px minmax(0, 1fr); column-gap: var(--g-space-6); }
   .g-card.g-side > :first-child { position: sticky; top: 84px; max-height: calc(100vh - 110px); overflow-y: auto; overscroll-behavior: contain; }
