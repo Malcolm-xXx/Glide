@@ -739,3 +739,11 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
 /* Nav(top, …) with a Button inside: the button sits at the end of the bar, like "Get started". */
 .g-nav-end { display: inline-flex; align-items: center; gap: var(--g-space-2); margin-left: var(--g-space-2); }
 .g-nav-end > .g-button { min-height: 38px; padding-inline: 18px; width: auto; }
+/* A narrow window: when the top bar's links don't fit, they slide sideways under a finger, and a Button in the bar stays pinned at the end. */
+@media (max-width: 899.98px) {
+  [data-layout="site"] #app > .g-nav.g-nav-top { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+  [data-layout="site"] #app > .g-nav.g-nav-top::-webkit-scrollbar { display: none; }
+  [data-layout="site"] #app > .g-nav.g-nav-top > * { flex: none; }
+  [data-layout="site"] #app > .g-nav.g-nav-top > .g-nav-end { position: sticky; right: 0; margin-left: 0; padding-left: var(--g-space-2); background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--g-bg) 92%, transparent) 14px); }
+  [data-layout="site"] #app > .g-nav.g-nav-top > .g-nav-end > .g-button { min-height: 34px; padding-inline: 14px; font-size: 14px; }
+}
