@@ -921,3 +921,8 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
 [data-layout="site"] #app .g-across > .g-card.g-phone:not([style*="--g-small"]) { flex: 0 0 290px; }
 /* A List whose rows are side-by-side Cards ({row}) gives each row the full width instead of two to a line. */
 #app .g-list.g-list.g-list.g-list:not(.g-swipe):has(> li > .g-card.g-across:only-child, > [data-each] > li > .g-card.g-across:only-child) { display: flex; flex-direction: column; }
+/* layout: site phones lean a little and glow teal underneath, as in the mockup: a still 2° turn, no movement. Small phones stay straight. */
+[data-layout="site"] #app .g-card.g-phone:not([style*="--g-small"], .g-slides-stage .g-phone) {
+  rotate: -2deg; border-color: #1a1a22;
+  box-shadow: 0 30px 60px -20px #000, 0 0 60px -10px rgba(0, 201, 167, 0.35);
+}
