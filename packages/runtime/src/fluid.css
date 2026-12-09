@@ -934,3 +934,10 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
 [data-layout="site"] #app .g-card.g-story.g-orb::before { -webkit-mask: none; mask: none; animation: none; }
 [data-layout="site"] #app .g-card.g-story:has(> .g-image.g-icon) > .g-text { max-width: none; }
 [data-layout="site"] #app .g-card.g-story:has(> .g-image.g-icon) > .g-title { max-width: none; padding-right: 80px; }
+/* layout: site keeps the mockup's equal halves for a story beside a phone, and a phone holding just a screenshot
+   has the mockup's thin frame: 7px, 36px corners, the picture filling it from the top. */
+@media (min-width: 900px) { [data-layout="site"] #app .g-card.g-columns:has(> .g-card.g-story:first-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 18px; } }
+[data-layout="site"] #app .g-card.g-phone:has(> .g-image:only-child) { padding: 0; border-width: 7px; border-radius: 36px; }
+[data-layout="site"] #app .g-card.g-phone:has(> .g-image:only-child)::before { display: none; }
+[data-layout="site"] #app .g-card.g-phone > .g-image:only-child { aspect-ratio: auto; height: auto; border-radius: 0; }
+[data-layout="site"] #app .g-card.g-phone:not([style*="--g-small"]) { box-sizing: border-box; }
