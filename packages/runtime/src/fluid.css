@@ -707,7 +707,7 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
 /* {wide}: shown only on a wide window; a phone leaves it out. */
 @media (max-width: 899.98px) { #app .g-wide { display: none !important; } }
 /* {initials}: a name's first letters in a round badge, each person in their own color. */
-.g-badge.g-initials { flex: none; display: inline-grid; place-items: center; width: 34px; height: 34px; padding: 0; border-radius: 50%; font-size: 13px; font-weight: 700; letter-spacing: .02em; color: #fff; background: hsl(var(--g-initials-hue, 170) 45% 34%); border: 1px solid hsl(var(--g-initials-hue, 170) 50% 55% / .45); }
+.g-badge.g-initials { flex: none; display: inline-grid; place-items: center; width: 26px; height: 26px; padding: 0; border-radius: 50%; font-size: 11px; font-weight: 700; letter-spacing: .02em; color: #fff; background: hsl(var(--g-initials-hue, 170) 45% 34%); border: 1px solid hsl(var(--g-initials-hue, 170) 50% 55% / .45); }
 /* A Meter in a Card {row}: its label keeps its size and the bar fills the rest, like a rating bar "5 ★ ▬▬▬". Rows of them sit close. */
 .g-across > .g-meter { flex: 1 1 auto; min-width: 48px; }
 .g-across:has(> .g-meter) > .g-col { flex: none; min-width: 2.2em; }
@@ -830,4 +830,11 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
 @media (prefers-reduced-motion: no-preference) {
   [data-motion="lively"] .g-card.g-story > .g-image.g-backdrop, [data-motion="lively"] .g-card.g-story > [data-when] > .g-image.g-backdrop { animation: g-poster 22s ease-in-out infinite alternate; }
   @keyframes g-poster { from { scale: 1.04; translate: 0 0; } to { scale: 1.2; translate: -4% -3%; } }
+}
+/* On a phone the bottom Nav names each icon under it, and the screen you're on is lit in the accent color. */
+@media (max-width: 899.98px) {
+  #app > .g-nav:not(.g-nav-top) a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: 66px; height: 52px; }
+  #app > .g-nav:not(.g-nav-top) a svg { width: 20px; height: 20px; }
+  #app > .g-nav:not(.g-nav-top) .g-nav-label { display: block; font-size: 11px; font-weight: 600; line-height: 1; white-space: nowrap; }
+  #app > .g-nav:not(.g-nav-top) a[aria-current="page"] { width: 66px; background: color-mix(in srgb, var(--g-accent) 16%, transparent); color: var(--g-accent); }
 }
