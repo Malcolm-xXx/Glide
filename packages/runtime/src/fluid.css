@@ -759,7 +759,7 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
 /* layout: site, closer to Glide Studio's approved mockup: a tighter, bolder giant headline, roomier Cards,
    a plain diagonal wash on colored Cards, small tiles, and bold Buttons with dark words. */
 [data-layout="site"] #app { --g-giant: clamp(40px, 5vw, 64px); }
-[data-layout="site"] #app .g-title.g-giant:not(.g-phone .g-title, .g-run .g-title) { font-weight: 800; line-height: 1.08; letter-spacing: -0.02em; }
+[data-layout="site"] #app .g-title[style*="--g-giant"]:not(.g-phone .g-title, .g-run .g-title) { font-weight: 800; line-height: 1.08; letter-spacing: -0.02em; }
 [data-layout="site"] #app { --g-card-pad: 20px; }
 [data-layout="site"] .g-phone, [data-layout="site"] .g-run { --g-card-pad: var(--g-space-4); }
 [data-layout="site"] #app .g-card.g-tinted:not(.g-story, .g-orb) {
