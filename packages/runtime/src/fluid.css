@@ -926,3 +926,11 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
   rotate: -2deg; border-color: #1a1a22;
   box-shadow: 0 30px 60px -20px #000, 0 0 60px -10px rgba(0, 201, 167, 0.35);
 }
+/* layout: site story Cards laid out like the mockup's: lines 10px apart from the top, the app's row at the foot,
+   a 62px icon 22px in from the corner, a 13px kicker, and only the headline kept clear of the icon. */
+[data-layout="site"] #app .g-card.g-story { min-height: 290px; box-sizing: border-box; justify-content: flex-start; gap: 10px; }
+[data-layout="site"] #app .g-card.g-story > .g-image.g-icon, [data-layout="site"] #app .g-card.g-story > [data-when] > .g-image.g-icon { right: 22px; top: 22px; width: 62px; height: 62px; border-radius: 16px; }
+[data-layout="site"] #app .g-card.g-story > .g-image.g-icon + .g-text, [data-layout="site"] #app .g-card.g-story > .g-text:first-child { font-size: 13px !important; }
+[data-layout="site"] #app .g-card.g-story.g-orb::before { -webkit-mask: none; mask: none; animation: none; }
+[data-layout="site"] #app .g-card.g-story:has(> .g-image.g-icon) > .g-text { max-width: none; }
+[data-layout="site"] #app .g-card.g-story:has(> .g-image.g-icon) > .g-title { max-width: none; padding-right: 80px; }
