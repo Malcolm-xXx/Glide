@@ -146,13 +146,13 @@ The address bar follows the screens: `/today` opens Today, refresh keeps you whe
 | `whole` | an Image shows the whole picture, uncropped, like a phone screenshot |
 | `drop` | one sharp top-right corner, like the tip of a drop, on a Card, Button, Input, Badge or Sheet. A Button with it also gets a small drop before its words: `Button("Get") {small, ghost, drop}`. Use it on your own parts, not on app icons, so icons keep their own shape |
 | `outline` on a Title | the letters are drawn as outlines in the accent color, for chart numbers: `Title(app.topRank) {outline}` |
-| `receipt` on a Card | a dashed receipt with a dotted line under each row inside it; a `Card {row}` inside is one line, its words on the left and the last part on the right |
+| `receipt` on a Card | a dashed receipt in 13px words with a dotted line under each row inside it; a `Card {row}` inside is one line, its words on the left and the last part on the right (a List there lines up on the right too) |
 | `outline` on a Title (rank) | in a `Card {row}` it makes a snug chart row: less padding and a 46 icon. Tiles in a `List(…, tiles)` have a 60 icon, the name right on its words and Get just under. A row of a Title and a Link (`New this week` · `See all`) is a section head: more room above, close to what it heads. Teal words (`Text(…) {teal}`) are a lighter teal on a dark theme so small text reads |
 | `live` on a Text | a small glowing dot in the accent color before the words, for a line about right now: `Text(today.date) {small, live}` |
 | `popup` on a Sheet | `→ Sheet {popup}` opens in the middle of the screen as a popup instead of sliding up from the bottom (add `drop` for the drop corner). Inside it, the Title is a small heading, a List of places sits on one grouped glass panel (a Toggle right after it joins the panel), Buttons side by side are tinted tiles, and a small Button last, like `Button("Done") {small}`, sits on the right and closes it |
-| `orb` on a Card | a soft glowing ball of the Card's color in its top corner, behind the parts: `Card {purple, orb}` for an app's header |
+| `orb` on a Card | a soft glowing ball of the Card's color in its top corner, behind the parts: `Card {purple, orb}` for an app's header. A row of Badges in it are glass pills 6px apart; a `{gray}` one is plain glass |
 | `story` on a Card | a tall story card: a glow in the colors of its first icon (it drifts like a moving picture with `motion: lively`), that icon floating up in the corner, a big headline, and its last row (a `Card {row, clear}` with the app and Get) at the bottom. Color it like any Card, `Card {teal, story}`, for a story without an icon |
-| `columns` on a Card | its parts sit in two columns when the window is wide (900px and up), one under the other on a phone: an app's details on the left and what people say on the right (in an app the left one is a little wider, 1.4 to 1). When the first part is a `story` Card, it takes two thirds of the width |
+| `columns` on a Card | its parts sit in two columns when the window is wide (900px and up), one under the other on a phone: an app's details on the left and what people say on the right (in an app the left one is a little wider, 1.4 to 1). When the first part is a `story` Card, it takes two thirds of the width. A page with columns beside the side menu is up to 1024px wide; other pages keep to 820px so lines stay easy to read |
 | `side` on a Card | its first part is a narrow menu that stays in view beside the rest when the window is wide (900px and up), and sits on top on a phone, like a docs page: `Card {side}` holding a `Card` of links, then the page |
 | `stay` on a Button in a Sheet | tapping it does its thing and the Sheet stays open, for a step before the last: `Button("Email me a code") {stay}` |
 | `backdrop` on an Image | inside a `Card {story}`, the picture fills the whole card behind the words, like a poster, darkened at the top and foot so the words stay easy to read; the app's row at the foot sits on frosted glass. With `motion: lively` the picture drifts and zooms slowly, like a moving picture: `Image(story.image) {backdrop}` |
@@ -237,6 +237,18 @@ In a `Card {row}`, a Meter fills the room beside its label, and rows of them sit
 Card {row, clear}
   Text("5 ★") {small, gray}
   Meter(app.fiveStars) {teal}
+```
+
+A `Card {clear}` holding only Meters is a stack of thin bars, 5px tall and 3px apart. Put it in a row beside a big number for a ratings summary:
+
+```
+Card {row, drop}
+  Card {clear}
+    Title(app.rating) {42}
+    Text(app.ratings " ratings") {small, gray}
+  Card {clear}
+    Meter(app.fiveStars) {amber}
+    Meter(app.fourStars) {amber}
 ```
 
 `has` asks if text holds other text (any case), or a list holds an item: `Card if app.name has search`, `Badge("Added") if installed has app`.

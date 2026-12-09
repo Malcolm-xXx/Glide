@@ -339,7 +339,7 @@
 .g-across > .g-col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .g-across > .g-col > * { overflow: hidden; text-overflow: ellipsis; }
 /* beside an Image in a row, a clear Card with a Title (a name, what it does, a Button under them) takes the room left, like a run of Titles and Texts */
-.g-across:has(> .g-image) > .g-card.g-clear:not(.g-across):has(> .g-title, > [data-when] > .g-title) { flex: 1 1 0; min-width: 0; gap: 2px; }
+.g-across:is(:has(> .g-image), :has(> [data-when] > .g-image), :has(> .g-badge.g-initials), :has(> [data-when] > .g-badge.g-initials)) > .g-card.g-clear:not(.g-across):has(> .g-title, > [data-when] > .g-title) { flex: 1 1 0; min-width: 0; gap: 2px; }
 .g-across:has(> .g-image) > .g-card.g-clear:not(.g-across):has(> .g-title) > .g-card.g-across { margin-top: 8px; }
 .g-across > .g-col > .g-badge, .g-across > .g-col > [data-when] > .g-badge, .g-across > .g-col > .g-stars, .g-across > .g-col > [data-when] > .g-stars { align-self: flex-start; margin-top: 2px; }
 .g-across > .g-badge, .g-across > [data-when] > .g-badge { align-self: center; }
@@ -436,10 +436,13 @@
   #app:has(> .g-nav:not(.g-nav-top)) .g-screen {
     --g-side: 100px;
     padding-top: 28px;
-    padding-left: calc(var(--g-side) + max(var(--g-space-6), (100% - var(--g-side) - 820px) / 2));
-    padding-right: max(var(--g-space-6), (100% - var(--g-side) - 820px) / 2);
+    --g-page: 820px;
+    padding-left: calc(var(--g-side) + max(var(--g-space-6), (100% - var(--g-side) - var(--g-page)) / 2));
+    padding-right: max(var(--g-space-6), (100% - var(--g-side) - var(--g-page)) / 2);
     padding-bottom: var(--g-space-8);
   }
+  /* a page with {columns} has two columns side by side, so it gets more room: 1024 wide, like the Drop preview's desktop pages */
+  #app:has(> .g-nav:not(.g-nav-top)) .g-screen:has(> .g-card.g-columns, > [data-when] > .g-card.g-columns) { --g-page: 1024px; }
   #app .g-sticky { bottom: 24px; }
   #app .g-button.g-sticky { align-self: center; min-width: 320px; }
   /* slides: two side by side instead of one big one */
@@ -695,7 +698,7 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
 @media (min-width: 900px) {
   .g-card.g-columns:has(> .g-card.g-story:first-child) { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); column-gap: 18px; }
   #app .g-card.g-columns > .g-card.g-story:first-child > .g-title { font-size: 36px; max-width: 14ch; }
-  .g-card.g-across > .g-card.g-wide:not(.g-clear) { flex: 0 1 320px; margin-left: auto; padding-block: 10px; }
+  .g-card.g-across > .g-card.g-wide:not(.g-clear) { flex: 0 1 300px; box-sizing: border-box; margin-left: auto; padding-block: 10px; }
 }
 .g-card.g-columns > .g-card.g-clear { padding: 0; }
 /* frosted glass stacked inside columns can stop browsers drawing whole rows, so glass in there is plain, a little more solid */
@@ -1036,13 +1039,13 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
 .g-card.g-receipt > :not(:last-child) { padding-bottom: 5px; margin-bottom: 5px; }
 .g-card.g-receipt > .g-card.g-across:first-child .g-title { font-size: 14px; }
 .g-card.g-receipt > .g-card.g-across > .g-list { flex: 1 1 auto; text-align: right; }
-.g-card.g-receipt > .g-card.g-across > .g-list li { padding: 0; }
+.g-card.g-receipt > .g-card.g-across > .g-list li { padding: 0; display: flex; justify-content: flex-end; text-align: right; }
 .g-card.g-receipt > .g-card.g-across > :first-child:not(:last-child) { flex: none; }
 
 /* a clear Card holding only Meters is a stack of thin bars, like the preview's rating bars: 5px tall, 3px apart */
 .g-card.g-clear:has(> .g-meter):not(:has(> :not(.g-meter, [data-when]))) { flex: 1 1 auto; gap: 3px; }
 .g-card.g-clear:has(> .g-meter):not(:has(> :not(.g-meter, [data-when]))) > .g-meter { height: 5px; }
-.g-card.g-across:has(> .g-card.g-clear > .g-meter) { flex-direction: row; align-items: center; gap: 14px; flex-wrap: nowrap; padding: 14px; }
+.g-card.g-across:has(> .g-card.g-clear > .g-meter) { display: flex; flex-direction: row; align-items: center; gap: 14px; flex-wrap: nowrap; padding: 14px; }
 .g-card.g-across:has(> .g-card.g-clear > .g-meter) > .g-card.g-clear { flex: 1 1 auto; min-width: 0; }
 .g-card.g-across:has(> .g-card.g-clear > .g-meter) > .g-card.g-clear:has(> .g-title) { flex: none; gap: 0; }
 .g-card.g-across:has(> .g-card.g-clear > .g-meter) > .g-card.g-clear > .g-title { line-height: 1; }
@@ -1054,3 +1057,7 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
    and a closing Card (a huge Title, words, a Button) spaces them 26px apart. */
 [data-layout="site"] #app .g-across > .g-card > .g-image.g-whole:only-child { width: 340px; height: 340px; max-width: 100%; align-self: center; }
 [data-layout="site"] #app .g-card:has(> .g-title[style*="--g-huge"]):has(> .g-button):not(:has(> .g-meter)) { gap: 26px; }
+
+/* the front of a {flip} Card laid out as a row (like the preview's maker row): centred, a 42px picture or initials */
+.g-flip-inner > .g-card.g-across { align-items: center; }
+.g-flip-inner > .g-card.g-across > .g-badge.g-initials, .g-flip-inner > .g-card.g-across > [data-when] > .g-badge.g-initials { width: 42px; height: 42px; font-size: 14px; }

@@ -102,7 +102,7 @@ export const WORD_HELP: Record<string, string> = {
   soft: "Light(soft): gentle light from every side",
   orbit: "Camera(orbit): drag to turn, pinch to zoom",
   still: "Camera(still): it stays where it is",
-  flip: "tap to turn the Card over: the first Card inside is the front, the second the back",
+  flip: "tap to turn the Card over: the first Card inside is the front, the second the back (a row on the front is centred, with 42px initials)",
   depth: "floats above the screen and drifts as you scroll",
   swipe: "swipe: show the list as slides you swipe through",
   back: "go back to the screen before",
