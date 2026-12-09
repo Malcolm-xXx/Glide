@@ -656,6 +656,7 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
 #app .g-card.g-side > :first-child { gap: 6px; }
 #app .g-card.g-side { padding: 0; background: none; border: 0; box-shadow: none; }
 #app .g-card.g-side > .g-list.g-list.g-list.g-list { display: flex; flex-direction: column; }
+#app .g-card.g-side > :not(:first-child) .g-list.g-list.g-list.g-list:not(.g-swipe, .g-tiles) { display: flex; flex-direction: column; gap: 4px; }
 #app .g-card.g-side > :first-child .g-list .g-card { padding: 8px 12px; min-height: 0; border-radius: 12px 3px 12px 12px; }
 #app .g-card.g-side > :first-child .g-list .g-card .g-text { font-size: 14px; }
 #app .g-card.g-side > :first-child > .g-text:not(:first-child) { margin-top: 10px; }
