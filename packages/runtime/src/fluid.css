@@ -652,6 +652,9 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
 .g-card.g-columns { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; }
 @media (min-width: 900px) { .g-card.g-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--g-space-6); } }
 .g-card.g-columns > .g-card.g-clear { padding: 0; }
+/* frosted glass stacked inside columns can stop browsers drawing whole rows, so glass in there is plain, a little more solid */
+.g-card.g-columns .g-card:not(.g-clear), .g-card.g-columns .g-button, .g-card.g-columns .g-badge { -webkit-backdrop-filter: none; backdrop-filter: none; }
+.g-card.g-columns .g-card:not(.g-clear, .g-tinted, .g-receipt) { background: color-mix(in srgb, var(--g-raised) 55%, transparent); }
 /* an outlined number on its own in a {row} stays its own width, so the app beside it keeps its place */
 .g-across > .g-col:has(> .g-title.g-outline:only-child) { flex: none; min-width: 1.6em; }
 /* a receipt line: the label on the left, the value on the right; listed items sit close together */
@@ -667,12 +670,18 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
   content: ""; position: absolute; right: -60px; top: -60px; width: 220px; height: 220px; border-radius: 50%; pointer-events: none;
   background: radial-gradient(circle, color-mix(in srgb, var(--g-tint, var(--g-accent)) 80%, transparent), transparent 66%); opacity: .45;
 }
-.g-card.g-story::before { right: -40px; top: -40px; opacity: .85;
-  background: radial-gradient(circle at 35% 35%, color-mix(in srgb, var(--g-tint, var(--g-accent)) 55%, #fff), var(--g-tint, var(--g-accent)) 58%, transparent 72%); }
+.g-card.g-story::before { right: -40px; top: -40px;
+  background: radial-gradient(circle at 35% 35%, color-mix(in srgb, var(--g-tint, var(--g-accent)) 70%, #fff), color-mix(in srgb, var(--g-tint, var(--g-accent)) 45%, #3b2ccf) 55%, transparent 72%); opacity: .6; }
 .g-card.g-orb > *, .g-card.g-story > * { position: relative; }
 .g-card.g-story { min-height: 250px; justify-content: space-between; gap: var(--g-space-1); }
 .g-card.g-story > .g-image.g-icon, .g-card.g-story > [data-when] > .g-image.g-icon { position: absolute; right: 26px; top: 34px; }
-.g-card.g-story > .g-title { font-size: 26px; line-height: 1.1; max-width: 13ch; }
+.g-card.g-story > .g-title { font-size: 25px; line-height: 1.1; max-width: 13ch; }
 .g-card.g-story > .g-card:last-child, .g-card.g-story > :last-child > .g-card { margin-top: auto; }
 .g-card.g-story > .g-text:first-child, .g-card.g-story > .g-badge:first-child { color: color-mix(in srgb, var(--g-tint, var(--g-accent)) 60%, #fff); }
 /* a story beside other stories on a wide window: shorter, without the floating icon */
+/* List(…, tiles) of Cards: small tiles of one width, like an app shelf */
+.g-list.g-swipe.g-tiles > li > .g-card, .g-list.g-swipe.g-tiles > [data-each] > li > .g-card { width: 156px; box-sizing: border-box; height: 100%; }
+/* in a story with its icon up in the corner, the words keep clear of the icon */
+.g-card.g-story:has(> .g-image.g-icon) > .g-title, .g-card.g-story:has(> .g-image.g-icon) > .g-text { max-width: calc(100% - 92px); }
+/* inside a half of {columns} there's no room for two to a row: one Card per row */
+@media (min-width: 1100px) { #app .g-card.g-columns > .g-card .g-list.g-list.g-list:not(.g-swipe) { display: flex; flex-direction: column; } }
