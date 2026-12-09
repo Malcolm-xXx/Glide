@@ -857,7 +857,7 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
   @keyframes g-story-light { 0%, 70% { background-position: 130% 0; } 100% { background-position: -30% 0; } }
 }
 /* Image {backdrop} in a Card {story}: the picture fills the card like a poster, under a soft shade at the top and foot,
-   and the app's row at the foot sits on frosted glass. With motion: lively the picture drifts and zooms slowly. */
+   and the app's row at the foot sits straight on the picture's dark foot, with no box around it. With motion: lively the picture drifts and zooms slowly. */
 .g-card.g-story:has(> .g-backdrop, > [data-when] > .g-backdrop) { min-height: 330px; }
 .g-card.g-story > .g-image.g-backdrop, .g-card.g-story > [data-when] > .g-image.g-backdrop {
   position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; border-radius: 0; z-index: 0; margin: 0; background: none; box-shadow: none;
@@ -869,10 +869,7 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
 }
 .g-card.g-story:has(> .g-backdrop, > [data-when] > .g-backdrop) > :not(.g-backdrop):not(:has(> .g-backdrop)) { z-index: 2; }
 .g-card.g-story:has(> .g-backdrop, > [data-when] > .g-backdrop) > .g-title { font-size: 25px; text-shadow: 0 2px 18px rgb(0 0 0 / .45); }
-.g-card.g-story:has(> .g-backdrop, > [data-when] > .g-backdrop) > .g-card.g-clear:last-child {
-  padding: 10px 12px; border-radius: var(--g-radius-card); background: rgb(18 18 26 / .55);
-  -webkit-backdrop-filter: blur(18px) saturate(150%); backdrop-filter: blur(18px) saturate(150%); border: 1px solid rgb(255 255 255 / .1);
-}
+.g-card.g-story:has(> .g-backdrop, > [data-when] > .g-backdrop) > .g-card.g-clear:last-child { padding: 0; background: none; border: 0; }
 @media (prefers-reduced-motion: no-preference) {
   [data-motion="lively"] .g-card.g-story > .g-image.g-backdrop, [data-motion="lively"] .g-card.g-story > [data-when] > .g-image.g-backdrop { animation: g-poster 22s ease-in-out infinite alternate; }
   @keyframes g-poster { from { scale: 1.04; translate: 0 0; } to { scale: 1.2; translate: -4% -3%; } }
