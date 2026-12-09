@@ -973,3 +973,23 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
 [data-layout="site"] #app .g-card.g-across.g-clear:has(> .g-card:not(.g-clear)) { gap: 18px; align-items: center; }
 [data-layout="site"] #app .g-card:not(.g-clear, .g-phone, .g-story, .g-code, .g-across) { gap: 10px; }
 [data-layout="site"] #app .g-card.g-columns > .g-card.g-story:first-child > .g-title { font-size: 28px; max-width: none; }
+/* layout: site, measured part by part against Glide Studio's mockup:
+   the giant headline's column spaced 26px, links and teal badges in the light teal, and the computer, tablet and
+   phone frames at their full sizes with border and padding inside them, labels 12px and 6px under each. */
+[data-layout="site"] #app .g-card.g-clear:has(> .g-title[style*="--g-giant"]) { gap: 26px; }
+[data-layout="site"] #app .g-link { color: #5cf2d6; font-weight: 700; }
+[data-layout="site"] #app .g-badge[style*="--g-teal"] { font-size: 12px; font-weight: 600; padding: 4px 10px; color: #5cf2d6; background: rgba(0, 201, 167, 0.14); }
+[data-layout="site"] #app .g-card.g-across:has(> .g-card.g-clear > .g-phone[style*="--g-small"]) > .g-card.g-clear { gap: 6px; }
+[data-layout="site"] #app .g-card.g-across:has(> .g-card.g-clear > .g-phone[style*="--g-small"]) > .g-card.g-clear > .g-card { box-sizing: border-box; }
+[data-layout="site"] #app .g-card.g-across:has(> .g-card.g-clear > .g-phone[style*="--g-small"]) > .g-card.g-clear > .g-text { font-size: 12px !important; }
+/* layout: site Slides show each picture whole, as the mockup does: a screenshot fills the width at its own shape,
+   a {whole} picture is at most 340px and centered; the dots sit 10px under, 6px apart. */
+[data-layout="site"] #app .g-slides .g-card > .g-image { height: auto; max-height: 343px; aspect-ratio: auto; object-fit: cover; object-position: top; border-radius: 12px; }
+[data-layout="site"] #app .g-slides .g-card > .g-image.g-whole { width: 100%; max-width: 340px; align-self: center; border-radius: 0; object-fit: contain; }
+[data-layout="site"] #app .g-slides { gap: 10px; }
+[data-layout="site"] #app .g-slides-dots { gap: 6px; }
+[data-layout="site"] #app .g-card.g-across:has(> .g-card.g-clear > .g-phone[style*="--g-small"]) .g-title { line-height: 1.55; }
+[data-layout="site"] #app .g-card > .g-button.g-button:not(.g-sticky) { min-width: 0; gap: 8px; }
+[data-layout="site"] #app .g-button.g-drop::before { width: 9px; height: 11px; }
+[data-layout="site"] #app .g-card.g-drop { border-top-right-radius: 5px; }
+[data-layout="site"] #app .g-across > .g-col > .g-title[style*="--g-normal"] { line-height: 1.55; }
