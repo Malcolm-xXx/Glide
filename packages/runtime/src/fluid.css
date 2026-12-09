@@ -1078,3 +1078,12 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
 [data-layout="site"] #app .g-screen > .g-card.g-across:has(> .g-title[style*="--g-huge"]:only-child) + .g-text { margin-bottom: 16px; }
 [data-layout="site"] #app .g-card.g-across:has(> .g-card > .g-badge.g-sign) .g-title { line-height: 1.55; }
 [data-layout="site"] #app .g-screen > .g-card.g-across:has(> .g-col > .g-title[style*="--g-huge"]) + .g-text { margin: 16px 0; }
+/* layout: site News measured against the mockup: the top post's words spaced 26px apart and its link a drop
+   button; the posts below two to a row 18px apart, each title on a 1.55 line */
+[data-layout="site"] #app .g-across > .g-card.g-orb + .g-card.g-clear > .g-title[style*="--g-huge"] + .g-text { margin: 14px 0; }
+[data-layout="site"] #app .g-across > .g-card.g-orb + .g-card.g-clear > .g-link { display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; background: #00c9a7; color: #07070b; font-size: 15px; font-weight: 700; line-height: 1.55; padding: 12px 22px; border-radius: 999px 5px 999px 999px; text-decoration: none; }
+[data-layout="site"] #app .g-across > .g-card.g-orb + .g-card.g-clear > .g-link::before { content: ""; flex: none; width: 9px; height: 11px; background: currentColor; clip-path: polygon(50% 0, 100% 55%, 100% 100%, 0 100%, 0 55%); border-radius: 0 0 4px 4px; }
+[data-layout="site"] #app .g-list.g-list:not(.g-swipe):has(> li > li > .g-card.g-drop) { gap: 18px; align-items: start; }
+[data-layout="site"] #app .g-list:not(.g-swipe) > li > li:has(> .g-card.g-drop:only-child), [data-layout="site"] #app .g-list > li > li:has(> .g-card.g-across > .g-card.g-orb) { padding: 0; align-items: start; }
+[data-layout="site"] #app .g-list:not(.g-swipe) > li > li > .g-card.g-drop > .g-title[style*="--g-large"] { line-height: 1.55; }
+[data-layout="site"] #app [data-part="List"]:has(> .g-list:not(.g-swipe) > li > li > .g-card:is(.g-drop, .g-across.g-clear)) + [data-part="Title"] > .g-title[style*="--g-huge"] { margin-top: 0; }
