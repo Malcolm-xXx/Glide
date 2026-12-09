@@ -43,7 +43,7 @@ Nav(bottom, Home → /, Apps → /apps, Saved → /saved, Profile → /profile)
 signedIn is false
 ```
 
-With `layout: site`, the bar shows the app's icon and name (just the icon on a narrow phone) and each Nav word as plain text. A picture placed straight on a Screen is a wide banner that fades into the page at its foot; a picture at the top of a Card is a 3 by 2 photo. Each part of a page glides up into place as it scrolls into view, Cards in a row one after another, and glass Cards glow softly at their edge under the mouse. Nothing to write; a phone set to reduce motion skips it.
+With `layout: site`, the bar shows the app's icon and name (just the icon on a narrow phone) and each Nav word as plain text. A picture placed straight on a Screen is a wide banner that fades into the page at its foot; a picture at the top of a Card is a 3 by 2 photo. What's in view when a page opens shows at once, and each part below glides up into place as it scrolls into view, Cards in a row one after another, and glass Cards glow softly at their edge under the mouse. Nothing to write; a phone set to reduce motion skips it.
 
 **A button in the top bar.** Put a Button on the line below a top Nav and it sits at the end of the bar on every page, like a "Get started" button:
 

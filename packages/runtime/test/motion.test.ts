@@ -71,6 +71,19 @@ describe("Motion in the runtime", () => {
     await Promise.resolve();
     expect(phone.querySelector<HTMLElement>(".g-card")!.style.getPropertyValue("--g-icon")).toContain("icons/orbit.png");
   });
+  it("layout: site: what's already in view when a page opens shows at once, without waiting for a scroll", async () => {
+    (globalThis as any).IntersectionObserver = class { observe() {} unobserve() {} };
+    const rect = Element.prototype.getBoundingClientRect;
+    Element.prototype.getBoundingClientRect = function () { return { top: 10, bottom: 200, left: 0, right: 100, width: 100, height: 190, x: 0, y: 10, toJSON() {} } as DOMRect; };
+    document.documentElement.dataset.layout = "site";
+    try {
+      const { phone } = run('Screen(Home)\n  Title("Hi") {giant}');
+      await new Promise((r) => setTimeout(r, 60));
+      const part = phone.querySelector<HTMLElement>(".g-screen > .g-reveal")!;
+      expect(part.classList.contains("g-shown")).toBe(true);
+      expect(part.classList.contains("g-now")).toBe(true);
+    } finally { Element.prototype.getBoundingClientRect = rect; delete document.documentElement.dataset.layout; delete (globalThis as any).IntersectionObserver; }
+  });
   it("Slides(every: 5) fades from one Card to the next by itself, waits while the mouse is on it, and its dots jump", () => {
     vi.useFakeTimers();
     try {

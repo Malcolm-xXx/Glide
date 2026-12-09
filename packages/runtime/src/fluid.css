@@ -30,7 +30,7 @@
   border: 1px solid var(--g-glass-line);
   border-radius: var(--g-radius-card);
   box-shadow: var(--g-shadow), var(--g-glass-shine);
-  padding: var(--g-space-4);
+  padding: var(--g-card-pad, var(--g-space-4));
   display: flex; flex-direction: column; gap: var(--g-space-3);
 }
 
@@ -750,7 +750,23 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
 }
 /* List(…, tiles) on a wide window: three wide tiles fill the row, like the shelf in the Drop preview; the rest slide in sideways. */
 @media (min-width: 900px) {
-  #app .g-list.g-swipe.g-tiles > li:not([data-each]), #app .g-list.g-swipe.g-tiles > [data-each] > li { flex: 0 0 calc((100% - 2 * var(--g-space-3)) / 3); }
-  #app .g-list.g-swipe.g-tiles > li > .g-card, #app .g-list.g-swipe.g-tiles > [data-each] > li > .g-card { width: 100%; padding: 14px 16px; gap: 6px; }
-  #app .g-list.g-swipe.g-tiles .g-card > .g-button { align-self: flex-start; margin-top: 6px; }
+  [data-layout="app"] #app .g-list.g-swipe.g-tiles > li:not([data-each]), [data-layout="app"] #app .g-list.g-swipe.g-tiles > [data-each] > li { flex: 0 0 calc((100% - 2 * var(--g-space-3)) / 3); }
+  [data-layout="app"] #app .g-list.g-swipe.g-tiles > li > .g-card, [data-layout="app"] #app .g-list.g-swipe.g-tiles > [data-each] > li > .g-card { width: 100%; padding: 14px 16px; gap: 6px; }
+  [data-layout="app"] #app .g-list.g-swipe.g-tiles .g-card > .g-button { align-self: flex-start; margin-top: 6px; }
 }
+/* Parts already in view when a page opens show at once, without gliding. */
+#app .g-reveal.g-now, #app .g-reveal.g-now > * { transition: none !important; }
+/* layout: site, closer to Glide Studio's approved mockup: a tighter, bolder giant headline, roomier Cards,
+   a plain diagonal wash on colored Cards, small tiles, and bold Buttons with dark words. */
+[data-layout="site"] #app { --g-giant: clamp(40px, 5vw, 64px); }
+[data-layout="site"] #app .g-title.g-giant:not(.g-phone .g-title, .g-run .g-title) { font-weight: 800; line-height: 1.08; letter-spacing: -0.02em; }
+[data-layout="site"] #app { --g-card-pad: 20px; }
+[data-layout="site"] .g-phone, [data-layout="site"] .g-run { --g-card-pad: var(--g-space-4); }
+[data-layout="site"] #app .g-card.g-tinted:not(.g-story, .g-orb) {
+  background: linear-gradient(140deg, color-mix(in srgb, var(--g-tint) 32%, transparent), color-mix(in srgb, var(--g-tint) 6%, transparent)), var(--g-glass);
+  border-color: color-mix(in srgb, var(--g-tint) 35%, transparent);
+}
+[data-layout="site"] #app .g-list.g-swipe.g-tiles > li:not([data-each]), [data-layout="site"] #app .g-list.g-swipe.g-tiles > [data-each] > li { flex: 0 0 auto; }
+[data-layout="site"] #app .g-list.g-swipe.g-tiles > li > .g-card, [data-layout="site"] #app .g-list.g-swipe.g-tiles > [data-each] > li > .g-card { width: 170px; }
+[data-layout="site"] .g-button:not(.g-ghost, .g-compact) { font-size: 15px; padding: 12px 22px; min-height: 0; }
+[data-layout="site"] .g-button { --g-on-accent: #07070b; font-weight: 700; }

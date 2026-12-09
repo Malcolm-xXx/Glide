@@ -438,11 +438,23 @@ function reveal(screen: HTMLElement) {
   revealer ??= new IntersectionObserver((all) => {
     for (const x of all) if (x.isIntersecting) { x.target.classList.add("g-shown"); revealer!.unobserve(x.target); }
   }, { threshold: 0.08, rootMargin: "0px 0px -40px 0px" });
+  const parts: HTMLElement[] = [];
   for (const part of Array.from(screen.children)) {
     if (!(part instanceof HTMLElement) || part.classList.contains("g-on-scroll")) continue;
     part.classList.add("g-reveal");
+    parts.push(part);
     revealer.observe(part);
   }
+  // What's already in view when the page opens shows at once; only what scrolls in later glides up.
+  let tries = 0;
+  const inView = () => {
+    if (!screen.isConnected) { if (++tries < 120) requestAnimationFrame(inView); return; }
+    for (const p of parts) {
+      const r = p.getBoundingClientRect();
+      if (r.top < innerHeight && r.bottom > 0) { p.classList.add("g-shown", "g-now"); revealer!.unobserve(p); }
+    }
+  };
+  if (typeof requestAnimationFrame === "function") requestAnimationFrame(inView);
   return screen;
 }
 export function Card(o: Opts, kids: Node[]) {
