@@ -1050,3 +1050,7 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
 [data-layout="site"] #app .g-code .g-code-line { padding-left: 0; text-indent: 0; }
 [data-layout="site"] #app .g-card.g-tinted.g-across > .g-phone.g-phone:not([style*="--g-small"]) { width: 290px; }
 [data-layout="site"] #app .g-code > .g-text::before { display: none; }
+/* layout: site "Meet Ray" and "Your turn", measured against the mockup: a picture alone in a Card beside words is 340px,
+   and a closing Card (a huge Title, words, a Button) spaces them 26px apart. */
+[data-layout="site"] #app .g-across > .g-card > .g-image.g-whole:only-child { width: 340px; height: 340px; max-width: 100%; align-self: center; }
+[data-layout="site"] #app .g-card:has(> .g-title[style*="--g-huge"]):has(> .g-button):not(:has(> .g-meter)) { gap: 26px; }
