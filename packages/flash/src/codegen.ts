@@ -88,7 +88,7 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
   const where = () => `${q(conf.supabase ?? "")}, ${q(conf.supabaseKey ?? "")}`;
   const asks = (a: A.SingleAction): a is A.SetValue & { value: A.Call } => a.kind === "Set" && a.value.kind === "Call" && a.value.name === "Ask";
   const plugged = new Set((program.actions ?? []).map((a) => a.name));
-  const waits = (a: A.SingleAction) => (a.kind === "Call" && plugged.has(a.name)) || (a.kind === "Do" && ACCOUNT.includes(a.name)) || (a.kind === "Call" && ["Add", "Save", "Change", "Delete"].includes(a.name)) || asks(a);
+  const waits = (a: A.SingleAction) => (a.kind === "Call" && plugged.has(a.name)) || (a.kind === "Call" && a.name === "Notify" && a.args.some((x) => x.kind === "NamedArg")) || (a.kind === "Do" && ACCOUNT.includes(a.name)) || (a.kind === "Call" && ["Add", "Save", "Change", "Delete"].includes(a.name)) || asks(a);
   const step = (a: A.SingleAction): string => {
     switch (a.kind) {
       case "Route": return `$.go(${q(a.path)}${a.with ? `, ${value(a.with)}` : ""})`;

@@ -1233,18 +1233,20 @@ export function nextTime(said: string, now = new Date()): Date | undefined {
   if (at.getTime() <= now.getTime()) at.setDate(at.getDate() + 1);
   return at;
 }
-const kept = (): Reminder[] => { try { return JSON.parse(keep?.getItem(REMINDERS) ?? "[]") as Reminder[]; } catch { return []; } };
-const keepAll = (list: Reminder[]) => { try { keep?.setItem(REMINDERS, JSON.stringify(list)); } catch { /* private window */ } };
+let remembered: Reminder[] = []; // kept here too, for a phone that won't keep anything
+const store = () => (typeof localStorage === "object" ? localStorage : undefined);
+const reminders = (): Reminder[] => { try { const s = store()?.getItem(REMINDERS); return s ? JSON.parse(s) as Reminder[] : remembered; } catch { return remembered; } };
+const keepReminders = (list: Reminder[]) => { remembered = list; try { store()?.setItem(REMINDERS, JSON.stringify(list)); } catch { /* private window */ } };
 function due(r: Reminder) {
   const t = setTimeout(() => {
     timers.delete(t);
-    keepAll(kept().filter((x) => !(x.when === r.when && x.title === r.title && x.words === r.words)));
+    keepReminders(reminders().filter((x) => !(x.when === r.when && x.title === r.title && x.words === r.words)));
     void notify(r.title, r.words);
   }, Math.max(0, r.when - Date.now()));
   timers.add(t);
 }
 /** Set the reminders the phone kept going again when the app opens; any that came due while it was closed show now. */
-export function resumeReminders() { timers.forEach(clearTimeout); timers.clear(); kept().forEach(due); }
+export function resumeReminders() { timers.forEach(clearTimeout); timers.clear(); reminders().forEach(due); }
 export async function notifyLater(title: string, words: string, later: { in?: unknown; at?: unknown }) {
   const now = Date.now();
   const wait = later.in !== undefined ? waitFor(String(later.in)) : undefined;
@@ -1255,7 +1257,7 @@ export async function notifyLater(title: string, words: string, later: { in?: un
   const N = typeof window !== "undefined" ? (window as { Notification?: typeof Notification }).Notification : undefined;
   if (N?.permission === "default") { try { await N.requestPermission(); } catch { /* asked again when it's due */ } }
   const r = { title, words, when };
-  keepAll([...kept(), r]);
+  keepReminders([...reminders(), r]);
   due(r);
   const clock = new Date(when).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
   toast(when - now < 864e5 && new Date(when).getDate() === new Date(now).getDate() ? `Reminder set for ${clock}` : `Reminder set for ${new Date(when).toLocaleDateString([], { weekday: "long" })} at ${clock}`);

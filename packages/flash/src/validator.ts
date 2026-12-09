@@ -494,6 +494,21 @@ export function validate(program: A.Program): CheckReport {
           const said = a.args.filter((x) => x.kind !== "NamedArg");
           if (!said.length) report("error", a, `Notify needs at least a title, like → Notify("Water", "Time for a glass").`);
           for (const x of said) value(x as A.Expr, scope);
+          const named = a.args.filter((x): x is A.NamedArg => x.kind === "NamedArg");
+          for (const n of named) {
+            if (n.name !== "in" && n.name !== "at") { report("error", n, `Notify doesn't take "${n.name}:". It takes in: for a wait, like in: "30 minutes", or at: for a time, like at: "9:00".`); continue; }
+            value(n.value, scope);
+            const v = n.value.kind === "Text" ? n.value.value : undefined;
+            if (v === undefined) continue;
+            if (n.name === "in" && !/^\s*\d+(?:\.\d+)?\s*(seconds?|secs?|minutes?|mins?|hours?|hrs?|days?|weeks?)\s*$/i.test(v))
+              report("error", n.value, `"${v}" isn't a wait Glide knows. Write a number and seconds, minutes, hours, days or weeks, like in: "30 minutes".`);
+            if (n.name === "at") {
+              const m = /^\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\s*$/i.exec(v);
+              if (!m || Number(m[2] ?? 0) > 59 || Number(m[1]) > (m[3] ? 12 : 23) || (m[3] && Number(m[1]) === 0))
+                report("error", n.value, `"${v}" isn't a time Glide knows. Write it like a clock, like at: "9:00", "21:30" or "9pm".`);
+            }
+          }
+          if (named.filter((n) => n.name === "in" || n.name === "at").length > 1) report("error", named[1]!, `Notify takes in: or at:, not both. Pick one: a wait, or a time.`);
           return;
         }
         return a.name === "Add" || a.name === "Save" ? addRow(a, scope) : a.name === "Change" || a.name === "Delete" ? editRow(a, scope) : call(a, scope);

@@ -343,7 +343,8 @@ List(each app in apps if app.name has search)
 | `→ count is count + 1` | change a value |
 | `→ Toast("Saved!")` | show a pop-up message |
 | `→ Sheet( ... )` | open a bottom drawer |
-| `→ Notify("Water", "Time for a glass")` | a notification on the phone, from the app itself. The first time, the phone asks if it may; if it can't or isn't allowed, the words show as a Toast. Messages sent later or from a server are still to come |
+| `→ Notify("Water", "Time for a glass")` | a notification on the phone, from the app itself. The first time, the phone asks if it may; if it can't or isn't allowed, the words show as a Toast. Messages from a server are still to come |
+| `→ Notify("Water", "Time for a glass", in: "30 minutes")` | a reminder later: `in:` takes a number and seconds, minutes, hours, days or weeks; `at: "9:00"` (or `"9pm"`) is the next time the clock says that. A Toast says when it's set. The phone keeps it: on time while the app is open, and the moment the app opens again if it was closed |
 | `→ back` | go back |
 | `→ install[app]` | add the app to `installed`; its icon flies to the My Apps tab |
 | `→ open[app]` | open the app's own site (`app.url`), where it installs itself |
