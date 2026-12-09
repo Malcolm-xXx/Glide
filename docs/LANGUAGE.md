@@ -139,6 +139,7 @@ The address bar follows the screens: `/today` opens Today, refresh keeps you whe
 | `orb` on a Card | a soft glowing ball of the Card's color in its top corner, behind the parts: `Card {purple, orb}` for an app's header |
 | `story` on a Card | a tall story card: the glow in its corner, its first icon floating up there, a big headline, and its last row (a `Card {row, clear}` with the app and Get) at the bottom. Color it like any Card: `Card {teal, story}` |
 | `columns` on a Card | its parts sit in two columns when the window is wide (900px and up), one under the other on a phone: an app's details on the left and what people say on the right |
+| `stay` on a Button in a Sheet | tapping it does its thing and the Sheet stays open, for a step before the last: `Button("Email me a code") {stay}` |
 | `initials` on a Badge | `Badge(c.name) {initials}` shows a name's first letters in a round badge ("TA" for Tola Ade), each person in their own color: for beside a comment, where there's no photo. Screen readers skip it, since the name is written beside it |
 | `wide` | the part shows only when the window is wide (900px and up); a phone leaves it out. For extras a phone has no room for, like smaller stories beside the big one: `Card {clear, wide}` |
 | `small` on a Button | a compact pill on the left. A Button with one character, like `Button("‹") → back`, is a round button (screen readers hear "Back") |
@@ -292,6 +293,16 @@ The table's rules in Supabase decide who may change or delete which rows. If the
 Button("Delete") {ghost} → Sheet
   Title("Delete this note?")
   Button("Delete it") {red} → Delete("notes", note.id)
+```
+
+For a Sheet with more than one step, put `stay` on the Buttons before the last one: tapping them does their thing and the Sheet stays open for the next step.
+
+```
+Button("Sign in") → Sheet {popup}
+  Input(email, hint: "Your email")
+  Button("Email me a code") {stay} → sendCode[email] then: codeSent is true
+  Input(code, hint: "The code from the email") if codeSent
+  Button("Sign in") → signIn[code] if codeSent
 ```
 
 **Asking your own function.** Some work has to happen on a server, like reading another website. Write it as a Supabase Edge Function, then `Ask` it by name and keep its answer in a value:

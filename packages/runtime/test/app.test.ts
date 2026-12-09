@@ -98,6 +98,16 @@ describe("Running Glide: inputs, toggles, toasts and sheets", () => {
     s.tap("Open a Sheet");
     expect(s.phone.querySelector(".g-sheet")!.textContent).toContain("This is a Sheet");
   });
+  it("a Button in a Sheet closes it, but a Button {stay} keeps it open for the next step", async () => {
+    const s = run('sent is false\nScreen(Home)\n  Button("Sign in") → Sheet\n    Button("Email me a code") {stay} → sent is true\n    Text("Now type the code") if sent\n    Button("Done") → sent is false');
+    s.tap("Sign in");
+    s.tap("Email me a code");
+    await new Promise((r) => setTimeout(r, 0));
+    expect(s.phone.querySelector(".g-sheet")?.textContent).toContain("Now type the code");
+    s.tap("Done");
+    await new Promise((r) => setTimeout(r, 0));
+    expect(s.phone.querySelector(".g-sheet")).toBeNull();
+  });
 });
 
 describe("Running Glide: moving between screens", () => {

@@ -1290,8 +1290,8 @@ export function sheet(build: () => Node[], looks: string[] = []) {
     s.setAttribute("role", "dialog");
     s.setAttribute("aria-modal", "true");
     s.append(...build());
-    // A button in a Sheet does its thing and the Sheet closes, like an action sheet.
-    s.addEventListener("click", (e) => { if ((e.target as Element | null)?.closest?.(".g-button")) queueMicrotask(() => close()); }, true);
+    // A button in a Sheet does its thing and the Sheet closes, like an action sheet; a Button {stay} keeps it open for the next step.
+    s.addEventListener("click", (e) => { const b = (e.target as Element | null)?.closest?.(".g-button"); if (b && !b.classList.contains("g-stay")) queueMicrotask(() => close()); }, true);
     back.append(s);
     const close = () => { open.delete(close); stop(); back.remove(); };
     open.add(close);
