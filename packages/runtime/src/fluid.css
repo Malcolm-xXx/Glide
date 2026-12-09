@@ -748,3 +748,9 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
   [data-layout="site"] #app > .g-nav.g-nav-top > .g-nav-end { position: sticky; right: 0; margin-left: 0; padding-left: var(--g-space-2); padding-right: var(--g-space-5); background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--g-bg) 92%, transparent) 14px); }
   [data-layout="site"] #app > .g-nav.g-nav-top > .g-nav-end > .g-button { min-height: 34px; padding-inline: 14px; font-size: 14px; }
 }
+/* List(…, tiles) on a wide window: three wide tiles fill the row, like the shelf in the Drop preview; the rest slide in sideways. */
+@media (min-width: 900px) {
+  #app .g-list.g-swipe.g-tiles > li:not([data-each]), #app .g-list.g-swipe.g-tiles > [data-each] > li { flex: 0 0 calc((100% - 2 * var(--g-space-3)) / 3); }
+  #app .g-list.g-swipe.g-tiles > li > .g-card, #app .g-list.g-swipe.g-tiles > [data-each] > li > .g-card { width: 100%; padding: 14px 16px; gap: 6px; }
+  #app .g-list.g-swipe.g-tiles .g-card > .g-button { align-self: flex-start; margin-top: 6px; }
+}
