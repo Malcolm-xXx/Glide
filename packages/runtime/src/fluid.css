@@ -736,3 +736,6 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
   [data-motion="lively"] .g-card.g-tappable .g-image.g-icon { transition: scale 400ms var(--g-ease), rotate 400ms var(--g-ease); }
   [data-motion="lively"] .g-card.g-tappable:hover .g-image.g-icon { scale: 1.06; rotate: -3deg; }
 }
+/* Nav(top, …) with a Button inside: the button sits at the end of the bar, like "Get started". */
+.g-nav-end { display: inline-flex; align-items: center; gap: var(--g-space-2); margin-left: var(--g-space-2); }
+.g-nav-end > .g-button { min-height: 38px; padding-inline: 18px; width: auto; }

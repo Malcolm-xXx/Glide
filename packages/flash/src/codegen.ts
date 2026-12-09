@@ -327,7 +327,9 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
           const show = a.condition ? `, show: () => ${condition(a.condition)}` : ""; // Learn → /learn if …: the link shows only while it's true
           return `{ label: ${q(label)}, path: ${q((a.action as A.Route).path)}${show}${dev ? `, line: ${a.line}` : ""} }`;
         });
-        return `$.Nav(${q(top ? "top" : "bottom")}, [${links.join(", ")}], ${opts(c)})`;
+        // Nav(top, …) with a Button on the line below: drawn as a button at the end of the bar, like "Get started"
+        const extra = kids(c.args.filter((a) => a.kind === "Call"), 1);
+        return `$.Nav(${q(top ? "top" : "bottom")}, [${links.join(", ")}], ${opts(c)}${extra.length ? `, [${extra.join(", ")}]` : ""})`;
       }
       case "Toast": return `$.Text(${getter(pos[0])}, ${opts(c)})`;
       case "Screen": return `$.Screen(${opts(c)}, ${block(kids(c.args, depth), depth)})`;

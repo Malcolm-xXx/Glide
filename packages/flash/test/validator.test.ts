@@ -83,6 +83,11 @@ describe("Validator: the word: settings", () => {
     expect(all("install: off")).toEqual([]);
     expect(one("install: of")).toBe("error: Line 1: install: can be auto (offer to install the app) or off. Did you mean off?");
   });
+  it("a Button inside a top Nav is fine; in a bottom Nav, or anything else, Flash says where it goes", () => {
+    expect(all('Screen(Home)\n  Title("Hi")\nNav(top, Home → /)\n  Button("Get started") → /')).toEqual([]);
+    expect(one('Screen(Home)\n  Title("Hi")\nNav(bottom, Home → /)\n  Button("Get started") → /')).toContain("Nav(top, …)");
+    expect(one('Screen(Home)\n  Title("Hi")\nNav(top, Home → /)\n  Text("Hi")')).toContain("only a Button");
+  });
   it("motion: is calm or lively", () => {
     expect(all("motion: lively")).toEqual([]);
     expect(one("motion: wild")).toContain("motion: can be calm");

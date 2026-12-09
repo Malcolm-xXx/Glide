@@ -235,6 +235,13 @@ export function validate(program: A.Program): CheckReport {
   let scene: { described: boolean } | null = null; // the Scene we're inside, if any
   const call = (c: A.Call, outer: Map<string, Decl>) => {
     const nameOnly: A.Pos = { line: c.line, col: c.col, start: c.start, end: c.start + c.name.length }; // underline just the name
+    if (c.name === "Nav") {
+      const top = c.args.some((a) => a.kind === "Ref" && a.path.join(".") === "top");
+      for (const k of c.args) if (k.kind === "Call") {
+        if (k.name !== "Button") report("warning", k, `Inside a Nav, only a Button goes on the line below, like Button("Get started") → /learn. ${k.name} belongs on a Screen.`);
+        else if (!top) report("warning", k, `A Button inside a Nav sits at the end of a bar across the top, so write Nav(top, …). The bottom bar has room for links only.`);
+      }
+    }
     if (c.name === "Add" || c.name === "Save") {
       report("error", nameOnly, `${c.name}(…) ${c.name === "Add" ? "adds a row to" : "saves a row in"} a table, so it goes after →, like Button("${c.name === "Add" ? "Send" : "Save"}") → ${c.name}("${c.args[0]?.kind === "Text" ? c.args[0].value : "notes"}", …).`);
       return;

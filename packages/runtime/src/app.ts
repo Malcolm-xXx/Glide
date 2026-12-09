@@ -1057,7 +1057,7 @@ export const latest = (v: unknown) => {
 };
 export const currentScreen = () => active.route().name;
 
-export function Nav(position: string, items: { label: string; path: string; show?: Get<boolean>; line?: number }[], o: Opts) {
+export function Nav(position: string, items: { label: string; path: string; show?: Get<boolean>; line?: number }[], o: Opts, extra: Node[] = []) {
   const me = active;
   const nav = el("nav", `g-nav${position === "top" ? " g-nav-top" : ""}`, o);
   nav.setAttribute("aria-label", "Main");
@@ -1090,6 +1090,8 @@ export function Nav(position: string, items: { label: string; path: string; show
     });
     nav.append(a);
   }
+  // a Button inside a top Nav sits at the end of the bar, like "Get started"
+  if (extra.length) { const end = el("div", "g-nav-end", {}); end.append(...extra); nav.append(end); }
   if (position !== "top") nav.append(folder(nav));
   return nav;
 }

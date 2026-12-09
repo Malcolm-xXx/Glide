@@ -115,6 +115,15 @@ List(each x in things)
     expect(phone.querySelector(".g-nav-top .g-nav-brand")!.textContent).toBe("Glide Studio");
     delete document.documentElement.dataset.layout;
   });
+  it("a Button inside a top Nav sits at the end of the bar and goes where it says", () => {
+    const { phone } = run('Nav(top, Start → /, Learn → /learn)\n  Button("Get started") → /learn\nScreen(Home)\n  Title("Hi")\nScreen(Learn)\n  Title("Learn")');
+    const nav = phone.querySelector(".g-nav-top")!;
+    const b = nav.lastElementChild!.querySelector<HTMLElement>(".g-button")!;
+    expect(nav.lastElementChild!.className).toContain("g-nav-end");
+    expect(b.textContent).toBe("Get started");
+    b.click();
+    expect(phone.querySelector(".g-screen .g-title")!.textContent).toBe("Learn");
+  });
   it("Card {code} colors a line with if when it shows up", async () => {
     const { phone } = run('shade is "Teal"\nScreen(Home)\n  Card {code}\n    Text("Screen(Store)")\n    Text("  Button(\\"Get\\") {teal}") if shade is "Teal"\n    Text("  Button(\\"Get\\") {blue}") if shade is "Blue"\n  Choice(shade, Teal, Blue)');
     [...phone.querySelectorAll<HTMLElement>(".g-pill")][1]!.click();
