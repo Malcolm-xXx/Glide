@@ -912,3 +912,12 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
   background: radial-gradient(circle at 35% 35%, color-mix(in srgb, var(--g-tint, var(--g-accent)) 62%, #fff), color-mix(in srgb, var(--g-tint, var(--g-accent)) 45%, #2a3fb0) 60%, transparent 72%);
 }
 [data-layout="site"] #app .g-card.g-tinted:has(> .g-image.g-whole:only-child) { padding: 20px; }
+/* layout: site story Cards keep their color's diagonal wash under the glow, and phones are 290px, as in the mockup. */
+[data-layout="site"] #app .g-card.g-story.g-tinted {
+  background: linear-gradient(140deg, color-mix(in srgb, var(--g-tint) 30%, transparent), color-mix(in srgb, var(--g-tint) 5%, transparent)), var(--g-glass);
+  border-color: color-mix(in srgb, var(--g-tint) 35%, transparent);
+}
+[data-layout="site"] #app .g-card.g-phone:not([style*="--g-small"]) { width: min(100%, 290px); }
+[data-layout="site"] #app .g-across > .g-card.g-phone:not([style*="--g-small"]) { flex: 0 0 290px; }
+/* A List whose rows are side-by-side Cards ({row}) gives each row the full width instead of two to a line. */
+#app .g-list.g-list.g-list.g-list:not(.g-swipe):has(> li > .g-card.g-across:only-child, > [data-each] > li > .g-card.g-across:only-child) { display: flex; flex-direction: column; }
