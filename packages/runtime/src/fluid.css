@@ -690,3 +690,7 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
 @media (max-width: 899.98px) { #app .g-wide { display: none !important; } }
 /* {initials}: a name's first letters in a round badge, each person in their own color. */
 .g-badge.g-initials { flex: none; display: inline-grid; place-items: center; width: 34px; height: 34px; padding: 0; border-radius: 50%; font-size: 13px; font-weight: 700; letter-spacing: .02em; color: #fff; background: hsl(var(--g-initials-hue, 170) 45% 34%); border: 1px solid hsl(var(--g-initials-hue, 170) 50% 55% / .45); }
+/* A Meter in a Card {row}: its label keeps its size and the bar fills the rest, like a rating bar "5 ★ ▬▬▬". Rows of them sit close. */
+.g-across > .g-meter { flex: 1 1 auto; min-width: 48px; }
+.g-across:has(> .g-meter) > .g-col { flex: none; min-width: 2.2em; }
+.g-card > .g-across.g-clear:has(> .g-meter) + .g-across.g-clear:has(> .g-meter) { margin-top: calc(var(--g-space-2) * -1); }

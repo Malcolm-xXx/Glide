@@ -4,6 +4,11 @@ import { iconFor, sizeWords, colorNames } from "../src/index";
 
 const tokens = readFileSync(new URL("../src/tokens.css", import.meta.url), "utf8");
 
+describe("Meter in a row", () => {
+  const fluid = readFileSync(new URL("../src/fluid.css", import.meta.url), "utf8");
+  it("fills the room beside its label, so rating bars have width", () => expect(fluid).toMatch(/\.g-across > \.g-meter \{ flex: 1 1 auto;/));
+});
+
 describe("Fluid design tokens", () => {
   it("has the brand teal #00C9A7", () => expect(tokens).toContain("#00C9A7"));
   it("never uses pure black #000000 as a background", () => expect(tokens).not.toMatch(/--g-bg:\s*#000000/i));

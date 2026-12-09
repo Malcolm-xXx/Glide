@@ -214,6 +214,14 @@ Meter(wallet.balance, of: wallet.topUp) {red} if wallet.level is "low"
 
 It never goes below empty or past full, it grows in when it appears and glides when the value changes. Screen readers hear it as a meter, like "60%".
 
+In a `Card {row}`, a Meter fills the room beside its label, and rows of them sit close together: five of these make rating bars.
+
+```
+Card {row, clear}
+  Text("5 ★") {small, gray}
+  Meter(app.fiveStars) {teal}
+```
+
 `has` asks if text holds other text (any case), or a list holds an item: `Card if app.name has search`, `Badge("Added") if installed has app`.
 
 `installed` is kept for you: every app `install[app]` added, remembered on the phone.
