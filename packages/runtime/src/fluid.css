@@ -770,3 +770,28 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
 [data-layout="site"] #app .g-list.g-swipe.g-tiles > li > .g-card, [data-layout="site"] #app .g-list.g-swipe.g-tiles > [data-each] > li > .g-card { width: 170px; }
 [data-layout="site"] .g-button:not(.g-ghost, .g-compact) { font-size: 15px; padding: 12px 22px; min-height: 0; }
 [data-layout="site"] .g-button { --g-on-accent: #07070b; font-weight: 700; }
+/* A story Card with an app icon glows in that icon's own colors: two soft blurred copies of the icon behind the words,
+   so every story has its own light. With motion: lively they drift around each other slowly, like a moving picture,
+   and a soft light sweeps across the story now and then. Phones set to reduce motion keep it still. */
+.g-card.g-story[style*="--g-icon"]::before {
+  inset: -20%; width: auto; height: auto; border-radius: 0; opacity: .5;
+  background: var(--g-icon) 78% 22% / 26% no-repeat, var(--g-icon) 52% 70% / 18% no-repeat;
+  filter: blur(56px) saturate(1.8);
+  -webkit-mask: radial-gradient(closest-side, #000 55%, transparent); mask: radial-gradient(closest-side, #000 55%, transparent);
+}
+[data-theme="light"] .g-card.g-story[style*="--g-icon"]::before { opacity: .4; }
+@media (prefers-reduced-motion: no-preference) {
+  [data-motion="lively"] .g-card.g-story[style*="--g-icon"]::before { animation: g-aurora 16s ease-in-out infinite alternate; }
+  @keyframes g-aurora {
+    0%   { background-position: 78% 22%, 52% 70%; }
+    33%  { background-position: 62% 38%, 76% 46%; }
+    66%  { background-position: 86% 56%, 40% 34%; }
+    100% { background-position: 70% 14%, 60% 78%; }
+  }
+  [data-motion="lively"] .g-card.g-story::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+    background: linear-gradient(105deg, transparent 38%, rgb(255 255 255 / .07) 50%, transparent 62%) no-repeat; background-size: 250% 100%;
+    animation: g-story-light 9s ease-in-out infinite; animation-delay: var(--g-light-delay, 2s);
+  }
+  @keyframes g-story-light { 0%, 70% { background-position: 130% 0; } 100% { background-position: -30% 0; } }
+}

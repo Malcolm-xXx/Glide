@@ -149,7 +149,7 @@ The address bar follows the screens: `/today` opens Today, refresh keeps you whe
 | `receipt` on a Card | a dashed receipt with a dotted line under each row inside it; a `Card {row}` inside is one line, its words on the left and the last part on the right |
 | `popup` on a Sheet | `→ Sheet {popup}` opens in the middle of the screen as a popup instead of sliding up from the bottom (add `drop` for the drop corner) |
 | `orb` on a Card | a soft glowing ball of the Card's color in its top corner, behind the parts: `Card {purple, orb}` for an app's header |
-| `story` on a Card | a tall story card: the glow in its corner, its first icon floating up there, a big headline, and its last row (a `Card {row, clear}` with the app and Get) at the bottom. Color it like any Card: `Card {teal, story}` |
+| `story` on a Card | a tall story card: a glow in the colors of its first icon (it drifts like a moving picture with `motion: lively`), that icon floating up in the corner, a big headline, and its last row (a `Card {row, clear}` with the app and Get) at the bottom. Color it like any Card, `Card {teal, story}`, for a story without an icon |
 | `columns` on a Card | its parts sit in two columns when the window is wide (900px and up), one under the other on a phone: an app's details on the left and what people say on the right |
 | `stay` on a Button in a Sheet | tapping it does its thing and the Sheet stays open, for a step before the last: `Button("Email me a code") {stay}` |
 | `initials` on a Badge | `Badge(c.name) {initials}` shows a name's first letters in a round badge ("TA" for Tola Ade), each person in their own color: for beside a comment, where there's no photo. Screen readers skip it, since the name is written beside it |
