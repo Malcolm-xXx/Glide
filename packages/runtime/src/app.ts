@@ -2,6 +2,7 @@
 // once, and signals update just the parts that change.
 
 import { signal, effect, computed, root, untrack, onCleanup, type Signal } from "./signals";
+import { installSteps } from "./install";
 import { iconFor, icons, brandFor } from "./icons";
 
 export type Get<T> = () => T;
@@ -1342,8 +1343,10 @@ export function install(app: unknown) {
   if (!has(installedList.peek(), app)) save([app, ...installedList.peek()]);
   const site = installAddress(str(at(app, ["url"])));
   if (!site) return toast(`${nameOf(app)} is in My Apps`);
-  window.open(site, "_blank", "noopener");
-  toast(`${nameOf(app)} opened in a new tab: install it from there`);
+  // noopener makes window.open return null, so open without it and cut the link back to the store by hand
+  const tab = window.open(site, "_blank");
+  if (tab) try { tab.opener = null; } catch { /* another site's window: nothing to cut */ }
+  installSteps(nameOf(app), site, !!tab);
 }
 /** The app's address with ?install added, so its install offer shows straight away. Empty when there's no usable address. */
 export function installAddress(url: string): string {

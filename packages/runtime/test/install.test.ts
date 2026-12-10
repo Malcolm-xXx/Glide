@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { offerInstall } from "../src/install";
+import { offerInstall, installSteps, browserKind } from "../src/install";
 
 /** A pretend browser window: pick the phone and whether the app is installed already. Its memory lasts across tests. */
 const memory = new Map<string, string>();
@@ -98,5 +98,46 @@ describe("Get opens the app's own site to install it", () => {
     expect(installAddress("")).toBe("");
     expect(installAddress("javascript:alert(1)")).toBe("");
     expect(installAddress("not a url")).toBe("");
+  });
+});
+
+describe("After Get: the steps to finish installing", () => {
+  const steps = () => document.querySelector(".g-install-steps");
+  it("on an iPhone: Share, then Add to Home Screen", () => {
+    installSteps("Orbit Run", "https://orbit.example.app/?install", true, phone({ ua: "iPhone" }));
+    expect(steps()!.getAttribute("aria-label")).toBe("Install Orbit Run");
+    expect(steps()!.textContent).toContain("Orbit Run opened in a new tab.");
+    expect(steps()!.textContent).toContain("Add to Home Screen");
+  });
+  it("on Android: Install, or ⋮ then Install app", () => {
+    installSteps("Orbit Run", "https://orbit.example.app/?install", true, phone());
+    expect(steps()!.textContent).toContain("Install app");
+  });
+  it("knows each browser: Mac Safari adds to the Dock, Firefox can't install", () => {
+    expect(browserKind(phone({ ua: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit Version/17 Safari/605" }))).toBe("ios"); // touch screen: an iPad
+    const mac = phone({ ua: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit Version/17 Safari/605" });
+    (mac.navigator as { maxTouchPoints: number }).maxTouchPoints = 0;
+    expect(browserKind(mac)).toBe("mac-safari");
+    expect(browserKind(phone({ ua: "Mozilla/5.0 (Windows NT 10.0; rv:128.0) Gecko/20100101 Firefox/128.0" }))).toBe("firefox");
+    expect(browserKind(phone({ ua: "Mozilla/5.0 (Windows NT 10.0) Chrome/130 Safari/537" }))).toBe("desktop");
+  });
+  it("when the browser blocked the new tab, Open is the main button and opens the site", () => {
+    const win = phone(); const open = vi.fn(); (win as unknown as { open: unknown }).open = open;
+    installSteps("Orbit Run", "https://orbit.example.app/?install", false, win);
+    expect(steps()!.textContent).toContain("Tap Open to go to Orbit Run's site.");
+    const b = [...document.querySelectorAll<HTMLButtonElement>(".g-install-steps button")];
+    expect(b.map((x) => x.textContent)).toEqual(["Open", "Done"]);
+    b[0].click();
+    expect(open).toHaveBeenCalledWith("https://orbit.example.app/?install", "_blank", "noopener");
+  });
+  it("Done and Escape close it, and only one shows at a time", () => {
+    const win = phone();
+    installSteps("A", "https://a.example", true, win); installSteps("B", "https://b.example", true, win);
+    expect(document.querySelectorAll(".g-install-steps")).toHaveLength(1);
+    win.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    expect(steps()).toBeNull();
+    installSteps("A", "https://a.example", true, win);
+    [...document.querySelectorAll<HTMLButtonElement>(".g-install-steps button")].find((x) => x.textContent === "Done")!.click();
+    expect(steps()).toBeNull();
   });
 });

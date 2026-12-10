@@ -53,3 +53,52 @@ export function offerInstall(settings: { name?: string; install?: string } = {},
   w.addEventListener("appinstalled", close);
   return bar;
 }
+
+/** Which kind of browser this is, for the install steps: each one puts a web app on the home screen its own way. */
+export function browserKind(w: Window = window): "ios" | "android" | "mac-safari" | "firefox" | "desktop" {
+  const ua = w.navigator.userAgent;
+  if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && w.navigator.maxTouchPoints > 1)) return "ios";
+  if (/Android/.test(ua)) return "android";
+  if (/Firefox\//.test(ua)) return "firefox";
+  if (/Macintosh/.test(ua) && /Safari\//.test(ua) && !/Chrome\/|Chromium\/|Edg\//.test(ua)) return "mac-safari";
+  return "desktop";
+}
+
+/** The steps to finish installing an app whose site Get just opened (opened is false when the browser blocked the new tab).
+ *  A glass panel at the top, like the install bar: the steps for this phone or browser, Open again, and Done. */
+export function installSteps(name: string, site: string, opened: boolean, w: Window = window): HTMLElement {
+  const doc = w.document;
+  doc.querySelector(".g-install-steps")?.remove();
+  const box = doc.createElement("div");
+  box.className = "g-install g-install-steps";
+  box.setAttribute("role", "dialog");
+  box.setAttribute("aria-label", `Install ${name}`);
+  const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text = "") => { const e = doc.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+  const mark = el("span", "g-install-mark", "◈"); mark.setAttribute("aria-hidden", "true");
+  const title = el("p", "g-install-title", `Install ${name}`);
+  const kind = browserKind(w);
+  const first = opened ? `${name} opened in a new tab.` : `Tap Open to go to ${name}'s site.`;
+  const how: Record<typeof kind, string[]> = {
+    ios: ["Tap Share (the square with an arrow) at the bottom of Safari.", "Tap Add to Home Screen, then Add."],
+    android: ["Tap Install when it asks.", "No offer? Tap ⋮ at the top, then Install app or Add to Home screen."],
+    "mac-safari": ["Choose File, then Add to Dock.", "It opens from the Dock like any other app."],
+    firefox: ["Firefox can't install web apps.", "Open it in Chrome, Edge or Safari to install it, or keep using it in this tab."],
+    desktop: ["Click Install when it asks.", "No offer? Click the install icon at the right of the address bar."],
+  };
+  const list = el("ol", "g-install-list");
+  for (const s of [first, ...how[kind]]) list.append(el("li", "", s));
+  const close = () => { box.remove(); w.removeEventListener("keydown", esc); };
+  const esc = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
+  w.addEventListener("keydown", esc);
+  const again = el("button", opened ? "g-install-later" : "g-install-go", opened ? "Open again" : "Open");
+  again.type = "button";
+  again.onclick = () => { w.open(site, "_blank", "noopener"); };
+  const done = el("button", opened ? "g-install-go" : "g-install-later", "Done");
+  done.type = "button"; done.onclick = close;
+  const actions = el("div", "g-install-actions"); actions.append(again, done);
+  const words = el("div", "g-install-text"); words.append(title, list);
+  box.append(mark, words, actions);
+  doc.body.append(box);
+  (opened ? done : again).focus?.();
+  return box;
+}

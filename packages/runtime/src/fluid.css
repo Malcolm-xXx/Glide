@@ -1129,3 +1129,10 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
 [data-layout="site"] #app .g-card.g-side .g-card.g-clear:has(> .g-title[style*="--g-huge"]) > .g-card.g-across:last-child .g-card.g-drop > .g-text:first-child { --g-small: 12px; font-weight: 500; line-height: 1.55; }
 [data-layout="site"] #app .g-card.g-side .g-card.g-clear:has(> .g-title[style*="--g-huge"]) > .g-card.g-across:last-child .g-card.g-drop > .g-text.g-bold { line-height: 1.55; }
 [data-layout="site"] #app .g-card.g-side .g-card.g-clear:has(> .g-title[style*="--g-huge"]) > .g-card.g-across:last-child > [data-when]:last-child > .g-card.g-drop { margin-left: auto; text-align: right; }
+
+/* After Get: the steps to finish installing the app in the tab that opened, on the install bar's glass */
+.g-install-steps { align-items: flex-start; }
+.g-install-title { margin: 0 0 6px; font-weight: 700; font-size: 16px; }
+.g-install-list { margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.45; color: var(--g-muted); }
+.g-install-list li + li { margin-top: 2px; }
+.g-install-steps .g-install-actions { width: 100%; justify-content: flex-end; }
