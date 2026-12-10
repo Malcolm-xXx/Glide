@@ -165,6 +165,12 @@ describe("Installing straight from the store (Web Install API)", () => {
     expect(open).not.toHaveBeenCalled();
     expect(document.querySelector(".g-install-steps")).toBeNull();
   });
+  it("passes the app's saved install file and id when the store has them", () => {
+    const fn = withInstall(Promise.resolve({}));
+    vi.spyOn(window, "open").mockReturnValue(null);
+    getApp({ ...orbit, id: "orbit5", manifest: "https://orbit.example.app/site.webmanifest", manifestId: "https://orbit.example.app/" });
+    expect(fn).toHaveBeenCalledWith({ manifest: "https://orbit.example.app/site.webmanifest", manifestId: "https://orbit.example.app/" });
+  });
   it("if the person says no in the browser's box, nothing else opens", async () => {
     withInstall(Promise.reject(Object.assign(new Error("no"), { name: "AbortError" })));
     const open = vi.spyOn(window, "open").mockReturnValue(null);

@@ -1345,11 +1345,12 @@ export function install(app: unknown) {
   const site = installAddress(url);
   if (!site) return toast(`${nameOf(app)} is in My Apps`);
   const manifest = manifestAddress(url, str(at(app, ["manifest"])));
-  const nav = navigator as Navigator & { install?: (o: { manifest: string }) => Promise<unknown> };
+  const manifestId = str(at(app, ["manifestId"]));
+  const nav = navigator as Navigator & { install?: (o: { manifest: string; manifestId?: string }) => Promise<unknown> };
   // Browsers with the Web Install API (Edge 158 and up) install it right here, after the person says yes in the browser's own box.
   // It must start inside the tap, so it's the first thing we do. Anywhere else: open the app's site and show the steps.
   if (manifest && typeof nav.install === "function") {
-    nav.install({ manifest }).then(
+    nav.install(manifestId ? { manifest, manifestId } : { manifest }).then(
       () => toast(`${nameOf(app)} is installed`),
       (e: { name?: string }) => {
         if (e?.name === "AbortError") return toast(`${nameOf(app)} is in My Apps. You can install it any time`);
