@@ -87,7 +87,8 @@ export function manifest(settings: Record<string, string>, root?: string) {
   const light = settings.theme === "light";
   return {
     name, short_name: name.length > 12 ? name.split(/\s+/)[0]!.slice(0, 12) : name,
-    start_url: "./", scope: "./", display: "standalone",
+    // id: the app's lasting name to the browser, so a store can install it from another site with navigator.install
+    id: "./", start_url: "./", scope: "./", display: "standalone",
     background_color: light ? "#F5F5FA" : COLORS.background, theme_color: light ? "#F5F5FA" : COLORS.background,
     ...(settings.about ? { description: settings.about } : {}),
     icons: own ? [own] : [

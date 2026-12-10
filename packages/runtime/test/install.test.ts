@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { offerInstall, installSteps, browserKind } from "../src/install";
 
 /** A pretend browser window: pick the phone and whether the app is installed already. Its memory lasts across tests. */
@@ -88,7 +88,7 @@ describe("The install prompt", () => {
   });
 });
 
-import { installAddress } from "../src/app";
+import { installAddress, manifestAddress, install as getApp } from "../src/app";
 describe("Get opens the app's own site to install it", () => {
   it("adds ?install to the app's address, keeping what's there", () => {
     expect(installAddress("https://orbit.example.app")).toBe("https://orbit.example.app/?install");
@@ -139,5 +139,51 @@ describe("After Get: the steps to finish installing", () => {
     installSteps("A", "https://a.example", true, win);
     [...document.querySelectorAll<HTMLButtonElement>(".g-install-steps button")].find((x) => x.textContent === "Done")!.click();
     expect(steps()).toBeNull();
+  });
+});
+
+describe("Installing straight from the store (Web Install API)", () => {
+  it("finds the app's install file: its own, or manifest.json beside its page", () => {
+    expect(manifestAddress("https://orbit.example.app")).toBe("https://orbit.example.app/manifest.json");
+    expect(manifestAddress("https://x.example/apps/orbit/")).toBe("https://x.example/apps/orbit/manifest.json");
+    expect(manifestAddress("https://x.example/orbit", "/site.webmanifest")).toBe("https://x.example/site.webmanifest");
+    expect(manifestAddress("not a url")).toBe("");
+  });
+  const orbit = { id: "orbit", name: "Orbit Run", url: "https://orbit.example.app" };
+  const withInstall = (result: Promise<unknown>) => {
+    const fn = vi.fn(() => result);
+    Object.defineProperty(navigator, "install", { value: fn, configurable: true });
+    return fn;
+  };
+  afterEach(() => { delete (navigator as { install?: unknown }).install; vi.restoreAllMocks(); });
+  it("where the browser has it, Get installs right there and opens no tab", async () => {
+    const fn = withInstall(Promise.resolve({}));
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    getApp(orbit);
+    expect(fn).toHaveBeenCalledWith({ manifest: "https://orbit.example.app/manifest.json" });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(open).not.toHaveBeenCalled();
+    expect(document.querySelector(".g-install-steps")).toBeNull();
+  });
+  it("if the person says no in the browser's box, nothing else opens", async () => {
+    withInstall(Promise.reject(Object.assign(new Error("no"), { name: "AbortError" })));
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    getApp({ ...orbit, id: "orbit2" });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(open).not.toHaveBeenCalled();
+  });
+  it("if the browser can't use it (no install file there), it falls back to the site and the steps", async () => {
+    withInstall(Promise.reject(Object.assign(new Error("bad"), { name: "DataError" })));
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    getApp({ ...orbit, id: "orbit3" });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(open).toHaveBeenCalledWith("https://orbit.example.app/?install", "_blank");
+    expect(document.querySelector(".g-install-steps")).not.toBeNull();
+  });
+  it("without it, Get opens the site and shows the steps, as before", () => {
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    getApp({ ...orbit, id: "orbit4" });
+    expect(open).toHaveBeenCalledWith("https://orbit.example.app/?install", "_blank");
+    expect(document.querySelector(".g-install-steps")!.textContent).toContain("Tap Open");
   });
 });

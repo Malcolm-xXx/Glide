@@ -1341,12 +1341,36 @@ export function install(app: unknown) {
   if (empty(app)) return;
   fly(tapped); // first: once it's saved, the button you tapped may turn into "Added"
   if (!has(installedList.peek(), app)) save([app, ...installedList.peek()]);
-  const site = installAddress(str(at(app, ["url"])));
+  const url = str(at(app, ["url"]));
+  const site = installAddress(url);
   if (!site) return toast(`${nameOf(app)} is in My Apps`);
+  const manifest = manifestAddress(url, str(at(app, ["manifest"])));
+  const nav = navigator as Navigator & { install?: (o: { manifest: string }) => Promise<unknown> };
+  // Browsers with the Web Install API (Edge 158 and up) install it right here, after the person says yes in the browser's own box.
+  // It must start inside the tap, so it's the first thing we do. Anywhere else: open the app's site and show the steps.
+  if (manifest && typeof nav.install === "function") {
+    nav.install({ manifest }).then(
+      () => toast(`${nameOf(app)} is installed`),
+      (e: { name?: string }) => {
+        if (e?.name === "AbortError") return toast(`${nameOf(app)} is in My Apps. You can install it any time`);
+        openToInstall(nameOf(app), site); // a browser box we couldn't use (no manifest there, say): the steps instead
+      });
+    return;
+  }
+  openToInstall(nameOf(app), site);
+}
+function openToInstall(name: string, site: string) {
   // noopener makes window.open return null, so open without it and cut the link back to the store by hand
   const tab = window.open(site, "_blank");
   if (tab) try { tab.opener = null; } catch { /* another site's window: nothing to cut */ }
-  installSteps(nameOf(app), site, !!tab);
+  installSteps(name, site, !!tab);
+}
+/** Where an app's install file is: its own `manifest` address if it gave one, else manifest.json beside its page (Glide builds put it there). */
+export function manifestAddress(url: string, own = ""): string {
+  try {
+    const u = new URL(own || "manifest.json", new URL(url));
+    return /^https?:$/.test(u.protocol) ? u.toString() : "";
+  } catch { return ""; }
 }
 /** The app's address with ?install added, so its install offer shows straight away. Empty when there's no usable address. */
 export function installAddress(url: string): string {

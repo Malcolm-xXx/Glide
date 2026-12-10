@@ -117,6 +117,7 @@ describe("PWA files", () => {
   it("the manifest uses the app's name and opens like an app", () => {
     const m = manifest({ name: "Pulse Notes" });
     expect([m.name, m.display, m.start_url, m.icons.length]).toEqual(["Pulse Notes", "standalone", "./", 2]);
+    expect(m.id).toBe("./"); // a lasting id, so a store can install it with navigator.install
   });
   it("your own logo, a line about the app and a screenshots folder go into the manifest", () => {
     const root = tmp();
