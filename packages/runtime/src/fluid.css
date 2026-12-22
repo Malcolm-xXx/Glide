@@ -1153,3 +1153,29 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
   [data-layout="site"] #app .g-across > .g-card.g-phone { max-width: 100%; }
 }
 @media (max-width: 350px) { [data-layout="site"] #app > .g-nav.g-nav-top > .g-nav-links a:not(.g-nav-brand) { padding: 0 7px; } }
+/* Card {side} on a phone: a slim bar opens the menu, which slides in from the left over everything. */
+.g-side-open, .g-side-close { display: none; }
+.g-card.g-side { scroll-margin-top: var(--g-under-bar, 0px); }
+[data-layout="site"] #app { --g-under-bar: 80px; --g-bar-lift: 27px; }
+@media (max-width: 720px) { [data-layout="site"] #app:has(> .g-nav.g-nav-top > .g-nav-end) { --g-under-bar: 112px; --g-bar-lift: 26px; } }
+@media (max-width: 899.98px) {
+  #app .g-card.g-side { display: flex; flex-direction: column; align-items: stretch; }
+  .g-side-open { position: sticky; top: var(--g-under-bar, 0px); z-index: 5; display: flex; align-items: center; gap: 10px; flex: none; min-height: 48px; margin: calc(-1 * var(--g-bar-lift, 0px)) 0 6px; padding: 0; border: 0; color: var(--g-text); font: 600 15px var(--g-font); text-align: left; cursor: pointer;
+    background: color-mix(in srgb, var(--g-bg) 95%, var(--g-text)); box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--g-bg) 95%, var(--g-text)); clip-path: inset(0 -100vmax); }
+  .g-side-open svg { flex: none; width: 20px; height: 20px; color: var(--g-accent-text); }
+  .g-side-open b, .g-side-close b { font-weight: 700; }
+  .g-side-open span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: right; color: var(--g-muted); font-weight: 500; }
+  .g-side-open:focus-visible, .g-side-close:focus-visible { outline: 2px solid var(--g-accent-text); outline-offset: -2px; }
+  #app .g-card.g-side > :first-child:not(.g-side-on, .g-side-off):has(> .g-side-close) { display: none !important; }
+  #app .g-card.g-side > :is(.g-side-on, .g-side-off):first-child { position: fixed; inset: 0 auto 0 0; z-index: 60; display: flex; flex-direction: column; box-sizing: border-box; width: min(320px, 84vw); height: 100dvh; max-height: none; margin: 0; padding: env(safe-area-inset-top) 14px calc(24px + env(safe-area-inset-bottom)); gap: 2px; overflow-y: auto; overscroll-behavior: contain;
+    border: 0; border-right: 1px solid var(--g-glass-line); border-radius: 0 28px 6px 0; color: var(--g-text); background: color-mix(in srgb, var(--g-bg) 95%, var(--g-text)); box-shadow: 0 0 0 100vmax rgba(0,0,0,.55); animation: g-side-in .24s cubic-bezier(.2,.8,.2,1); }
+  #app .g-card.g-side > .g-side-off:first-child { animation: g-side-out .2s ease-in forwards; }
+  .g-side-close { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; flex: none; min-height: 60px; padding: 0 10px; border: 0; background: color-mix(in srgb, var(--g-bg) 95%, var(--g-text)); color: var(--g-text); font: 700 18px var(--g-font); cursor: pointer; }
+  .g-side-close::after { content: ""; width: 18px; height: 18px; background: linear-gradient(currentColor, currentColor) center/100% 2px no-repeat, linear-gradient(currentColor, currentColor) center/2px 100% no-repeat; transform: rotate(45deg); }
+  #app .g-card.g-side > .g-side-on:first-child > .g-input.g-input { height: 44px; min-height: 44px; font-size: 16px; }
+  #app .g-card.g-side > :is(.g-side-on, .g-side-off):first-child .g-list .g-card.g-card { padding: 11px 12px; }
+  html:has(.g-side-on) { overflow: hidden; }
+}
+@keyframes g-side-in { from { transform: translateX(-100%); box-shadow: 0 0 0 100vmax rgba(0,0,0,0); } }
+@keyframes g-side-out { to { transform: translateX(-100%); box-shadow: 0 0 0 100vmax rgba(0,0,0,0); } }
+@media (prefers-reduced-motion: reduce) { #app .g-card.g-side > :is(.g-side-on, .g-side-off):first-child { animation-duration: 1ms; } }

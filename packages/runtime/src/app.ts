@@ -458,6 +458,77 @@ function reveal(screen: HTMLElement) {
   if (typeof requestAnimationFrame === "function") requestAnimationFrame(inView);
   return screen;
 }
+// Card {side} on a phone: its menu waits off the left edge. A slim bar at the top of the page says Menu and names the page
+// you're on (the menu's colored part); tapping it slides the menu in. Picking a page, tapping outside, swiping left or
+// Escape puts it away. On a wide window the bar is hidden and the menu stays beside the page.
+function sideMenu(side: HTMLElement) {
+  const menu = side.firstElementChild;
+  if (!(menu instanceof HTMLElement) || !menu.classList.contains("g-card")) return;
+  const button = (cls: string, icon: string, says: string) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = cls; b.innerHTML = icon;
+    const word = document.createElement("b"); word.textContent = says;
+    b.append(word);
+    return b;
+  };
+  const bar = button("g-side-open", icons.menu!, "Menu");
+  const here = document.createElement("span");
+  bar.append(here);
+  bar.setAttribute("aria-expanded", "false");
+  const shut = button("g-side-close", "", "Menu");
+  shut.setAttribute("aria-label", "Close the menu");
+  const chosen = () => menu.querySelector<HTMLElement>(".g-tinted");
+  const isOpen = () => menu.classList.contains("g-side-on");
+  let leaving: ReturnType<typeof setTimeout> | undefined;
+  const outside = (ev: Event) => {
+    if (!side.isConnected) return document.removeEventListener("click", outside, true);
+    if (menu.contains(ev.target as Node)) return;
+    ev.preventDefault(); ev.stopPropagation(); // the tap only closes the menu; it doesn't press what's under it
+    close();
+  };
+  const open = () => {
+    clearTimeout(leaving);
+    menu.classList.remove("g-side-off");
+    menu.classList.add("g-side-on");
+    // the top layer puts it over the app's own bars, whatever they are
+    if (menu.showPopover) { menu.setAttribute("popover", "manual"); try { menu.showPopover(); } catch { /* already showing */ } }
+    bar.setAttribute("aria-expanded", "true");
+    const c = chosen();
+    if (c) menu.scrollTop += c.getBoundingClientRect().top - menu.getBoundingClientRect().top - menu.clientHeight / 2;
+    shut.focus({ preventScroll: true });
+    document.addEventListener("click", outside, true);
+  };
+  const close = () => {
+    if (!isOpen()) return;
+    document.removeEventListener("click", outside, true);
+    menu.classList.replace("g-side-on", "g-side-off"); // slides out, then goes
+    bar.setAttribute("aria-expanded", "false");
+    bar.focus({ preventScroll: true });
+    leaving = setTimeout(() => { menu.classList.remove("g-side-off"); menu.removeAttribute("popover"); }, 200);
+  };
+  bar.addEventListener("click", (ev) => { ev.stopPropagation(); open(); });
+  shut.addEventListener("click", close);
+  menu.addEventListener("click", (ev) => { if ((ev.target as Element).closest?.(".g-tappable, .g-link, .g-button")) close(); }, true); // before the tap redraws the list
+  menu.addEventListener("keydown", (ev) => { if (ev.key === "Escape") close(); });
+  menu.addEventListener("focusout", (ev) => { const to = ev.relatedTarget as Node | null; if (isOpen() && to && !menu.contains(to)) shut.focus(); });
+  let x = 0, y = 0;
+  menu.addEventListener("touchstart", (ev) => { x = ev.touches[0]!.clientX; y = ev.touches[0]!.clientY; }, { passive: true });
+  menu.addEventListener("touchend", (ev) => { const t = ev.changedTouches[0]!; if (t.clientX - x < -60 && Math.abs(t.clientY - y) < 50) close(); }, { passive: true });
+  menu.prepend(shut);
+  menu.after(bar);
+  let now = "";
+  const name = () => {
+    const page = chosen()?.textContent?.trim();
+    if (!page || page === now) return; // a search can hide the chosen one: keep its name
+    const moved = now !== "";
+    now = here.textContent = page;
+    bar.setAttribute("aria-label", `Menu. You're on ${page}`);
+    // a new page starts at its top, even when it was picked from the foot of the last one
+    if (moved && side.getBoundingClientRect().top < (parseFloat(getComputedStyle(side).scrollMarginTop) || 0)) side.scrollIntoView?.({ block: "start", behavior: "instant" as ScrollBehavior });
+  };
+  name();
+  if (typeof MutationObserver !== "undefined") new MutationObserver(name).observe(menu, { childList: true, subtree: true, characterData: true });
+}
 export function Card(o: Opts, kids: Node[]) {
   const e = el("div", "g-card", o);
   if (e.classList.contains("g-code")) {
@@ -470,6 +541,7 @@ export function Card(o: Opts, kids: Node[]) {
     if (typeof MutationObserver !== "undefined") new MutationObserver(paint).observe(e, { childList: true, subtree: true });
     return e;
   }
+  if (e.classList.contains("g-side")) { add(e, kids); sideMenu(e); return e; }
   if (!e.classList.contains("g-across")) return add(e, kids);
   // Card {row}: side by side. Titles and Texts (and Stars after them) next to each other stack into one middle column.
   // A Badge between them (Title, Text, Badge, Stars) stays in that column too; Badges after the last of them sit to the side.

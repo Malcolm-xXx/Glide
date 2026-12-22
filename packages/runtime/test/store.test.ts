@@ -115,6 +115,22 @@ List(each x in things)
     expect(phone.querySelector(".g-nav-top .g-nav-brand")!.textContent).toBe("Glide Studio");
     delete document.documentElement.dataset.layout;
   });
+  it("Card {side}: its bar names the page you're on, slides the menu in, and picking a page puts it away", async () => {
+    const { phone } = run('page is "One"\nScreen(Home)\n  Card {side}\n    Card\n      Card {teal} if page is "One"\n        Text("One")\n      Card → page is "Two"  if page is "One"\n        Text("Two")\n      Card {teal} if page is "Two"\n        Text("Two")\n    Text(page)');
+    const bar = phone.querySelector<HTMLElement>(".g-side-open")!, menu = phone.querySelector(".g-side")!.firstElementChild!;
+    const on = () => menu.classList.contains("g-side-on");
+    expect(bar.textContent).toBe("MenuOne");
+    expect([on(), bar.getAttribute("aria-expanded")]).toEqual([false, "false"]);
+    bar.click();
+    expect([on(), bar.getAttribute("aria-expanded")]).toEqual([true, "true"]);
+    phone.querySelector<HTMLElement>(".g-side > .g-text")!.click(); // a tap outside
+    expect(on()).toBe(false);
+    bar.click();
+    menu.querySelector<HTMLElement>(".g-tappable")!.click();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(on()).toBe(false);
+    expect(bar.textContent).toBe("MenuTwo");
+  });
   it("a Button inside a top Nav sits at the end of the bar and goes where it says", () => {
     const { phone } = run('Nav(top, Start → /, Learn → /learn)\n  Button("Get started") → /learn\nScreen(Home)\n  Title("Hi")\nScreen(Learn)\n  Title("Learn")');
     const nav = phone.querySelector(".g-nav-top")!;

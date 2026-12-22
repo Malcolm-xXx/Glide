@@ -18,6 +18,12 @@ describe("a website on a phone", () => {
   it("a Button in the top bar doesn't cover the links", () => expect(phone).toMatch(/> \.g-nav-end \{ position: static;/));
 });
 
+describe("Card {side} on a phone", () => {
+  const fluid = readFileSync(new URL("../src/fluid.css", import.meta.url), "utf8");
+  it("keeps the menu away until its bar is tapped, so the page shows first", () => expect(fluid).toMatch(/:not\(\.g-side-on, \.g-side-off\):has\(> \.g-side-close\) \{ display: none !important; \}/));
+  it("has no bar on a wide window", () => expect(fluid).toMatch(/^\.g-side-open, \.g-side-close \{ display: none; \}/m));
+});
+
 describe("Fluid design tokens", () => {
   it("has the brand teal #00C9A7", () => expect(tokens).toContain("#00C9A7"));
   it("never uses pure black #000000 as a background", () => expect(tokens).not.toMatch(/--g-bg:\s*#000000/i));
