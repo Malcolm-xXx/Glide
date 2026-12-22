@@ -1,9 +1,42 @@
 {
   "name": "@glide-dev/cli",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "type": "module",
   "license": "MIT",
-  "bin": { "glide": "bin/glide.mjs" },
-  "main": "src/cli.ts",
-  "dependencies": { "@glide-dev/flash": "*", "@glide-dev/runtime": "*", "vite": "^5.4.0" }
+  "bin": {
+    "glide": "bin/glide.mjs"
+  },
+  "dependencies": {
+    "@glide-dev/3d": "^0.1.0",
+    "@glide-dev/flash": "^0.1.0",
+    "@glide-dev/runtime": "^0.1.0",
+    "esbuild": "^0.21.5",
+    "vite": "^5.4.0"
+  },
+  "description": "glide: make an installable app (PWA) by describing it in plain English.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Malcolm-xXx/Glide.git",
+    "directory": "packages/cli"
+  },
+  "homepage": "https://github.com/Malcolm-xXx/Glide#readme",
+  "keywords": [
+    "glide",
+    "pwa",
+    "no-code",
+    "plain-english"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "files": [
+    "bin",
+    "dist",
+    "templates",
+    "plugins",
+    "README.md"
+  ],
+  "scripts": {
+    "prepack": "node scripts/bundle.mjs"
+  }
 }

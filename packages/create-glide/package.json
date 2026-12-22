@@ -1,0 +1,31 @@
+{
+  "name": "create-glide",
+  "version": "0.1.0",
+  "type": "module",
+  "license": "MIT",
+  "description": "npm create glide my-app: start an installable app (PWA) written in plain English.",
+  "bin": {
+    "create-glide": "bin/create-glide.mjs"
+  },
+  "dependencies": {
+    "@glide-dev/cli": "^0.1.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Malcolm-xXx/Glide.git",
+    "directory": "packages/create-glide"
+  },
+  "homepage": "https://github.com/Malcolm-xXx/Glide#readme",
+  "keywords": [
+    "glide",
+    "pwa",
+    "no-code",
+    "plain-english"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "files": [
+    "bin"
+  ]
+}

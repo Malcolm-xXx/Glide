@@ -1,6 +1,6 @@
 {
   "name": "@glide-dev/3d",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "type": "module",
   "license": "MIT",
   "main": "src/index.ts",
@@ -9,5 +9,24 @@
   },
   "dependencies": {
     "three": "^0.170.0"
-  }
+  },
+  "description": "3D models for Glide (three.js), loaded only by screens with a Model.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Malcolm-xXx/Glide.git",
+    "directory": "packages/3d"
+  },
+  "homepage": "https://github.com/Malcolm-xXx/Glide#readme",
+  "keywords": [
+    "glide",
+    "pwa",
+    "no-code",
+    "plain-english"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "files": [
+    "src"
+  ]
 }

@@ -1,7 +1,26 @@
 {
   "name": "@glide-dev/flash",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "type": "module",
   "license": "MIT",
-  "main": "src/index.ts"
+  "main": "src/index.ts",
+  "description": "Flash: the Glide compiler. Turns .glide files into fast JavaScript.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Malcolm-xXx/Glide.git",
+    "directory": "packages/flash"
+  },
+  "homepage": "https://github.com/Malcolm-xXx/Glide#readme",
+  "keywords": [
+    "glide",
+    "pwa",
+    "no-code",
+    "plain-english"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "files": [
+    "src"
+  ]
 }

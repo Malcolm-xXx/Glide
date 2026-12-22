@@ -12,8 +12,8 @@
     "@codemirror/language": "^6.13.1",
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.2",
-    "@glide-dev/flash": "^0.0.0",
-    "@glide-dev/runtime": "*"
+    "@glide-dev/flash": "^0.1.0",
+    "@glide-dev/runtime": "^0.1.0"
   },
   "devDependencies": {
     "vite": "^5.4.0"

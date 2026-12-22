@@ -1,16 +1,19 @@
 #!/usr/bin/env node
-// ◈ glide: the command. The CLI is written in TypeScript, so this tiny starter
-// bundles it with esbuild (a few milliseconds), then runs it.
-import { build } from "esbuild";
+// ◈ glide: the command. Installed from npm, it runs the ready-made dist/cli.mjs.
+// Inside Glide's own repo (where src/ is), it bundles the TypeScript first with esbuild
+// (a few milliseconds), so changes to the CLI show up straight away.
+import { existsSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { dirname, join } from "node:path";
 
-const here = dirname(fileURLToPath(import.meta.url));
-const out = join(here, "..", ".cache", "cli.mjs");
-await build({
-  entryPoints: [join(here, "..", "src", "cli.ts")], outfile: out,
-  bundle: true, platform: "node", format: "esm", target: "node20",
-  external: ["vite", "esbuild"], logLevel: "error",
-});
-const { main } = await import(pathToFileURL(out).href);
-process.exitCode = await main(process.argv.slice(2), process.env.INIT_CWD ?? process.cwd());
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+let file = join(root, "dist", "cli.mjs");
+if (existsSync(join(root, "src", "cli.ts"))) {
+  const { bundle } = await import("../scripts/bundle.mjs");
+  file = await bundle(join(root, ".cache", "cli.mjs"));
+}
+const { main } = await import(pathToFileURL(file).href);
+// npm run starts in the folder of package.json. In an app that is the app itself; anywhere else
+// (like Glide's own repo) INIT_CWD says which folder the person was in.
+const here = process.cwd();
+process.exitCode = await main(process.argv.slice(2), existsSync(join(here, "app.glide")) ? here : process.env.INIT_CWD ?? here);

@@ -67,6 +67,20 @@ describe("glide create", () => {
     const app = join(dir, "my-app");
     for (const f of ["app.glide", "screens/Home.glide", "screens/Settings.glide", ".gitignore", "public"]) expect(existsSync(join(app, f))).toBe(true);
   });
+  it("gives the app a package.json, so npm install and npm run dev work on any computer", async () => {
+    const dir = tmp();
+    await quiet(() => create("My Shop!", dir));
+    const made = JSON.parse(readFileSync(join(dir, "My Shop!", "package.json"), "utf8"));
+    const cli = JSON.parse(readFileSync(join(__dirname, "..", "package.json"), "utf8"));
+    expect(made.name).toBe("my-shop");
+    expect(made.scripts).toEqual({ dev: "glide run", build: "glide build", preview: "glide preview" });
+    expect(made.devDependencies).toEqual({ "@glide-dev/cli": "^" + cli.version });
+    expect(readFileSync(join(dir, "My Shop!", ".gitignore"), "utf8")).toContain("node_modules");
+  });
+  it("every Glide package has the same version, so npm create glide always gets matching parts", () => {
+    const versions = ["3d", "cli", "create-glide", "flash", "runtime"].map((p) => JSON.parse(readFileSync(join(__dirname, "..", "..", p, "package.json"), "utf8")).version);
+    expect(new Set(versions).size).toBe(1);
+  });
   it("won't write over a folder that already has files", async () => {
     const dir = tmp();
     mkdirSync(join(dir, "taken")); writeFileSync(join(dir, "taken", "x.txt"), "");

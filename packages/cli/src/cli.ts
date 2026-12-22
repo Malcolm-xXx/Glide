@@ -3,13 +3,23 @@
 import { existsSync, mkdirSync, writeFileSync, cpSync, readdirSync, readFileSync, renameSync, realpathSync } from "node:fs";
 import { join, resolve, dirname, basename } from "node:path";
 import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
 import { glide } from "./plugin";
 import { buildProject } from "./project";
 import { addPwa, COLORS } from "./pwa";
 
-/** Where the Glide packages live (the CLI is bundled into packages/cli/.cache). */
+/** The CLI's own folder (its code runs from src/, .cache/ or dist/, one level down). */
 const CLI = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const PACKAGES = resolve(CLI, "..");
+/** Where npm put a package: beside the CLI in Glide's own repo, next to it in an app's
+ *  node_modules, or inside the CLI's own node_modules after a global install. */
+function findPackage(name: string, from = CLI): string {
+  let at = dirname(createRequire(join(from, "package.json")).resolve(name)); // its main file, then up to its own folder
+  while (!(existsSync(join(at, "package.json")) && JSON.parse(readFileSync(join(at, "package.json"), "utf8")).name === name)) {
+    if (dirname(at) === at) throw new Error(`I can't find ${name}. Run npm install in your app's folder.`);
+    at = dirname(at);
+  }
+  return realpathSync(at);
+}
 const say = (s = "") => console.log(s);
 const teal = (s: string) => (process.stdout.isTTY ? `\x1b[38;2;0;201;167m${s}\x1b[0m` : s);
 const red = (s: string) => (process.stdout.isTTY ? `\x1b[31m${s}\x1b[0m` : s);
@@ -32,13 +42,21 @@ export function create(name: string | undefined, cwd: string): number {
   cpSync(join(CLI, "templates", "starter"), dir, { recursive: true });
   mkdirSync(join(dir, "public"), { recursive: true }); // pictures and fonts go here
   renameSync(join(dir, "gitignore"), join(dir, ".gitignore")); // npm drops files named .gitignore, so the template stores it without the dot
+  // A package.json, so anyone who gets the folder can npm install, then npm run dev.
+  const version = JSON.parse(readFileSync(join(CLI, "package.json"), "utf8")).version;
+  writeFileSync(join(dir, "package.json"), JSON.stringify({
+    name: basename(dir).toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "") || "my-glide-app",
+    private: true,
+    scripts: { dev: "glide run", build: "glide build", preview: "glide preview" },
+    devDependencies: { "@glide-dev/cli": `^${version}` },
+  }, null, 2) + "\n");
   say(`${teal("◈")} Made ${teal(basename(dir))}.`);
   say(`  app.glide            your app's name, theme and Nav`);
   say(`  screens/Home.glide   the first screen`);
   say(`  screens/Settings.glide`);
   say(`  public/              pictures and fonts: Image("cover.png") reads public/cover.png`);
   say();
-  say(`Next: cd ${name} and run ${teal("glide run")}`);
+  say(`Next: cd ${name}, then ${teal("npm install")} and ${teal("npm run dev")}`);
   return 0;
 }
 
@@ -108,6 +126,8 @@ function viteConfig(dir: string, dev: boolean) {
   dir = realpathSync(dir); // Vite works with real paths; a folder reached through a link (like /var on a Mac) would confuse it
   const { settings, problems } = buildProject(dir);
   const root = scaffold(dir, settings, dev);
+  const runtime = findPackage("@glide-dev/runtime"), flash = findPackage("@glide-dev/flash"), d3 = findPackage("@glide-dev/3d");
+  const three = findPackage("three", d3); // Vite may serve it, so it goes on the allow list
   return {
     settings, problems,
     config: {
@@ -115,11 +135,12 @@ function viteConfig(dir: string, dev: boolean) {
       publicDir: join(dir, "public"),
       plugins: [glide(dir, { dev })],
       resolve: { alias: [
-        { find: /^@glide-dev\/runtime$/, replacement: join(PACKAGES, "runtime", "src", "index.ts") },
-        { find: /^@glide-dev\/runtime\/(.*)$/, replacement: join(PACKAGES, "runtime", "$1") },
-        { find: /^@glide-dev\/3d$/, replacement: join(PACKAGES, "3d", "src", "index.ts") }, // loaded only by screens with a Model
+        { find: /^@glide-dev\/runtime$/, replacement: join(runtime, "src", "index.ts") },
+        { find: /^@glide-dev\/runtime\/(.*)$/, replacement: join(runtime, "$1") },
+        { find: /^@glide-dev\/flash$/, replacement: join(flash, "src", "index.ts") }, // loaded only by the Run component
+        { find: /^@glide-dev\/3d$/, replacement: join(d3, "src", "index.ts") }, // loaded only by screens with a Model
       ] },
-      server: { fs: { allow: [PACKAGES, join(PACKAGES, "..", "node_modules"), dir] }, hmr: { overlay: false } },
+      server: { fs: { allow: [runtime, flash, d3, three, dir] }, hmr: { overlay: false } },
     },
   };
 }

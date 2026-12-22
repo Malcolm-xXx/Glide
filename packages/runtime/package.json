@@ -1,7 +1,30 @@
 {
   "name": "@glide-dev/runtime",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "type": "module",
   "license": "MIT",
-  "main": "src/index.ts"
+  "main": "src/index.ts",
+  "description": "The Glide runtime: signals, the Fluid components and their look.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Malcolm-xXx/Glide.git",
+    "directory": "packages/runtime"
+  },
+  "homepage": "https://github.com/Malcolm-xXx/Glide#readme",
+  "keywords": [
+    "glide",
+    "pwa",
+    "no-code",
+    "plain-english"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "files": [
+    "src"
+  ],
+  "dependencies": {
+    "@glide-dev/3d": "^0.1.0",
+    "@glide-dev/flash": "^0.1.0"
+  }
 }
