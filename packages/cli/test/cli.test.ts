@@ -305,7 +305,7 @@ describe("glide (help and unknown commands)", () => {
     expect(await quiet(() => main([], tmp()))).toBe(0);
     for (const c of ["create", "run", "build", "publish"]) expect(HELP).toContain(`glide ${c}`);
   });
-  it("glide publish says Drop Store isn't open yet", async () => expect(await quiet(() => main(["publish"], tmp()))).toBe(0));
+  it("glide publish says how to put an app in Drop", async () => expect(await quiet(() => main(["publish"], tmp()))).toBe(0));
   it("an unknown command fails kindly", async () => expect(await quiet(() => main(["deploy"], tmp()))).toBe(1));
 });
 

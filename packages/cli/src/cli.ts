@@ -31,7 +31,7 @@ export const HELP = `${teal("◈ glide")}: if you can describe it, you can build
   glide run             open your app, and update it every time you save
   glide build           make the finished app in dist/: installable, works offline
   glide add confetti    add a plugin to your app (glide add on its own lists them)
-  glide publish         put your app in Drop Store (not open yet)
+  glide publish         how to put your app in Drop
 `;
 
 // ── create ───────────────────────────────────────────────────
@@ -225,8 +225,10 @@ export function add(name: string | undefined, dir: string): number {
 
 // ── publish ──────────────────────────────────────────────────
 export function publish(): number {
-  say(`${teal("◈")} Drop Store isn't open yet. When it is, glide publish will put your app there.`);
-  say(`  For now, the files in dist/ can go on any web host.`);
+  say(`${teal("◈")} Three steps put your app in Drop, the store for Glide apps:`);
+  say(`  1. ${teal("npm run build")} makes the finished app in dist/.`);
+  say(`  2. Put the files in dist/ on any web host. That gives your app an address.`);
+  say(`  3. Open https://drop.glidelang.dev, tap Put your app in Drop, and paste the address.`);
   return 0;
 }
 

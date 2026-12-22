@@ -18,6 +18,6 @@ We want Glide to be a good place for everyone, including people who are new to c
 
 ## If something is wrong
 
-Use GitHub's "Report content" option on the post or comment. You can also send a private message to the maintainer's GitHub account.
+Use GitHub's "Report content" option on the post or comment. You can also write privately to hello@glidelang.dev.
 
 The maintainer may edit or remove posts, and may block people who keep breaking these rules.
