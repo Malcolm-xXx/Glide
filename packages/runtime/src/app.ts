@@ -1084,6 +1084,8 @@ export function Nav(position: string, items: { label: string; path: string; show
     brand.append(document.title);
     nav.append(brand);
   }
+  // with a Button in the bar, the links keep together, so a phone can give them a row of their own
+  const links = extra.length ? nav.appendChild(el("div", "g-nav-links", {})) : nav;
   for (const it of items) {
     const a = el("a", "", { line: it.line, tap: () => go(it.path, undefined, me) });
     a.href = "#";
@@ -1101,7 +1103,7 @@ export function Nav(position: string, items: { label: string; path: string; show
       if (now === home || (inside && (inside === home || inside.toLowerCase() === it.label.toLowerCase()))) a.setAttribute("aria-current", "page");
       else a.removeAttribute("aria-current");
     });
-    nav.append(a);
+    links.append(a);
   }
   // a Button inside a top Nav sits at the end of the bar, like "Get started"
   if (extra.length) { const end = el("div", "g-nav-end", {}); end.append(...extra); nav.append(end); }

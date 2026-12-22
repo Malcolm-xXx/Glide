@@ -120,6 +120,8 @@ List(each x in things)
     const nav = phone.querySelector(".g-nav-top")!;
     const b = nav.lastElementChild!.querySelector<HTMLElement>(".g-button")!;
     expect(nav.lastElementChild!.className).toContain("g-nav-end");
+    // the links keep together, so a phone can give them a row of their own under the name and the Button
+    expect([...nav.querySelectorAll(".g-nav-links > a")].length).toBeGreaterThan(0);
     expect(b.textContent).toBe("Get started");
     b.click();
     expect(phone.querySelector(".g-screen .g-title")!.textContent).toBe("Learn");

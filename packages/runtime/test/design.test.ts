@@ -9,6 +9,15 @@ describe("Meter in a row", () => {
   it("fills the room beside its label, so rating bars have width", () => expect(fluid).toMatch(/\.g-across > \.g-meter \{ flex: 1 1 auto;/));
 });
 
+describe("a website on a phone", () => {
+  const phone = readFileSync(new URL("../src/fluid.css", import.meta.url), "utf8").split("/* layout: site on a phone:")[1] ?? "";
+  it("a phone in a colored Card goes under the words, never on top of them", () => {
+    expect(phone).toMatch(/> :not\(\.g-phone\) \{ flex: 1 1 100%; \}/);
+    expect(phone).toMatch(/> \.g-phone \{ margin-inline: auto; \}/);
+  });
+  it("a Button in the top bar doesn't cover the links", () => expect(phone).toMatch(/> \.g-nav-end \{ position: static;/));
+});
+
 describe("Fluid design tokens", () => {
   it("has the brand teal #00C9A7", () => expect(tokens).toContain("#00C9A7"));
   it("never uses pure black #000000 as a background", () => expect(tokens).not.toMatch(/--g-bg:\s*#000000/i));
