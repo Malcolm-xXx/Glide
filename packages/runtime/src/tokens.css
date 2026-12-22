@@ -51,7 +51,7 @@
 :root,
 [data-theme="dark"] {
   color-scheme: dark;
-  --g-teal-ink:  #5CF2D6;   /* teal words on the night: a lighter teal so small text reads, like the Drop preview */
+  --g-teal-ink:  #5CF2D6;   /* teal words on the night: a lighter teal so small text reads, like the design */
   --g-bg:        #0A0A0F;
   --g-surface:   #12121A;
   --g-raised:    #1A1A26;

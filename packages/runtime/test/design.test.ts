@@ -64,7 +64,7 @@ describe("Nav picks icons from words", () => {
   });
 });
 
-describe("the Drop preview's sizes in an app", () => {
+describe("the design's sizes in an app", () => {
   const fluid = readFileSync(new URL("../src/fluid.css", import.meta.url), "utf8");
   it("a small Button is a 32px pill in 13px words, outlined in the accent color with ghost", () => {
     expect(fluid).toMatch(/\.g-button\.g-compact \{[^}]*min-height: 32px;[^}]*font-size: 13px;/);
