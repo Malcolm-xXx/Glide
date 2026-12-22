@@ -123,7 +123,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js");
 }
 
 function viteConfig(dir: string, dev: boolean) {
-  dir = realpathSync(dir); // Vite works with real paths; a folder reached through a link (like /var on a Mac) would confuse it
+  dir = realpathSync.native(dir); // Vite works with real paths; a folder reached through a link (like /var on a Mac) or a short Windows name (RUNNER~1) would confuse it
   const { settings, problems } = buildProject(dir);
   const root = scaffold(dir, settings, dev);
   const runtime = findPackage("@glide-dev/runtime"), flash = findPackage("@glide-dev/flash"), d3 = findPackage("@glide-dev/3d");
@@ -165,7 +165,7 @@ export async function run(dir: string, port = 5180): Promise<number> {
 // ── build ────────────────────────────────────────────────────
 export async function build(dir: string): Promise<number> {
   if (!existsSync(dir)) { say(red(`There's no folder ${dir}.`)); return 1; }
-  dir = realpathSync(dir);
+  dir = realpathSync.native(dir);
   const { config, problems, settings } = viteConfig(dir, false);
   report(problems);
   if (problems.some((p) => p.level === "error")) { say(red("Fix the mistakes above, then build again.")); return 1; }

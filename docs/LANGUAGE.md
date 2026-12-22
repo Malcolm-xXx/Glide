@@ -423,10 +423,10 @@ A Link or Button whose words are just a network's name (X or X (Twitter), Instag
 A Link can hold parts instead of words, and the whole thing becomes one badge:
 
 ```
-Link(to: "https://wellensconsulting.com")
+Link(to: "https://example.com")
   Card {clear}
     Text("Made by") {small, gray}
-    Image("brand/wellens.svg", about: "Wellens Consulting")
+    Image("brand/logo.svg", about: "Example Company")
 ```
 
 ---
