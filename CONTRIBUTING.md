@@ -2,6 +2,22 @@
 
 Thank you for helping. Small fixes are welcome.
 
+## The Glide mantra
+
+1. Everybody a developer.
+2. If you can describe it, you can build it.
+3. Every decision must be readable out loud.
+4. Zero coding knowledge needed to use it.
+5. If a beginner would be confused, simplify it.
+6. We are building a better and faster way to build PWAs (apps that install from the web).
+
+Before every decision, ask: does this follow the mantra?
+
+Two rules sit beside it:
+
+- Every symbol is a missing word. `→` means "goes to".
+- Mistakes are explained in plain English, with the line number.
+
 ## Set up
 
 You need [Node](https://nodejs.org) 20 or newer, and Git.
