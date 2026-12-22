@@ -45,7 +45,7 @@ const words: Record<string, string> = {
   alerts: "bell", notifications: "bell", inbox: "bell",
   settings: "gear", options: "gear",
   cart: "cart", basket: "cart", shop: "cart", orders: "cart",
-  chat: "chat", messages: "chat",
+  chat: "chat", messages: "chat", comments: "chat",
   top: "star", featured: "star", ratings: "star", reviews: "star", stars: "star",
   new: "plus", add: "plus", create: "plus",
   calendar: "calendar", events: "calendar", schedule: "calendar",
