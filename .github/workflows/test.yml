@@ -1,0 +1,43 @@
+name: Test
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        node: [20, 22]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm ci
+      - run: npm test
+      # Install Glide the way someone else would: packed, in an empty folder, away from this project.
+      - name: Pack Glide
+        run: |
+          mkdir -p "$RUNNER_TEMP/stranger"
+          npm pack -w packages/flash -w packages/runtime -w packages/3d -w packages/cli -w packages/create-glide --pack-destination "$RUNNER_TEMP/stranger"
+      - name: Install it, make an app and build it
+        run: |
+          cd "$RUNNER_TEMP/stranger"
+          npm init -y
+          npm install ./*.tgz
+          npx create-glide my-app
+          npx glide build my-app
+          test -f my-app/dist/index.html

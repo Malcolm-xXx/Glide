@@ -1,0 +1,38 @@
+name: Bug
+description: Something does not work
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: For security problems, do not use this form. Use "Report a vulnerability" on the Security tab.
+  - type: textarea
+    id: did
+    attributes:
+      label: What did you do?
+      description: List the steps.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened?
+      description: Copy any message you saw.
+    validations:
+      required: true
+  - type: textarea
+    id: code
+    attributes:
+      label: Your .glide code
+      description: The smallest piece that shows the problem.
+      render: text
+  - type: input
+    id: setup
+    attributes:
+      label: Your computer, browser and Node version
+      placeholder: "Windows 11, Chrome, Node 22"

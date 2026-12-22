@@ -1,0 +1,21 @@
+name: Idea
+description: Suggest something new, including a new word for the language
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What do you want to make or do?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+    validations:
+      required: true
+  - type: textarea
+    id: aloud
+    attributes:
+      label: If it is a new word, how does it read aloud?
+      description: Show a line of Glide, then the sentence you would say.

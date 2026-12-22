@@ -243,6 +243,7 @@ describe("glide build (the real thing)", () => {
     mkdirSync(join(app, "public", "fonts")); writeFileSync(join(app, "public", "fonts", "My Brand.woff2"), "pretend font"); writeFileSync(join(app, "public", "fonts", "Display.woff2"), "pretend font");
     writeFileSync(join(app, "screens", "Gem.glide"), 'Screen(Gem)\n  Model("models/gem.glb", about: "The Glide gem") {spin}\n');
     mkdirSync(join(app, "public", "models")); writeFileSync(join(app, "public", "models", "gem.glb"), "pretend model");
+    writeFileSync(join(app, "public", "_headers"), "/*\n  X-Content-Type-Options: nosniff\n");
     expect(await quiet(() => build(app))).toBe(0);
     dist = join(dir, "app", "dist");
   }, 60_000);
@@ -257,6 +258,10 @@ describe("glide build (the real thing)", () => {
     const js = readFileSync(join(dist, "index.html"), "utf8").match(/assets\/[^"]+\.js/)![0];
     expect(sw).toContain(js);
     expect(sw).toContain("manifest.json");
+  });
+  it("notes for the web host (_headers) go in dist but not in the offline copy", () => {
+    expect(existsSync(join(dist, "_headers"))).toBe(true);
+    expect(readFileSync(join(dist, "sw.js"), "utf8")).not.toContain("_headers");
   });
   it("leaves the Sandbox-only line numbers out of the finished app", () => {
     const js = readFileSync(join(dist, readFileSync(join(dist, "index.html"), "utf8").match(/assets\/[^"]+\.js/)![0]), "utf8");

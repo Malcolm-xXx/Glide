@@ -139,7 +139,8 @@ export function addPwa(dist: string, settings: Record<string, string>): string[]
   // The ◈ icons stay as a fallback even with your own logo: the page points at yours.
   writeFileSync(join(dist, "icon-192.png"), icon(192));
   writeFileSync(join(dist, "icon-512.png"), icon(512));
-  const files = walk(dist).filter((f) => f !== "sw.js" && f !== "index.html");
+  // _headers and _redirects are notes for the web host (Cloudflare, Netlify). It never serves them, so asking for them would stop the offline copy.
+  const files = walk(dist).filter((f) => !["sw.js", "index.html", "_headers", "_redirects"].includes(f));
   const version = Date.now().toString(36);
   writeFileSync(join(dist, "sw.js"), serviceWorker(files, version));
   return ["manifest.json", "icon-192.png", "icon-512.png", "sw.js"];
