@@ -11,7 +11,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "studio": "npm run dev -w @glide-dev/studio",
-    "glide": "node packages/cli/bin/glide.mjs"
+    "glide": "node packages/cli/bin/glide.mjs",
+    "new-version": "node scripts/new-version.mjs"
   },
   "devDependencies": {
     "typescript": "^5.6.0",

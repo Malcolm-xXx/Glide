@@ -4,6 +4,7 @@ on:
   pull_request:
   push:
     branches: [master]
+  workflow_call:
 
 permissions:
   contents: read
@@ -38,6 +39,7 @@ jobs:
           cd "$RUNNER_TEMP/stranger"
           npm init -y
           npm install ./*.tgz
+          npm audit --audit-level=high
           npx create-glide my-app
           npx glide build my-app
           test -f my-app/dist/index.html
