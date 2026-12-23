@@ -1197,3 +1197,5 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
 @media (min-width: 560px) {
   #app .g-screen:has(> .g-card.g-board, > [data-when] > .g-card.g-board) > :not([data-when]), #app .g-screen:has(> .g-card.g-board, > [data-when] > .g-card.g-board) > [data-when] > * { box-sizing: border-box; width: 100%; max-width: min(460px, 68vh); margin-inline: auto; }
 }
+/* {money} and {clock}: every figure the same width, so a running clock doesn't wobble */
+.g-figures { font-variant-numeric: tabular-nums; }

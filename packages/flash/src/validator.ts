@@ -30,7 +30,7 @@ export const MODEL_WORDS = ["spin"];
  *  {initials} makes a Badge of a name a round badge with its first letters, like "TA" for Tola Ade,
  *  {stay} keeps a Sheet open when a Button in it is tapped, for a step before the last ("Email me a code"). */
 export const LAYOUT_WORDS = ["icon", "row", "sticky", "clear", "round", "tiles", "whole", "code", "phone", "drop", "outline", "receipt", "popup", "columns", "orb", "story", "wide", "initials", "stay", "backdrop", "side", "live", "sign"];
-export const STYLE_WORDS = [...SIZES, ...COLORS, "bold", "ghost", "private", ...MOTION_WORDS, ...MODEL_WORDS, ...LAYOUT_WORDS];
+export const STYLE_WORDS = [...SIZES, ...COLORS, "bold", "ghost", "private", "money", "clock", ...MOTION_WORDS, ...MODEL_WORDS, ...LAYOUT_WORDS];
 export const ANIMATIONS = ["fade", "slide-up", "pop"];
 /** The word: settings inside { }, and the words each one takes. */
 export const MOTIONS: Record<string, string[]> = { animate: ANIMATIONS, hover: ["lift", "glow", "none"], tap: ["press", "none"], on: ["scroll"] };
@@ -48,9 +48,9 @@ export const NAMED: Record<string, string[]> = { Screen: ["fallback", "in"], Inp
 const OPTIONS: Record<string, string[]> = { Nav: ["bottom", "top"], Image: ["lazy"], List: ["swipe", "tiles"], Light: ["sun", "soft"], Camera: ["orbit", "still"], Data: ["newest", "highest", "one"], Upload: ["many", "video"], Stars: ["pick"] };
 /** Components whose plain name argument is the value they change by themselves. */
 const SELF_CHANGING = new Set(["Input", "Toggle", "Choice", "Upload"]);
-const LITERALS = new Set(["true", "false"]);
+const LITERALS = new Set(["true", "false", "empty"]);
 /** Values Glide keeps for you. installed: the apps install[…] has added, kept on the phone. */
-export const BUILT_IN = new Set(["installed", "signedIn", "me"]);
+export const BUILT_IN = new Set(["installed", "signedIn", "me", "today", "yesterday"]);
 /** Signing in with an emailed code: → sendCode[email], → signIn[code], → signOut. Needs supabase: and supabaseKey:. */
 export const ACCOUNT = ["sendCode", "signIn", "signOut"];
 /** What → can do to a thing: install[app] adds it to installed, open[app] opens its url, remove[app] takes it out. */
@@ -174,13 +174,22 @@ export function validate(program: A.Program): CheckReport {
       case "Fallback": value(e.value, scope); value(e.fallback, scope); return;
       case "Math": value(e.left, scope); value(e.right, scope); return;
       case "Negate": return value(e.value, scope);
-      case "Call": return call(e, scope);
+      case "Call":
+        if (e.name === "Random") { report("error", { ...e, end: e.start + 6 }, `Random picks once, so keep what it picked in a value first, like dice is Random(1, 6), then show dice.`); return; }
+        return call(e, scope);
       case "Number":
         if (e.unit) report("error", e, unitMessage(e));
         return;
     }
   };
 
+  /** dice is Random(1, 6), → word is Random(words) */
+  const pick = (e: A.Call, scope: Map<string, Decl>): unknown => {
+    const from = e.args.filter((a): a is A.Expr => a.kind !== "NamedArg" && a.kind !== "Item");
+    if (!from.length || from.length !== e.args.length) return report("error", { ...e, end: e.start + 6 }, `Random needs what to pick from: two numbers, like Random(1, 6), some words, like Random("Heads", "Tails"), or a list.`);
+    if (from.length === 1 && from[0]!.kind !== "Ref") return report("error", from[0]!, `Random needs more than one thing to pick from, like Random(1, 6) or Random("Heads", "Tails").`);
+    from.forEach((x) => value(x, scope));
+  };
   const unitMessage = (n: A.NumberLit) => n.unit === "px"
     ? `Sizes don't use px. Write {${n.value}} or {large}.`
     : `Sizes are plain numbers in Glide. Write {${n.value}} instead of {${n.raw}}.`;
@@ -200,6 +209,7 @@ export function validate(program: A.Program): CheckReport {
         const word = s.path.join(".");
         if (STYLE_WORDS.includes(word)) {
           if (word === "private" && c.name !== "Input") report("warning", s, `private hides what's typed in an Input, so it does nothing on ${c.name}.`);
+          if ((word === "money" || word === "clock") && c.name !== "Text" && c.name !== "Title" && c.name !== "Badge") report("warning", s, `${word} is a way to write a number, so it does nothing on ${c.name}. Put it on a Title, Text or Badge.`);
           if (word === "ghost" && c.name !== "Button") report("warning", s, `ghost only changes how a Button looks, so it does nothing on ${c.name}.`);
           if (word === "spin" && c.name !== "Model" && c.name !== "Camera") report("warning", s, `spin turns a 3D Model (or a Scene's Camera), so it does nothing on ${c.name}.`);
           if (word === "icon" && c.name !== "Image") report("warning", s, `icon makes an Image look like an app icon, so it does nothing on ${c.name}.`);
@@ -275,6 +285,20 @@ export function validate(program: A.Program): CheckReport {
         else if (!top) report("warning", k, `A Button inside a Nav sits at the end of a bar across the top, so write Nav(top, …). The bottom bar has room for links only.`);
       }
     }
+    if (c.name === "Every") { // Every("1 second") → left is left - 1
+      const gap = c.args[0];
+      const like = `like Every("1 second") → left is left - 1`;
+      if (!gap || gap.kind === "NamedArg") report("error", nameOnly, `Every needs how often, ${like}.`);
+      else if (gap.kind === "Text") {
+        const m = /^\s*(\d+(?:\.\d+)?)\s*(seconds?|secs?|minutes?|mins?|hours?|hrs?)\s*$/i.exec(gap.value);
+        if (!m) report("error", gap, `"${gap.value}" isn't a wait Glide knows. Write a number and seconds, minutes or hours, ${like}.`);
+        else if (/^s/i.test(m[2]!) && Number(m[1]) < 0.05) report("error", gap, `That's too fast for a phone to keep up with. The quickest is "0.05 seconds".`);
+      }
+      else if (gap.kind === "Number" && !gap.unit) { if (gap.value < 0.05) report("error", gap, `That's too fast for a phone to keep up with. The quickest is 0.05 seconds.`); }
+      if (!c.action) report("error", nameOnly, `Every needs something to do each time, after →, ${like}.`);
+      if (c.args.length > 1) report("error", c.args[1]!, `Every doesn't show anything, so nothing goes inside it. Put what it does after →, ${like}.`);
+    }
+    if (c.name === "Random") { report("error", nameOnly, `Random goes in a value, like dice is Random(1, 6) or Button("Roll") → dice is Random(1, 6).`); return; }
     if (c.name === "Add" || c.name === "Save") {
       report("error", nameOnly, `${c.name}(…) ${c.name === "Add" ? "adds a row to" : "saves a row in"} a table, so it goes after →, like Button("${c.name === "Add" ? "Send" : "Save"}") → ${c.name}("${c.args[0]?.kind === "Text" ? c.args[0].value : "notes"}", …).`);
       return;
@@ -451,6 +475,28 @@ export function validate(program: A.Program): CheckReport {
     if (!has("supabase") || !has("supabaseKey"))
       report("error", at, `${what}, so Glide needs to know where it lives. Add supabase: "https://….supabase.co" and supabaseKey: "sb_publishable_…" to app.glide.`);
   };
+  // Add(notes, text: note), Change(notes, note.id, done: true), Delete(notes, note.id): no quotes, so notes is a list in a value.
+  const inList = (a: A.Call, scope: Map<string, Decl>): unknown => {
+    const list = a.args[0] as A.Ref, name = list.path[0]!, d = scope.get(name);
+    const like = a.name === "Add" ? `Add(${name}, text: note)` : a.name === "Change" ? `Change(${name}, note.id, done: true)` : `Delete(${name}, note.id)`;
+    if (list.path.length > 1 || (d && d.how !== "state")) return report("error", list, `${a.name} works on a list you set up at the top, like remember notes is empty.`);
+    if (!d) {
+      const close = suggest(name, [...scope.keys()]);
+      return report("error", list, `I don't know the list "${name}".${close ? ` Did you mean ${close}?` : ` Set it up at the top, like remember ${name} is empty. For a table, put its name in quotes, like ${a.name}("${name}", …).`}`);
+    }
+    value(list, scope);
+    const from = program.body.find((s): s is A.State => s.kind === "State" && s.name === name)?.value;
+    if (from?.kind === "Call" && from.name === "Data") return report("error", list, `${name} comes from Data, so it can't be changed here. For a table, put its name in quotes, like ${a.name}("${name}", …).`);
+    if (from && !(from.kind === "Ref" && from.path[0] === "empty")) return report("error", list, `${name} isn't a list. Start it as one, like remember ${name} is empty.`);
+    const others = a.args.slice(1).filter((x) => x.kind !== "NamedArg") as A.Expr[], cols = a.args.filter((x): x is A.NamedArg => x.kind === "NamedArg");
+    const first = a.name === "Add" && others.length === 1 && others[0]!.kind === "Ref" && (others[0] as A.Ref).path.join(".") === "first";
+    if (a.name === "Add" && others.length && !first) return report("error", others[0]!, `Give each thing in the row a name, like ${like}. To put it at the top of the list, add first: Add(${name}, first, text: note).`);
+    if (a.name === "Add" && !cols.length) return report("error", a, `Add needs what to keep, like ${like}.`);
+    if (a.name === "Change" && (others.length !== 1 || !cols.length)) return report("error", a, `Change needs which row and what to change, like ${like}.`);
+    if (a.name === "Delete" && others.length + (cols.length ? 1 : 0) !== 1) return report("error", a, `Delete needs which row, like ${like}, or which ones, like Delete(${name}, done: true).`);
+    if (!first) others.forEach((x) => value(x, scope));
+    cols.forEach((x) => { if (x.name === "id") report("error", x, `Glide gives each row its own id, so call this something else.`); value(x.value, scope); });
+  };
   // → Add("submissions", name: appName, link: link): a new row, each column: its value.
   const addRow = (a: A.Call, scope: Map<string, Decl>) => {
     const nameOnly: A.Pos = { line: a.line, col: a.col, start: a.start, end: a.start + a.name.length };
@@ -524,6 +570,7 @@ export function validate(program: A.Program): CheckReport {
             : `I can't change "${head}" because it was never set up. Add ${head} is 0 near the top.`);
         }
         if (a.value.kind === "Call" && a.value.name === "Ask") return askFn(a.value, scope);
+        if (a.value.kind === "Call" && a.value.name === "Random") { pick(a.value, scope); return; }
         return value(a.value, scope);
       }
       case "Do":
@@ -567,6 +614,7 @@ export function validate(program: A.Program): CheckReport {
           if (named.filter((n) => n.name === "in" || n.name === "at").length > 1) report("error", named[1]!, `Notify takes in: or at:, not both. Pick one: a wait, or a time.`);
           return;
         }
+        if (["Add", "Change", "Delete"].includes(a.name) && a.args[0]?.kind === "Ref") { inList(a, scope); return; }
         return a.name === "Add" || a.name === "Save" ? addRow(a, scope) : a.name === "Change" || a.name === "Delete" ? editRow(a, scope) : call(a, scope);
       case "Chain": a.steps.forEach((s) => action(s, scope)); if (a.catch) action(a.catch, scope); return;
     }
@@ -623,7 +671,11 @@ export function validate(program: A.Program): CheckReport {
           report("error", s.value, `${s.name}: needs a font file ending in .woff2, .woff, .ttf or .otf, like ${s.name}: "fonts/MyBrand.woff2".`);
         break;
       }
-      case "State": value(s.value, global); break;
+      case "State":
+        if (s.kept && s.value.kind === "Call" && s.value.name === "Data") report("error", s, `${s.name} comes from the internet each time, so there's nothing to remember. Leave remember out.`);
+        else if (s.value.kind === "Call" && s.value.name === "Random") pick(s.value, global);
+        else value(s.value, global);
+        break;
       case "Rule": condition(s.when, global); break;
       case "Call": call(s, global); break;
       case "Item": item(s, global); break;

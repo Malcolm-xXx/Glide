@@ -623,7 +623,7 @@ Screen(Home)
     const head = 'supabase: "https://a.supabase.co"\nsupabaseKey: "sb_publishable_x"\n';
     expect(problems(head + 'Screen(Home)\n  Button("a") → signIn')).toEqual([expect.stringContaining("signIn needs the code")]);
     expect(problems(head + 'Screen(Home)\n  Button("a") → Add("notes")')).toEqual([expect.stringContaining("at least one column")]);
-    expect(problems(head + 'Screen(Home)\n  Button("a") → Add(note, text: "x")')).toEqual([expect.stringContaining("the table's name first")]);
+    expect(problems(head + 'Screen(Home)\n  Button("a") → Add(note, text: "x")')).toEqual([expect.stringContaining("For a table, put its name in quotes")]);
     expect(problems(head + 'Screen(Home)\n  Add("notes", text: "x")')).toEqual([expect.stringContaining("goes after →")]);
     expect(problems(head + 'Screen(Home)\n  Button("a") → Add("notes", text: "x") then: signOut\n  Text(me.email) if signedIn')).toEqual([]);
   });

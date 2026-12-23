@@ -22,7 +22,7 @@ const CLOSE: Record<string, string> = { "(": ")", "{": "}", "[": "]" };
 /** The 15 components, plus Glide 3D (Model, Scene, Light, Camera), Data, Choice, Stars, Steps, Meter, Video and Link. Written alone, like `Card` or `Divider`, they still mean the component. */
 export const COMPONENTS = new Set([
   "Screen", "Nav", "Card", "Title", "Text", "Button", "Image", "Badge", "Input",
-  "List", "Toggle", "Divider", "Loader", "Toast", "Sheet", "Model", "Scene", "Light", "Camera", "Data", "Choice", "Stars", "Steps", "Meter", "Video", "Upload", "Otherwise", "Run", "Link", "Slides", "Notify",
+  "List", "Toggle", "Divider", "Loader", "Toast", "Sheet", "Model", "Scene", "Light", "Camera", "Data", "Choice", "Stars", "Steps", "Meter", "Video", "Upload", "Otherwise", "Run", "Link", "Slides", "Notify", "Every",
 ]);
 
 /** A component line plus the lines indented under it. */
@@ -175,6 +175,17 @@ class Parser {
       if (this.eof() || this.peek()!.newline) this.fail(`"${t.value}:" needs a value after it, like ${t.value}: "something".`, t);
       const value = this.join(true);
       return this.finish({ kind: "Setting", name: t.value, value, ...this.pos(t) });
+    }
+    // remember x is value, remember x is value each day: kept on the phone
+    if (this.is("word", "remember") && !this.kw("is", 1) && !this.kw("if", 1)) {
+      const word = this.next(), name = this.peek();
+      if (!name || name.newline || name.type !== "word" || !this.kw("is", 1)) this.fail(`remember keeps a value on the phone, so set the value up after it, like remember count is 0.`, word);
+      this.next(); const isTok = this.next();
+      if (this.eof() || this.peek()!.newline) this.fail(`"${name.value} is" needs a value after it, like remember ${name.value} is 0.`, isTok);
+      const value = this.join(true);
+      const daily = this.is("word", "each") && this.is("word", "day", 1) && !this.peek()!.newline;
+      if (daily) { this.next(); this.next(); }
+      return this.finish({ kind: "State", name: name.value, value, kept: daily ? "day" : "always", ...this.pos(name) });
     }
     // x is value
     if (t.type === "word" && this.kw("is", 1)) {
@@ -502,8 +513,11 @@ class Parser {
     if (this.kw("is")) {
       const isTok = this.next();
       const negated = this.kw("not") ? (this.next(), true) : false;
+      // left is more than 10, left is less than 10
+      let than: "more" | "less" | undefined;
+      if ((this.is("word", "more") || this.is("word", "less")) && this.is("word", "than", 1)) { than = this.next().value as "more" | "less"; this.next(); }
       if (this.eof()) this.fail(`"is" needs something to compare with, like if count is 0.`, isTok);
-      return this.finish({ kind: "Is", left, right: this.fallback(), negated, ...this.pos(first) });
+      return this.finish({ kind: "Is", left, right: this.fallback(), negated, ...(than ? { than } : {}), ...this.pos(first) });
     }
     if (this.kw("has")) {
       const t = this.next();

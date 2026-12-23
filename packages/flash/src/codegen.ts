@@ -33,6 +33,18 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
   const conf: Record<string, string> = {};
   for (const s of program.body) if (s.kind === "Setting" && s.value.kind === "Text") conf[s.name] = s.value.value;
 
+  // Names a List or a Screen gives (each today in …), which win over Glide's own words.
+  const given = new Set<string>();
+  const findGiven = (n: unknown): void => {
+    if (!n || typeof n !== "object") return;
+    if ((n as A.Each).kind === "Each") given.add((n as A.Each).item);
+    const c = n as A.Call, w = c.kind === "Call" && c.name === "Screen" && c.args[0]?.kind === "Ref" ? c.args[0].with : undefined;
+    if (w?.kind === "Ref") given.add(w.path[0]!);
+    Object.values(n).forEach(findGiven);
+  };
+  findGiven(program.body);
+  /** {money} and {clock}: how the numbers in a line are written. */
+  let shown: "" | "money" | "clock" = "";
   // ── Values ────────────────────────────────────────────────
   const value = (e: A.Expr | A.Item | A.NamedArg): string => {
     switch (e.kind) {
@@ -44,14 +56,16 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
         const head = e.path[0]!;
         if (isName(head) || FILE.test(whole)) return q(whole);
         if (whole === "true" || whole === "false") return whole;
-        const base = BUILT_IN.has(head) && !signals.has(head) ? `$.${head}()` : `${ident(head)}()`;
+        if (whole === "empty" && !signals.has(head) && !given.has(head)) return "[]"; // notes is empty
+        const base = BUILT_IN.has(head) && !signals.has(head) && !given.has(head) ? `$.${head}()` : `${ident(head)}()`;
         return e.path.length > 1 ? `$.at(${base}, ${JSON.stringify(e.path.slice(1))})` : base;
       }
-      case "Join": return e.parts.map((p) => `$.str(${value(p)})`).join(" + ");
+      case "Join": return e.parts.map((p) => `$.str(${shown && p.kind !== "Text" ? `$.${shown}(${value(p)})` : value(p)})`).join(" + ");
       case "Fallback": return `$.or(${value(e.value)}, () => ${value(e.fallback)})`;
       case "Math": return `$.math(${q(e.op)}, ${value(e.left)}, ${value(e.right)})`;
       case "Negate": return `-(${value(e.value)})`;
       case "Call": {
+        if (e.name === "Random") return `$.random(${e.args.filter((a) => a.kind !== "NamedArg").map((a) => value(a)).join(", ")})`;
         if (e.name !== "Data" || !e.args[0]) return "undefined";
         const src = e.args[0];
         // Data("apps"): a plain name is a Supabase table; anything with / . or : is a file or web address.
@@ -75,7 +89,8 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
 
   const condition = (c: A.Condition): string => {
     switch (c.kind) {
-      case "Is": return `${c.negated ? "!" : ""}$.eq(${value(c.left)}, ${value(c.right)})`;
+      case "Is": if (c.than) return `${c.negated ? "!" : ""}$.${c.than}(${value(c.left)}, ${value(c.right)})`;
+        return `${c.negated ? "!" : ""}$.eq(${value(c.left)}, ${value(c.right)})`;
       case "Has": return `$.has(${value(c.left)}, ${value(c.right)})`;
       case "Not": return `!(${condition(c.value)})`;
       case "And": return `(${condition(c.left)} && ${condition(c.right)})`;
@@ -89,7 +104,9 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
   const where = () => `${q(conf.supabase ?? "")}, ${q(conf.supabaseKey ?? "")}`;
   const asks = (a: A.SingleAction): a is A.SetValue & { value: A.Call } => a.kind === "Set" && a.value.kind === "Call" && a.value.name === "Ask";
   const plugged = new Set((program.actions ?? []).map((a) => a.name));
-  const waits = (a: A.SingleAction) => (a.kind === "Call" && plugged.has(a.name)) || (a.kind === "Call" && a.name === "Notify" && a.args.some((x) => x.kind === "NamedArg")) || (a.kind === "Do" && ACCOUNT.includes(a.name)) || (a.kind === "Call" && ["Add", "Save", "Change", "Delete"].includes(a.name)) || asks(a);
+  /** Add(notes, …) with no quotes: a list in a value, not a table. */
+  const onPhone = (a: A.SingleAction): boolean => a.kind === "Call" && ["Add", "Change", "Delete"].includes(a.name) && a.args[0]?.kind === "Ref";
+  const waits = (a: A.SingleAction) => !onPhone(a) && ((a.kind === "Call" && plugged.has(a.name)) || (a.kind === "Call" && a.name === "Notify" && a.args.some((x) => x.kind === "NamedArg")) || (a.kind === "Do" && ACCOUNT.includes(a.name)) || (a.kind === "Call" && ["Add", "Save", "Change", "Delete"].includes(a.name)) || asks(a));
   const step = (a: A.SingleAction): string => {
     switch (a.kind) {
       case "Route": return `$.go(${q(a.path)}${a.with ? `, ${value(a.with)}` : ""})`;
@@ -125,6 +142,13 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
         if (a.name === "Sheet") { // → Sheet {popup, drop}: its looks go on the Sheet itself
           const looks = (a.styles ?? []).filter((x): x is A.Ref => x.kind === "Ref").map((x) => x.path.join(".")).filter((w) => w === "popup" || w === "drop");
           return `$.sheet(() => [${kids(a.args, 3).join(", ")}]${looks.length ? `, ${JSON.stringify(looks.map((w) => `g-${w}`))}` : ""})`;
+        }
+        if (onPhone(a)) { // → Add(notes, text: note), Change(notes, note.id, done: true), Delete(notes, note.id)
+          const list = ident((a.args[0] as A.Ref).path[0]!);
+          const row = `{ ${a.args.filter((x): x is A.NamedArg => x.kind === "NamedArg").map((x) => `${q(x.name)}: ${value(x.value)}`).join(", ")} }`;
+          const other = a.args.slice(1).find((x) => x.kind !== "NamedArg");
+          if (a.name === "Add") return `$.addTo(${list}, ${row}${other ? ", true" : ""})`;
+          return a.name === "Change" ? `$.changeIn(${list}, ${other ? value(other) : "undefined"}, ${row})` : `$.deleteFrom(${list}, ${other ? value(other) : "undefined"}${a.args.some((x) => x.kind === "NamedArg") ? `, ${row}` : ""})`;
         }
         if (a.name === "Add" || a.name === "Save") { // Save: add the row, or change it if it's already there (same key)
           const name = a.args[0]?.kind === "Text" ? a.args[0].value : "";
@@ -165,6 +189,7 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
         if (w === "small" && c.name === "Button") cls.push("g-compact"); // a compact pill, sized by its own look
         else if (SIZES.includes(w)) style["font-size"] = `var(--g-${w})`;
         else if (w === "bold") cls.push("g-bold");
+        else if (w === "money" || w === "clock") cls.push("g-figures");
         else if (w === "ghost") cls.push("g-ghost");
         else if (w === "private") cls.push("g-private"); // an Input that shows dots, not what's typed
         else if (MOTION_WORDS.includes(w)) cls.push(`g-${w}`);
@@ -223,6 +248,9 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
 
   function build(c: A.Call, depth: number): string {
     const pos = positional(c);
+    if (c.name === "Every") { // Every("1 second") → left is left - 1
+      return `$.Every(() => ${pos[0] ? value(pos[0]) : "1"}, () => { ${c.action ? action(c.action) : ""} })`;
+    }
     switch (c.name) {
       case "Card":
       case "Sheet": {
@@ -256,8 +284,13 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
         const inside = kids(c.args, depth);
         return `$.Link(${pos[0] ? getter(pos[0]) : "undefined"}, ${getter(to)}, ${opts(c)}${inside.length ? `, ${block(inside, depth)}` : ""})`;
       }
-      case "Title": case "Text": case "Badge": case "Button":
-        return `$.${c.name}(${getter(pos[0])}, ${opts(c)})`;
+      case "Title": case "Text": case "Badge": case "Button": {
+        const look = c.styles?.find((s): s is A.Ref => s.kind === "Ref" && ["money", "clock"].includes(s.path.join(".")));
+        shown = look && c.name !== "Button" ? look.path[0] as "money" | "clock" : "";
+        const words = shown && pos[0] && pos[0].kind !== "Join" && pos[0].kind !== "Text" ? `() => $.${shown}(${value(pos[0])})` : getter(pos[0]);
+        shown = "";
+        return `$.${c.name}(${words}, ${opts(c)})`;
+      }
       case "Image": {
         const src = pos.find((a) => !isOption(a, ["lazy"]));
         return `$.Image(${getter(src)}, ${getter(named(c, "about"))}, ${pos.some((a) => isOption(a, ["lazy"]))}, ${opts(c)})`;
@@ -340,7 +373,7 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
 
   // ── The file ──────────────────────────────────────────────
   // Values first: `count is 0`, `apps is Data("…")`, then values Inputs and Toggles set up.
-  for (const s of program.body) if (s.kind === "State") signals.set(s.name, s.value.kind === "Call" && s.value.name === "Data" ? value(s.value) : `$.signal(${value(s.value)})`);
+  for (const s of program.body) if (s.kind === "State") signals.set(s.name, s.value.kind === "Call" && s.value.name === "Data" ? value(s.value) : s.kept ? `$.remember(${q(s.name)}, () => ${value(s.value)}${s.kept === "day" ? ", true" : ""})` : `$.signal(${value(s.value)})`);
   // won if a is b: worked out each time it's read, so what shows it follows the values in it.
   for (const s of program.body) if (s.kind === "Rule") signals.set(s.name, `() => ${condition(s.when)}`);
   const findSelf = (n: unknown): void => {

@@ -33,7 +33,7 @@ export function outline(n: A.Node): Outline {
   switch (n.kind) {
     case "Program": return o("File", `${n.body.length} top-level part${n.body.length === 1 ? "" : "s"}`, n.body.map(outline));
     case "Setting": return o(`${n.name}:`, "app setting", [outline(n.value)]);
-    case "State": return o(`${n.name} is`, "a value that can change", [outline(n.value)]);
+    case "State": return o(`${n.kept ? "remember " : ""}${n.name} is`, n.kept ? `a value kept on the phone${n.kept === "day" ? ", new each day" : ""}` : "a value that can change", [outline(n.value)]);
     case "Rule": return o(`${n.name} if`, "a value that works itself out", [outline(n.when)]);
     case "Call": {
       const kids: Outline[] = [];
@@ -69,7 +69,7 @@ export function outline(n: A.Node): Outline {
       if (n.catch) kids.push(group("catch:", "if it fails", n.catch, [outline(n.catch)]));
       return o("steps", "one after another", kids);
     }
-    case "Is": return o(n.negated ? "is not" : "is", "compare", [outline(n.left), outline(n.right)]);
+    case "Is": return o(`${n.negated ? "is not" : "is"}${n.than ? ` ${n.than} than` : ""}`, "compare", [outline(n.left), outline(n.right)]);
     case "Has": return o("has", "compare", [outline(n.left), outline(n.right)]);
     case "Not": return o("not", "is not true", [outline(n.value)]);
     case "And": return o("and", "both", [outline(n.left), outline(n.right)]);

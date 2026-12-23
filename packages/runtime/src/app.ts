@@ -47,6 +47,88 @@ export function math(op: string, a: unknown, b: unknown) {
   return op === "-" ? x - y : op === "*" ? x * y : y === 0 ? 0 : x / y;
 }
 
+/** left is more than 10, left is less than 10 */
+export const more = (a: unknown, b: unknown) => Number(empty(a) ? 0 : a) > Number(empty(b) ? 0 : b);
+export const less = (a: unknown, b: unknown) => Number(empty(a) ? 0 : a) < Number(empty(b) ? 0 : b);
+const figure = (v: unknown) => !empty(v) && typeof v !== "boolean" && !Array.isArray(v) && isFinite(Number(v));
+/** {money}: 1250 → 1,250.00 */
+export const money = (v: unknown) => (figure(v) ? (Math.round(Number(v) * 100) / 100).toLocaleString("en", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : v);
+/** {clock}: 1500 seconds → 25:00, and 3661 → 1:01:01 */
+export const clock = (v: unknown) => {
+  if (!figure(v)) return v;
+  const s = Math.max(0, Math.round(Number(v))), two = (n: number) => String(n).padStart(2, "0"), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60;
+  return `${h ? `${h}:${two(m)}` : m}:${two(s % 60)}`;
+};
+/** Random(1, 6): a whole number, both ends included. Random(words), Random("Heads", "Tails"): one of them. */
+export function random(...from: unknown[]): unknown {
+  if (from.length === 2 && from.every(figure)) {
+    const a = Math.ceil(Math.min(Number(from[0]), Number(from[1]))), b = Math.floor(Math.max(Number(from[0]), Number(from[1])));
+    return a + Math.floor(Math.random() * (b - a + 1));
+  }
+  const list = from.length === 1 && Array.isArray(from[0]) ? from[0] : from;
+  return list.length ? list[Math.floor(Math.random() * list.length)] : "";
+}
+
+// ── The day: today, yesterday ────────────────────────────────
+const dayOf = (d: Date) => d.toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+const before = () => { const d = new Date(); d.setDate(d.getDate() - 1); return d; };
+let day: Signal<string> | null = null;
+const lookAtDay = () => { const now = dayOf(new Date()); if (!day) { day = signal(now); setInterval(() => day!.set(dayOf(new Date())), 1000); if (typeof document === "object") document.addEventListener("visibilitychange", () => day!.set(dayOf(new Date()))); } return day; };
+/** "Wednesday, December 23, 2026". It moves on by itself at midnight. */
+export const today = () => lookAtDay()();
+export const yesterday = () => { lookAtDay()(); return dayOf(before()); };
+
+// ── remember glasses is 0: a value kept on the phone ─────────
+/** each day: back to how it started when a new day begins. */
+export function remember<T>(name: string, start: () => T, daily = false): Signal<T> {
+  const key = `glide-kept-${name}`;
+  const disk = () => { try { return typeof localStorage === "object" ? localStorage : undefined; } catch { return undefined; } };
+  const first = start();
+  const read = (raw: string | null | undefined): T => {
+    try {
+      const kept = JSON.parse(raw ?? "null") as { is?: T; day?: string } | null;
+      if (!kept || !("is" in kept) || Array.isArray(first) !== Array.isArray(kept.is) || (daily && kept.day !== dayOf(new Date()))) return first;
+      return kept.is as T;
+    } catch { return first; }
+  };
+  let raw: string | null | undefined;
+  try { raw = disk()?.getItem(key); } catch { /* private window */ }
+  const s = signal<T>(read(raw)), set = s.set;
+  s.set = (v) => { set(v); try { disk()?.setItem(key, JSON.stringify({ is: v, day: dayOf(new Date()) })); } catch { /* full, or a private window: kept until the page closes */ } };
+  if (typeof addEventListener === "function") addEventListener("storage", (e) => { if (e.key === key) set(read(e.newValue)); }); // the app open twice
+  if (daily) { let was = untrack(today); root(() => effect(() => { const now = today(); if (now !== was) { was = now; untrack(() => set(start())); } })); }
+  return s;
+}
+// Add(notes, …), Change(notes, …), Delete(notes, …): a list in a value
+type Row = Record<string, unknown>;
+const rowsOf = (list: Signal<unknown>) => (Array.isArray(list.peek()) ? list.peek() as Row[] : []);
+const newId = () => (typeof crypto === "object" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`);
+export const addTo = (list: Signal<any>, row: Row, first = false) => { const r = { ...row, id: newId() }; list.set(first ? [r, ...rowsOf(list)] : [...rowsOf(list), r]); };
+export const changeIn = (list: Signal<any>, id: unknown, now: Row) => list.set(rowsOf(list).map((r) => (r.id === id ? { ...r, ...now } : r)));
+export const deleteFrom = (list: Signal<any>, id: unknown, like?: Row) => list.set(rowsOf(list).filter((r) => (like ? !Object.entries(like).every(([k, v]) => eq(r[k], v)) : r.id !== id)));
+
+// ── Every("1 second") → … ────────────────────────────────────
+/** Does something again and again while it's on the screen. A second or more catches up after the app was hidden; anything quicker (a game) waits. */
+export function Every(gap: Get<unknown>, doIt: () => void) {
+  const spot = document.createComment("every");
+  effect(() => {
+    const said = gap(), wait = Math.max(50, typeof said === "string" && isNaN(Number(said)) ? waitFor(said) ?? 1000 : Number(said) * 1000 || 1000);
+    let last = Date.now(), going = true;
+    const tick = () => {
+      const now = Date.now();
+      let times = Math.floor((now - last + 4) / wait);
+      if (wait < 1000) { if (times > 0) { last = now; times = typeof document === "object" && document.hidden ? 0 : 1; } }
+      else last += times * wait;
+      for (let n = Math.min(times, 86_400); n > 0 && going; n--) untrack(doIt);
+    };
+    const t = setInterval(tick, wait < 1000 ? wait : 250);
+    const back = () => { if (!document.hidden) { if (wait < 1000) last = Date.now(); else tick(); } };
+    document.addEventListener("visibilitychange", back);
+    onCleanup(() => { going = false; clearInterval(t); document.removeEventListener("visibilitychange", back); });
+  });
+  return spot;
+}
+
 // ── Data from the internet ───────────────────────────────────
 export interface DataSignal<T = unknown> extends Get<T | undefined> { loading: Get<boolean>; failed: Get<string | null> }
 /** A failed request: its status and what the server said, so Glide can explain it in plain words. */
@@ -1034,10 +1116,13 @@ export function when(cond: Get<boolean>, build: () => Node[], part?: string) {
   box.style.display = "contents";
   box.dataset.when = ""; // a List hides a row whose only part is hidden
   if (part) box.dataset.part = part; // what it shows, so a Card {row} can place it even while it's hidden
+  // only a new answer rebuilds the part, so a timer or a box being typed in isn't started again
+  const answer = computed(() => {
+    const before = unsure, yes = !!cond();
+    return unsure === before && yes; // it reads a table that hasn't arrived yet: wait for it
+  });
   effect(() => {
-    const before = unsure;
-    let show = cond();
-    if (unsure !== before) show = false; // it reads a table that hasn't arrived yet: wait for it
+    const show = answer();
     untrack(() => box.replaceChildren(...(show ? build() : [])));
   });
   return box;
@@ -1105,7 +1190,7 @@ export function go(path: string, value?: unknown, app: Run = active) {
   if (next.name === now.name && next.value === now.value) return; // already there (another app's page is a new visit)
   app.history.push(app.route.peek());
   app.route.set(next);
-  if (app.url) { remember(next, "push"); if (scrollY) scrollTo({ top: 0 }); } // a new screen starts at its top
+  if (app.url) { putInBar(next, "push"); if (scrollY) scrollTo({ top: 0 }); } // a new screen starts at its top
 }
 export function back(app: Run = active) {
   closeSheets();
@@ -1115,7 +1200,7 @@ export function back(app: Run = active) {
   else if (app.route.peek().name !== screenFor("/", app)) go("/", undefined, app); // opened straight from a link: Back goes to the first screen
 }
 /** Put a screen in the address bar, with its value, so refresh and the browser's Back find it again. */
-function remember(r: Route, how: "push" | "replace") {
+function putInBar(r: Route, how: "push" | "replace") {
   const path = r.path ?? "/" + r.name.replace(/([a-z])([A-Z])/g, "$1-$2").toLowerCase();
   const put = (state: Route) => how === "push" ? history.pushState(state, "", path) : history.replaceState(state, "", path);
   try { put(r); } catch { put({ name: r.name, path }); } // a value the browser can't keep: the screen alone
@@ -1244,7 +1329,7 @@ export function start(target: HTMLElement, app: { screens: Record<string, () => 
     const home = app.first ?? screenFor("/", me);
     const opening = url ? fromUrl(home) : { name: home };
     me.route.set(greeting && opening.name === home ? { name: welcome!, path: "/" } : opening);
-    if (url) { remember(me.route.peek(), "replace"); addEventListener("popstate", popped); }
+    if (url) { putInBar(me.route.peek(), "replace"); addEventListener("popstate", popped); }
     let stopScreen = () => {};
     effect(() => {
       const name = me.route().name;

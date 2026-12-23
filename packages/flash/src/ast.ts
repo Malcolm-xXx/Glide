@@ -19,7 +19,8 @@ export interface Program extends Pos {
 /** `name: "Pulse Notes"` */
 export interface Setting extends Pos { kind: "Setting"; name: string; value: Expr }
 /** `count is 0`, `apps is Data("…")` */
-export interface State extends Pos { kind: "State"; name: string; value: Expr }
+/** `remember glasses is 0` keeps it on the phone; `… each day` at the end starts it again every day. */
+export interface State extends Pos { kind: "State"; name: string; value: Expr; kept?: "always" | "day" }
 
 /** `won if a is b and b is c`: a value that works itself out, true while the condition holds */
 export interface Rule extends Pos { kind: "Rule"; name: string; when: Condition }
@@ -86,7 +87,7 @@ export type Action = SingleAction | Chain;
 
 // ── Conditions (after if) ────────────────────────────────────
 /** `count is 0`, `name is not ""` */
-export interface Is extends Pos { kind: "Is"; left: Expr; right: Expr; negated: boolean }
+export interface Is extends Pos { kind: "Is"; left: Expr; right: Expr; negated: boolean; than?: "more" | "less" }
 /** `app.name has search`: the text holds that text (any case), or the list holds that item */
 export interface Has extends Pos { kind: "Has"; left: Expr; right: Expr }
 export interface Not extends Pos { kind: "Not"; value: Condition }
