@@ -34,6 +34,7 @@ export function outline(n: A.Node): Outline {
     case "Program": return o("File", `${n.body.length} top-level part${n.body.length === 1 ? "" : "s"}`, n.body.map(outline));
     case "Setting": return o(`${n.name}:`, "app setting", [outline(n.value)]);
     case "State": return o(`${n.name} is`, "a value that can change", [outline(n.value)]);
+    case "Rule": return o(`${n.name} if`, "a value that works itself out", [outline(n.when)]);
     case "Call": {
       const kids: Outline[] = [];
       if (n.each) kids.push(outline(n.each));

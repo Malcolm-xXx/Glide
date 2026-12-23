@@ -132,7 +132,7 @@ class Parser {
       if (nx && nx.newline && (nx.indent ?? 0) > indent) {
         const owner = this.childOwner(stmt);
         if (!owner) {
-          const what = stmt.kind === "State" || stmt.kind === "Setting" ? `"${stmt.name}"` : `line ${t.line}`;
+          const what = stmt.kind === "State" || stmt.kind === "Rule" || stmt.kind === "Setting" ? `"${stmt.name}"` : `line ${t.line}`;
           this.fail(`Line ${nx.line} is indented, but ${what} isn't a component, so nothing can go inside it. Move line ${nx.line} back to line up with line ${t.line}.`, nx);
         }
         this.open.push({ indent: nx.indent!, owner, line: t.line });
@@ -182,6 +182,12 @@ class Parser {
       if (this.eof() || this.peek()!.newline) this.fail(`"${t.value} is" needs a value after it, like ${t.value} is 0.`, isTok);
       const value = this.join(true);
       return this.finish({ kind: "State", name: t.value, value, ...this.pos(t) });
+    }
+    // won if a is b: a value that works itself out (only at the start of a line, outside every Screen)
+    if (t.type === "word" && this.kw("if", 1) && this.open.length === 1 && t.value !== "true" && t.value !== "false" && !t.value.includes(".")) {
+      this.next(); const ifTok = this.next();
+      if (this.eof() || this.peek()!.newline) this.fail(`"${t.value} if" needs a condition after it, like ${t.value} if count is 10.`, ifTok);
+      return this.finish({ kind: "Rule", name: t.value, when: this.condition(), ...this.pos(t) });
     }
     return this.item(true) as A.Call | A.Item;
   }

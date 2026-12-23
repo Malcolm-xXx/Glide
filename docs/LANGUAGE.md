@@ -140,6 +140,7 @@ The address bar follows the screens: `/today` opens Today, refresh keeps you whe
 | `phone` | a Card looks like a phone with an app inside: put the parts of the app in it to show what the code makes. With just an `Image` inside, the picture is the phone's screen, like a screenshot. Inside a colored Card (`Card {purple}`), the phone stands in the middle of a colored panel, to show off an app, with the words beside it lined up to its middle. A colored Card holding just a `{whole}` Image (a logo or a character) shows it floating in the middle of the panel, with the words beside it lined up to its middle. A `{whole}` picture has no box behind it, so a see-through picture stays see-through, and a size word scales it: `Image("ray.webp") {whole, small}` |
 | `code` on an Input | a box to type Glide in: Tab adds two spaces, and Enter keeps your place, two spaces further in under a Screen, Card, List or Sheet |
 | `sticky` | stays in view at the bottom while you scroll (an Install button) |
+| `board: 3` | a Card becomes a board: every part in it is an equal square, 3 across (2 to 20), on a phone and on a wide window. A picture fills its square. A List in it gives one square per row. For games and keypads: `Card {board: 3}` holding nine Cards. The rest of the page lines up with the board |
 | `clear` | a Card without its glass box: the parts alone, for a screen's header |
 | `round` | an Image becomes a circle with a thin ring, like a profile photo |
 | `tiles` | a Choice becomes a grid of tiles instead of a row of pills |
@@ -257,6 +258,23 @@ Card {row, drop}
 `installed` is kept for you: every app `install[app]` added, remembered on the phone. A Glide app opened with `?install` on its address offers to install even if the person said Not now before.
 
 Inside `if`, `is` means "equals": `Badge("Zero") if count is 0`.
+
+**A value that works itself out.** Put `if` straight after a name, at the start of a line outside every Screen, and Glide keeps the answer for you:
+
+```
+full if glasses is 8
+
+Screen(Home)
+  Title("Well done!") if full
+  Button("Drink one") → glasses is glasses + 1 if not full
+```
+
+Read it as: *full, if glasses is 8.* It's true while the condition holds and false when it doesn't, and everything that uses it follows along. Use it when the same `if` would be written more than once. You never change it yourself: `→ full is true` is a mistake, and Glide says which line it's worked out on. A long one can carry on below, with `or` or `and` starting the next line:
+
+```
+won if a is "X" and b is "X" and c is "X"
+  or d is "X" and e is "X" and f is "X"
+```
 
 ---
 

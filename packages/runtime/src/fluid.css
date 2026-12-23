@@ -1179,3 +1179,21 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
 @keyframes g-side-in { from { transform: translateX(-100%); box-shadow: 0 0 0 100vmax rgba(0,0,0,0); } }
 @keyframes g-side-out { to { transform: translateX(-100%); box-shadow: 0 0 0 100vmax rgba(0,0,0,0); } }
 @media (prefers-reduced-motion: reduce) { #app .g-card.g-side > :is(.g-side-on, .g-side-off):first-child { animation-duration: 1ms; } }
+
+/* Card {board: 3}: its parts are equal squares, 3 across at every width (a game board, a keypad). Each part, or each row of a List, is one square. */
+#app .g-card.g-board {
+  display: grid; grid-template-columns: repeat(var(--g-board), minmax(0, 1fr)); gap: clamp(2px, calc(30px / var(--g-board)), 12px);
+  width: 100%; max-width: min(460px, 68vh); margin-inline: auto; padding: 0; background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+#app .g-card.g-board > .g-list, #app .g-card.g-board > .g-list [data-each], #app .g-card.g-board > .g-list li, #app .g-card.g-board [data-when] { display: contents; }
+#app .g-card.g-board > *, #app .g-card.g-board > [data-when] > *, #app .g-card.g-board > .g-list li > *, #app .g-card.g-board > .g-list li > [data-when] > * {
+  box-sizing: border-box; width: auto; min-width: 0; min-height: 0; aspect-ratio: 1; margin: 0; padding: 0; overflow: hidden;
+  border-radius: clamp(3px, calc(60px / var(--g-board)), 22px); -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+#app .g-card.g-board .g-card { display: grid; place-items: center; place-content: center; gap: 0; }
+#app .g-card.g-board .g-card > * { margin: 0; text-align: center; }
+#app .g-card.g-board .g-card > .g-image { width: 100%; height: auto; aspect-ratio: 1; object-fit: contain; border-radius: 0; background: none; box-shadow: none; }
+/* a page with a board keeps to the board's width on a wide window, so its heading, score and buttons line up with the squares */
+@media (min-width: 560px) {
+  #app .g-screen:has(> .g-card.g-board, > [data-when] > .g-card.g-board) > :not([data-when]), #app .g-screen:has(> .g-card.g-board, > [data-when] > .g-card.g-board) > [data-when] > * { box-sizing: border-box; width: 100%; max-width: min(460px, 68vh); margin-inline: auto; }
+}

@@ -175,6 +175,7 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
         else paint(`var(--g-${w})`);
       } else if (s.kind === "Color") paint(s.value);
       else if (s.kind === "Number") style["font-size"] = `${s.value}px`;
+      else if (s.kind === "NamedArg" && s.name === "board" && s.value.kind === "Number") { cls.push("g-board"); style["--g-board"] = String(s.value.value); } // Card {board: 3}
       else if (s.kind === "NamedArg" && s.value.kind === "Ref") {
         const v = s.value.path.join(".");
         cls.push(s.name === "animate" ? `g-animate-${v}` : s.name === "on" ? `g-on-${v}` : `g-${s.name}-${v}`);
@@ -340,6 +341,8 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
   // ── The file ──────────────────────────────────────────────
   // Values first: `count is 0`, `apps is Data("…")`, then values Inputs and Toggles set up.
   for (const s of program.body) if (s.kind === "State") signals.set(s.name, s.value.kind === "Call" && s.value.name === "Data" ? value(s.value) : `$.signal(${value(s.value)})`);
+  // won if a is b: worked out each time it's read, so what shows it follows the values in it.
+  for (const s of program.body) if (s.kind === "Rule") signals.set(s.name, `() => ${condition(s.when)}`);
   const findSelf = (n: unknown): void => {
     if (!n || typeof n !== "object") return;
     if (Array.isArray(n)) return n.forEach(findSelf);
@@ -370,7 +373,7 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
   let open: { name: string; parts: string[] } | null = null;
   for (const s of program.body) {
     if (s.kind === "Setting") { if (s.value.kind === "Text") settings[s.name] = s.value.value; else if (s.value.kind === "Ref") settings[s.name] = s.value.path.join("."); continue; }
-    if (s.kind === "State") continue;
+    if (s.kind === "State" || s.kind === "Rule") continue;
     if (s.kind === "Call" && s.name === "Screen") {
       const first = s.args[0];
       const name = first && first.kind === "Ref" ? first.path.join(".") : `Screen${screens.length + 1}`;

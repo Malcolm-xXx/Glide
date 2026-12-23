@@ -21,7 +21,10 @@ export interface Setting extends Pos { kind: "Setting"; name: string; value: Exp
 /** `count is 0`, `apps is Data("…")` */
 export interface State extends Pos { kind: "State"; name: string; value: Expr }
 
-export type Statement = Setting | State | Call | Item;
+/** `won if a is b and b is c`: a value that works itself out, true while the condition holds */
+export interface Rule extends Pos { kind: "Rule"; name: string; when: Condition }
+
+export type Statement = Setting | State | Rule | Call | Item;
 
 // ── Components ───────────────────────────────────────────────
 /** `Name(args){styles} → action if condition` */
@@ -95,5 +98,5 @@ export interface Truthy extends Pos { kind: "Truthy"; value: Expr }
 export type Condition = Is | Has | Not | And | Or | Truthy;
 
 export type Node =
-  | Program | Statement | Setting | State | Call | Item | NamedArg | Each
+  | Program | Statement | Setting | State | Rule | Call | Item | NamedArg | Each
   | Expr | Action | Condition;

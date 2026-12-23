@@ -8,7 +8,7 @@ import { COMPONENTS } from "./parser";
 
 export interface Problem extends FlashError { level: "error" | "warning" }
 /** Where a value is set up: `count is 0`, `each app in apps`, or `Input(name)`. */
-export interface Decl { name: string; line: number; start: number; end: number; how: "state" | "each" | "input" | "passed" }
+export interface Decl { name: string; line: number; start: number; end: number; how: "state" | "rule" | "each" | "input" | "passed" }
 /** One place a value is used, and where it was set up (for hover in Sandbox). */
 export interface Use { name: string; start: number; end: number; decl: Decl }
 export interface CheckReport { problems: Problem[]; uses: Use[]; decls: Decl[] }
@@ -106,10 +106,10 @@ export function validate(program: A.Program): CheckReport {
   const global = new Map<string, Decl>();
   const declare = (scope: Map<string, Decl>, d: Decl) => { scope.set(d.name, d); decls.push(d); };
   for (const s of program.body) {
-    if (s.kind !== "State") continue;
+    if (s.kind !== "State" && s.kind !== "Rule") continue;
     const before = global.get(s.name);
-    if (before) report("error", s, `${s.name} is set up twice (line ${before.line} and line ${s.line}). Keep one, and use → ${s.name} is … to change it.`);
-    else declare(global, { name: s.name, line: s.line, start: s.start, end: s.start + s.name.length, how: "state" });
+    if (before) report("error", s, `${s.name} is set up twice (line ${before.line} and line ${s.line}). ${s.kind === "Rule" || before.how === "rule" ? "Keep one, or give one of them another name." : `Keep one, and use → ${s.name} is … to change it.`}`);
+    else declare(global, { name: s.name, line: s.line, start: s.start, end: s.start + s.name.length, how: s.kind === "Rule" ? "rule" : "state" });
   }
   // Input(name) and Toggle("Dark mode", darkMode) set up their value by themselves.
   const findSelfChanging = (n: unknown): void => {
@@ -122,6 +122,12 @@ export function validate(program: A.Program): CheckReport {
       for (const a of node.args)
         if (a.kind === "Ref" && a.path.length === 1 && !isName(a.path[0]!) && !global.has(a.path[0]!) && !OPTIONS[node.name]?.includes(a.path[0]!))
           declare(global, { name: a.path[0]!, line: a.line, start: a.start, end: a.end, how: "input" });
+    // Input(won) and the like change their value, and a value that works itself out can't be changed.
+    if (node.kind === "Call" && (SELF_CHANGING.has(node.name) || picks)) {
+      const own = node.args.find((a): a is A.Ref => a.kind === "Ref" && a.path.length === 1 && !isName(a.path[0]!) && !OPTIONS[node.name]?.includes(a.path[0]!));
+      const d = own && global.get(own.path[0]!);
+      if (own && d?.how === "rule") report("error", own, `${node.name} changes its value, but ${d.name} works itself out from line ${d.line}. Give ${node.name} a value of its own.`);
+    }
     // Slides(every: 5, at: page): the slides keep their place in page, so at: sets up its value too.
     if (node.kind === "Call" && node.name === "Slides")
       for (const a of node.args)
@@ -130,6 +136,22 @@ export function validate(program: A.Program): CheckReport {
     for (const v of Object.values(node)) if (v && typeof v === "object") findSelfChanging(v);
   };
   findSelfChanging(program.body);
+
+  // won if won, or two that wait for each other, would never finish.
+  const rules = new Map(program.body.filter((s): s is A.Rule => s.kind === "Rule").map((s) => [s.name, s]));
+  const looksAt = (n: unknown, found = new Set<string>()): Set<string> => {
+    if (Array.isArray(n)) n.forEach((x) => looksAt(x, found));
+    else if (n && typeof n === "object") {
+      if ((n as A.Ref).kind === "Ref") found.add((n as A.Ref).path[0]!);
+      Object.values(n).forEach((x) => looksAt(x, found));
+    }
+    return found;
+  };
+  for (const r of rules.values()) {
+    const seen = new Set<string>();
+    const follow = (name: string): boolean => [...looksAt(rules.get(name)!.when)].some((x) => x === r.name || (rules.has(x) && !seen.has(x) && (seen.add(x), follow(x))));
+    if (follow(r.name)) report("error", r, `${r.name} looks at itself, so it can never be worked out. Use other values after if.`);
+  }
 
   // 2. Walk the tree.
   const value = (e: A.Expr, scope: Map<string, Decl>): void => {
@@ -217,9 +239,15 @@ export function validate(program: A.Program): CheckReport {
       case "Text": report("error", s, `Style words go without quotes. Write {${s.value}}, not {"${s.value}"}.`); return;
       case "NamedArg": {
         const either = (xs: string[]) => xs.length > 1 ? `${xs.slice(0, -1).join(", ")} or ${xs[xs.length - 1]}` : xs.join("");
+        if (s.name === "board") { // Card {board: 3}: squares, 3 across
+          const n = s.value.kind === "Number" && !s.value.unit ? s.value.value : 0;
+          if (c.name !== "Card") report("warning", s, `board sets a Card's parts out as squares, so it does nothing on ${c.name}. Put it on a Card.`);
+          else if (!Number.isInteger(n) || n < 2 || n > 20) report("error", s.value, `board: needs how many squares go across, a whole number from 2 to 20, like Card {board: 3}.`);
+          return;
+        }
         const words = MOTIONS[s.name];
         if (!words) {
-          report("error", s, `I don't know "${s.name}:" inside { }.${mean(s.name, Object.keys(MOTIONS))} Use ${either(Object.keys(MOTIONS).map((k) => k + ":"))}, like {animate: fade} or {hover: lift}.`);
+          report("error", s, `I don't know "${s.name}:" inside { }.${mean(s.name, [...Object.keys(MOTIONS), "board"])} Use ${either(Object.keys(MOTIONS).map((k) => k + ":"))}, like {animate: fade} or {hover: lift}.`);
           return;
         }
         const v = s.value.kind === "Ref" ? s.value.path.join(".") : "";
@@ -486,8 +514,10 @@ export function validate(program: A.Program): CheckReport {
       case "Set": {
         const head = a.target[0]!;
         const d = scope.get(head);
-        if (d) uses.push({ name: head, start: a.start, end: a.start + head.length, decl: d });
-        else {
+        if (d) {
+          uses.push({ name: head, start: a.start, end: a.start + head.length, decl: d });
+          if (d.how === "rule") report("error", a, `${head} works itself out from line ${d.line}, so it can't be changed here. Change one of the values it looks at instead.`);
+        } else {
           const close = suggest(head, scope.keys());
           report("error", a, close
             ? `I can't change "${head}" because it was never set up. Did you mean ${close}?`
@@ -594,6 +624,7 @@ export function validate(program: A.Program): CheckReport {
         break;
       }
       case "State": value(s.value, global); break;
+      case "Rule": condition(s.when, global); break;
       case "Call": call(s, global); break;
       case "Item": item(s, global); break;
     }
