@@ -5,7 +5,5 @@ dist
 apps/studio/public/test-results.json
 .cache
 sandbox
-docs/build-map.html
 .claude/
 .glide/
-docs/3D-AND-MOTION.md
