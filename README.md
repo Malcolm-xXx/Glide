@@ -58,6 +58,17 @@ Screen(Home)
 
 Read it out loud and you have read the whole app: a big title, a card with how many glasses you have had, and a button that adds one.
 
+## The Glide mantra
+
+Everything in Glide is built to follow these six lines:
+
+1. Everybody a developer.
+2. If you can describe it, you can build it.
+3. Every decision must be readable out loud.
+4. Zero coding knowledge needed to use it.
+5. If a beginner would be confused, simplify it.
+6. We are building a better and faster way to build PWAs (apps that install from the web).
+
 ## Made with Glide
 
 <p align="center"><a href="https://drop.glidelang.dev"><img src="docs/images/apps.jpg" alt="Five apps made with Glide: Little Wins, Ludo, Split It, Orbit Run and Sip" width="100%"></a></p>
