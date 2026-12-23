@@ -75,6 +75,13 @@ describe("The install prompt", () => {
     expect(offerInstall({ name: "Pulse", install: "off" }, phone({ ua: "iPhone" }))).toBeNull();
     expect(bar()).toBeNull();
   });
+  it("install: off keeps the browser's own install bar away too", () => {
+    offerInstall({ name: "Pulse", install: "off" }, phone());
+    const offer = new Event("beforeinstallprompt", { cancelable: true });
+    w.dispatchEvent(offer);
+    expect(offer.defaultPrevented).toBe(true);
+    expect(bar()).toBeNull();
+  });
   it("disappears once the app is installed another way", () => {
     offerInstall({ name: "Pulse" }, phone());
     browserOffers();

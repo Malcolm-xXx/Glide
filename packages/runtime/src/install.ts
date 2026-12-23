@@ -10,7 +10,10 @@ const WEEK = 7 * 24 * 60 * 60 * 1000;
 type InstallEvent = Event & { prompt(): Promise<void>; userChoice: Promise<{ outcome: string }> };
 
 export function offerInstall(settings: { name?: string; install?: string } = {}, w: Window = window): HTMLElement | null {
-  if (settings.install === "off") return null;
+  if (settings.install === "off") { // off means nobody asks: not Glide, and not the browser's own bar either
+    w.addEventListener("beforeinstallprompt", (e) => e.preventDefault());
+    return null;
+  }
   if (w.matchMedia?.("(display-mode: standalone)").matches || (w.navigator as { standalone?: boolean }).standalone) return null;
   const asked = /[?&]install(=|&|$)/.test(w.location?.search ?? "");
   try { if (!asked && Date.now() - Number(w.localStorage.getItem(LATER) ?? 0) < WEEK) return null; } catch { /* private mode: just ask */ }
