@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, existsSync, writeFileSync, mkdirSync, readdi
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { inflateSync } from "node:zlib";
-import { create, build, main, ownColor, HELP } from "../src/cli";
+import { create, build, main, ownColor, statusBar, HELP } from "../src/cli";
 import { buildProject, glideFiles } from "../src/project";
 import { icon, manifest, serviceWorker, pictureSize } from "../src/pwa";
 
@@ -349,4 +349,12 @@ describe("color:", () => {
     expect(ownColor(undefined)).toBe(""); expect(ownColor("</style>")).toBe("");
   });
   it("puts dark words on a light color", () => expect(ownColor("#F0B429")).toMatch(/--g-on-accent:rgb\(38 29 7\)/));
+});
+
+describe("the phone's status bar", () => {
+  it("matches the page: one color for dark or light, and both for auto", () => {
+    expect(statusBar("dark")).toBe('<meta name="theme-color" content="#0A0A0F">');
+    expect(statusBar("light")).toContain("#F6F6FA");
+    expect(statusBar("auto")).toBe('<meta name="theme-color" content="#F6F6FA" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0A0A0F" media="(prefers-color-scheme: dark)">');
+  });
 });

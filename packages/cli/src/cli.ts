@@ -75,6 +75,12 @@ export function ownColor(said: string | undefined): string {
   return `${root}{--g-accent:${hex};--g-on-accent:${on};--g-accent-text:${night};--g-glow-1:${glow(0.28)};--g-glow-2:${glow(0.14)}}${root.replace("]", '="light"]')}{--g-accent-text:${day}}@media (prefers-color-scheme:light){${root.replace("]", '="auto"]')}{--g-accent-text:${day}}}`;
 }
 
+/** The phone's status bar, the same color as the page under it. theme: auto follows the device. */
+export function statusBar(theme: string): string {
+  const day = "#F6F6FA", one = (color: string, when = "") => `<meta name="theme-color" content="${color}"${when && ` media="(prefers-color-scheme: ${when})"`}>`;
+  return theme === "auto" ? one(day, "light") + one(COLORS.background, "dark") : one(theme === "light" ? day : COLORS.background);
+}
+
 // ── The hidden .glide folder: the page Vite serves ───────────
 function scaffold(dir: string, settings: Record<string, string>, dev: boolean) {
   const dot = join(dir, ".glide");
@@ -87,7 +93,7 @@ function scaffold(dir: string, settings: Record<string, string>, dev: boolean) {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>${esc(settings.name || "My Glide App")}</title>
-  <meta name="theme-color" content="${COLORS.background}">
+  ${statusBar(theme!)}
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" href="./${esc(settings.icon || "icon-192.png")}">
   <link rel="apple-touch-icon" href="./${esc(settings.icon || "icon-192.png")}">${settings.about ? `\n  <meta name="description" content="${esc(settings.about)}">` : ""}

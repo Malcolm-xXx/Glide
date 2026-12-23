@@ -30,7 +30,7 @@ my-app/
 name: "Pulse Notes"
 about: "Notes that save before you blink."  -- optional; one or two lines, shown when people install it
 icon: "images/logo.png"             -- optional; a square .png, 512 by 512. Leave out to use ◈
-theme: auto                         -- dark, light or auto (follows the phone)
+theme: auto                         -- dark, light or auto (follows the phone, its status bar too). By day, colored words turn a little darker so they stay easy to read
 font: "fonts/MyBrand.woff2"         -- optional; leave out to use the phone's own font
 headings: "fonts/Display.woff2"     -- optional; a font just for titles and big numbers (everything else keeps font:)
 welcome: Welcome                    -- optional; Screen(Welcome) opens the first time only, without the Nav

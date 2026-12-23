@@ -52,6 +52,11 @@
 [data-theme="dark"] {
   color-scheme: dark;
   --g-teal-ink:  #5CF2D6;   /* teal words on the night: a lighter teal so small text reads, like the design */
+  --g-ink:       100%;      /* how much of a named color its words keep: all of it on the night, about half by day so they stay readable */
+  --g-lift:      60%;       /* the same for words lifted toward the light, like a drop button's */
+  --g-ink-to:    #FFFFFF;
+  --g-star:      var(--g-amber);
+  --g-field-line: var(--g-glass-line);   /* the edge of a box you type in or a choice: seen by day too */
   --g-bg:        #0A0A0F;
   --g-surface:   #12121A;
   --g-raised:    #1A1A26;
@@ -76,7 +81,12 @@
 
 /* ── Light theme ── */
 [data-theme="light"] {
-  --g-teal-ink:  var(--g-teal);
+  --g-ink:       50%;
+  --g-lift:      46%;
+  --g-ink-to:    #12121A;
+  --g-star:      #985A00;
+  --g-field-line: #C6C6D6;
+  --g-teal-ink:  color-mix(in srgb, var(--g-teal) 50%, #12121A);
   color-scheme: light;
   --g-bg:        #F6F6FA;
   --g-surface:   #FFFFFF;
@@ -84,10 +94,10 @@
   --g-line:      #DCDCE8;
   --g-text:      #12121A;
   --g-muted:     #55556E;
-  --g-subtle:    #8A8AA3;
+  --g-subtle:    #68687F;
   --g-accent:    #00C9A7;
   --g-on-accent: #04241E;
-  --g-accent-text: #00806B; /* darker teal so text stays readable on white */
+  --g-accent-text: #007460; /* darker teal so text stays readable on white and on a teal tint */
   --g-glass:     rgba(255, 255, 255, 0.55);
   --g-glass-line: rgba(255, 255, 255, 0.80);
   --g-glass-shine: inset 0 1px 0 rgba(255, 255, 255, 0.9);
@@ -104,11 +114,12 @@
 /* theme: auto follows the device */
 @media (prefers-color-scheme: light) {
   [data-theme="auto"] {
-    --g-teal-ink:  var(--g-teal);
+    --g-ink: 50%; --g-lift: 46%; --g-ink-to: #12121A; --g-star: #985A00; --g-field-line: #C6C6D6;
+    --g-teal-ink:  color-mix(in srgb, var(--g-teal) 50%, #12121A);
     color-scheme: light;
     --g-bg: #F6F6FA; --g-surface: #FFFFFF; --g-raised: #EEEEF5; --g-line: #DCDCE8;
-    --g-text: #12121A; --g-muted: #55556E; --g-subtle: #8A8AA3;
-    --g-accent-text: #00806B; --g-glass: rgba(255,255,255,.55); --g-glass-line: rgba(255,255,255,.8);
+    --g-text: #12121A; --g-muted: #55556E; --g-subtle: #68687F;
+    --g-accent-text: #007460; --g-glass: rgba(255,255,255,.55); --g-glass-line: rgba(255,255,255,.8);
     --g-glass-shine: inset 0 1px 0 rgba(255,255,255,.9); --g-glow-1: rgba(0,201,167,.30); --g-glow-2: rgba(155,140,255,.28); --g-panel: rgba(255,255,255,.94); --g-dim: rgba(18,18,26,.35);
     --g-nav: rgba(255,255,255,.55); --g-shadow: 0 8px 28px rgba(18,18,26,.12);
     --g-focus: 0 0 0 3px rgba(0,128,107,.35); --g-gray: #55556E;

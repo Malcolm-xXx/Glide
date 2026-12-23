@@ -57,6 +57,7 @@
   background: color-mix(in srgb, var(--g-badge, var(--g-accent)) 18%, transparent);
   color: var(--g-badge-text, var(--g-accent-text));
 }
+.g-badge[style*="--g-badge:"] { color: color-mix(in srgb, var(--g-badge) var(--g-ink), var(--g-ink-to)); }
 
 /* Link: words that go somewhere */
 .g-link {
@@ -88,7 +89,7 @@
 .g-input {
   font: inherit; color: var(--g-text); width: 100%;
   min-height: 48px; padding: 0 var(--g-space-4);
-  background: var(--g-glass); border: 1px solid var(--g-glass-line);
+  background: var(--g-glass); border: 1px solid var(--g-field-line);
   -webkit-backdrop-filter: blur(var(--g-blur)); backdrop-filter: blur(var(--g-blur));
   border-radius: var(--g-radius-control);
   transition: border-color var(--g-fast);
@@ -362,7 +363,7 @@
 .g-pill {
   appearance: none; flex: none; cursor: pointer; font: inherit; font-size: 15px; font-weight: 600;
   min-height: 40px; padding: 0 var(--g-space-4); border-radius: var(--g-radius-pill);
-  background: var(--g-glass); color: var(--g-muted); border: 1px solid var(--g-glass-line);
+  background: var(--g-glass); color: var(--g-muted); border: 1px solid var(--g-field-line);
   transition: background var(--g-fast), color var(--g-fast), scale var(--g-fast) var(--g-ease);
 }
 .g-pill[aria-checked="true"] { background: var(--g-accent); color: var(--g-on-accent); border-color: transparent; }
@@ -478,7 +479,7 @@
   #app .g-list:not(.g-swipe) > li > .g-card, #app .g-list:not(.g-swipe) > [data-each] > li > .g-card { height: 100%; box-sizing: border-box; }
 }
 /* Stars(app.rating): the number, then gray stars with a gold copy on top cut off where the rating ends */
-.g-stars { display: inline-flex; align-items: center; gap: .4em; align-self: flex-start; flex: none; color: var(--g-amber); line-height: 1; white-space: nowrap; }
+.g-stars { display: inline-flex; align-items: center; gap: .4em; align-self: flex-start; flex: none; color: var(--g-star); line-height: 1; white-space: nowrap; }
 .g-stars-num { color: var(--g-text); font-weight: 700; font-variant-numeric: tabular-nums; }
 .g-stars-box { position: relative; display: inline-block; letter-spacing: .08em; }
 .g-stars-empty { color: var(--g-subtle); opacity: .55; }
@@ -641,9 +642,9 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
 /* a Button {drop} carries a small drop before its words */
 .g-button.g-drop { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
 .g-button.g-drop::before { content: ""; flex: none; width: 8px; height: 10px; background: currentColor; clip-path: polygon(50% 0, 100% 55%, 100% 100%, 0 100%, 0 55%); border-radius: 0 0 4px 4px; }
-.g-button.g-drop.g-ghost { border: 1px solid color-mix(in srgb, var(--g-accent) 55%, transparent); background: color-mix(in srgb, var(--g-accent) 9%, transparent); color: color-mix(in srgb, var(--g-accent) 60%, #fff); }
+.g-button.g-drop.g-ghost { border: 1px solid color-mix(in srgb, var(--g-accent) 55%, transparent); background: color-mix(in srgb, var(--g-accent) 9%, transparent); color: color-mix(in srgb, var(--g-accent) var(--g-lift), var(--g-ink-to)); }
 /* Title {outline}: letters drawn as outlines, for chart numbers */
-.g-title.g-outline { color: transparent; -webkit-text-stroke: 1.3px color-mix(in srgb, var(--g-accent) 65%, #fff); font-size: 30px; line-height: 1; min-width: 1.2em; flex: none; }
+.g-title.g-outline { color: transparent; -webkit-text-stroke: 1.3px color-mix(in srgb, var(--g-accent) 65%, var(--g-ink-to)); font-size: 30px; line-height: 1; min-width: 1.2em; flex: none; }
 /* Card {receipt}: a dashed receipt, a dotted line under each row */
 .g-card.g-receipt { background: color-mix(in srgb, var(--g-accent) 6%, var(--g-raised, #101015)); border: 1px dashed color-mix(in srgb, var(--g-accent) 45%, transparent); box-shadow: none; gap: 0; font-size: 14px; }
 .g-card.g-receipt > :not(:last-child) { padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px dotted var(--g-line); }
@@ -657,6 +658,14 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
 .g-sheet.g-popup::before { display: none; }
 /* teal words (Text or Title {teal}) use the theme's teal for words: lighter on the night so small text reads */
 .g-text[style*="color: var(--g-teal)"], .g-title[style*="color: var(--g-teal)"] { color: var(--g-teal-ink, var(--g-teal)) !important; }
+/* the other named colors are darker as words by day (--g-ink), and just themselves on the night */
+.g-text[style*="color: var(--g-amber)"], .g-title[style*="color: var(--g-amber)"] { color: color-mix(in srgb, var(--g-amber) var(--g-ink), var(--g-ink-to)) !important; }
+.g-text[style*="color: var(--g-red)"], .g-title[style*="color: var(--g-red)"] { color: color-mix(in srgb, var(--g-red) var(--g-ink), var(--g-ink-to)) !important; }
+.g-text[style*="color: var(--g-blue)"], .g-title[style*="color: var(--g-blue)"] { color: color-mix(in srgb, var(--g-blue) var(--g-ink), var(--g-ink-to)) !important; }
+.g-text[style*="color: var(--g-purple)"], .g-title[style*="color: var(--g-purple)"] { color: color-mix(in srgb, var(--g-purple) var(--g-ink), var(--g-ink-to)) !important; }
+.g-text[style*="color: var(--g-coral)"], .g-title[style*="color: var(--g-coral)"] { color: color-mix(in srgb, var(--g-coral) var(--g-ink), var(--g-ink-to)) !important; }
+.g-text[style*="color: var(--g-green)"], .g-title[style*="color: var(--g-green)"] { color: color-mix(in srgb, var(--g-green) var(--g-ink), var(--g-ink-to)) !important; }
+.g-text[style*="color: var(--g-pink)"], .g-title[style*="color: var(--g-pink)"] { color: color-mix(in srgb, var(--g-pink) var(--g-ink), var(--g-ink-to)) !important; }
 /* Text {live}: a small glowing dot in the accent color before the words, for a line about right now */
 .g-text.g-live::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--g-accent); box-shadow: 0 0 10px var(--g-accent); margin-right: 8px; vertical-align: middle; translate: 0 -1px; }
 /* Inside a popup, like the design's profile popup: a 17px heading, a List of places on one grouped glass panel
@@ -728,7 +737,7 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
 .g-card.g-story > .g-image.g-icon, .g-card.g-story > [data-when] > .g-image.g-icon { position: absolute; right: 26px; top: 34px; }
 .g-card.g-story > .g-title { font-size: 25px; line-height: 1.1; max-width: 13ch; }
 .g-card.g-story > .g-card:last-child, .g-card.g-story > :last-child > .g-card { margin-top: auto; }
-.g-card.g-story > .g-text:first-child, .g-card.g-story > .g-badge:first-child { color: color-mix(in srgb, var(--g-tint, var(--g-accent)) 60%, #fff); }
+.g-card.g-story > .g-text:first-child, .g-card.g-story > .g-badge:first-child { color: color-mix(in srgb, var(--g-tint, var(--g-accent)) var(--g-lift), var(--g-ink-to)); }
 /* a story beside other stories on a wide window: shorter, without the floating icon */
 /* List(…, tiles) of Cards: small tiles of one width, like an app shelf */
 .g-list.g-swipe.g-tiles > li > .g-card, .g-list.g-swipe.g-tiles > [data-each] > li > .g-card { width: 148px; padding: 12px; box-sizing: border-box; height: 100%; position: relative; overflow: hidden; }
@@ -873,11 +882,11 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
 .g-card.g-story:has(> .g-backdrop, > [data-when] > .g-backdrop) > :not(.g-backdrop):not(:has(> .g-backdrop)) { z-index: 2; }
 /* The shaded picture is dark in the light theme too, so its words keep their night colors there. */
 [data-theme="light"] .g-card.g-story:has(> .g-backdrop, > [data-when] > .g-backdrop) {
-  color-scheme: dark; color: #F0F0FF; --g-text: #F0F0FF; --g-muted: #A0A0C0; --g-gray: #A0A0C0; --g-subtle: #606080; --g-teal-ink: #5CF2D6;
+  color-scheme: dark; color: #F0F0FF; --g-text: #F0F0FF; --g-muted: #A0A0C0; --g-gray: #A0A0C0; --g-subtle: #606080; --g-teal-ink: #5CF2D6; --g-ink: 100%; --g-lift: 60%; --g-ink-to: #FFFFFF; --g-star: var(--g-amber);
   --g-accent-text: color-mix(in srgb, var(--g-accent) 75%, white); --g-glass: rgba(255, 255, 255, .07); --g-glass-line: rgba(255, 255, 255, .10); --g-glass-shine: inset 0 1px 0 rgba(255, 255, 255, .10);
 }
 @media (prefers-color-scheme: light) { [data-theme="auto"] .g-card.g-story:has(> .g-backdrop, > [data-when] > .g-backdrop) {
-  color-scheme: dark; color: #F0F0FF; --g-text: #F0F0FF; --g-muted: #A0A0C0; --g-gray: #A0A0C0; --g-subtle: #606080; --g-teal-ink: #5CF2D6;
+  color-scheme: dark; color: #F0F0FF; --g-text: #F0F0FF; --g-muted: #A0A0C0; --g-gray: #A0A0C0; --g-subtle: #606080; --g-teal-ink: #5CF2D6; --g-ink: 100%; --g-lift: 60%; --g-ink-to: #FFFFFF; --g-star: var(--g-amber);
   --g-accent-text: color-mix(in srgb, var(--g-accent) 75%, white); --g-glass: rgba(255, 255, 255, .07); --g-glass-line: rgba(255, 255, 255, .10); --g-glass-shine: inset 0 1px 0 rgba(255, 255, 255, .10);
 } }
 .g-card.g-story:has(> .g-backdrop, > [data-when] > .g-backdrop) > .g-title { font-size: 25px; text-shadow: 0 2px 18px rgb(0 0 0 / .45); }
@@ -892,7 +901,7 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
   #app > .g-nav:not(.g-nav-top) a svg { width: 20px; height: 20px; }
   #app > .g-nav:not(.g-nav-top) a { text-decoration: none; font-family: var(--g-font); }
   #app > .g-nav:not(.g-nav-top) .g-nav-label { display: block; font-size: 11px; font-weight: 600; line-height: 1; white-space: nowrap; }
-  #app > .g-nav:not(.g-nav-top) a[aria-current="page"] { width: 66px; background: color-mix(in srgb, var(--g-accent) 16%, transparent); color: var(--g-accent); }
+  #app > .g-nav:not(.g-nav-top) a[aria-current="page"] { width: 66px; background: color-mix(in srgb, var(--g-accent) 16%, transparent); color: var(--g-accent-text); }
 }
 /* layout: site, matched to Glide Studio's approved mockup by measuring both at 1280px:
    Apple's own font first, the mockup's night, ink and gray, a quiet teal and purple glow that stays put while the page scrolls,
@@ -1042,7 +1051,7 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
    the badges are glass pills 31px tall with 6px between them, all in one row that wraps */
 .g-card.g-orb > .g-card.g-across.g-clear:has(> .g-badge, > [data-when] > .g-badge) { gap: 6px; }
 .g-card.g-orb > .g-card.g-across.g-clear > .g-badge, .g-card.g-orb > .g-card.g-across.g-clear > [data-when] > .g-badge { padding: 5px 10px; font-weight: 600; letter-spacing: 0; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--g-badge, var(--g-accent)) 25%, transparent); }
-.g-card.g-orb > .g-card.g-across.g-clear > .g-badge[style*="--g-badge: var(--g-gray)"], .g-card.g-orb > .g-card.g-across.g-clear > [data-when] > .g-badge[style*="--g-badge: var(--g-gray)"] { background: var(--g-glass); color: #d8dae3; box-shadow: inset 0 0 0 1px var(--g-line); }
+.g-card.g-orb > .g-card.g-across.g-clear > .g-badge[style*="--g-badge: var(--g-gray)"], .g-card.g-orb > .g-card.g-across.g-clear > [data-when] > .g-badge[style*="--g-badge: var(--g-gray)"] { background: var(--g-glass); color: color-mix(in srgb, var(--g-text) 88%, var(--g-muted)); box-shadow: inset 0 0 0 1px var(--g-line); }
 
 /* the safety receipt, like the preview's: 13px lines 5px apart with a dotted line between, a 14px heading */
 .g-card.g-receipt { padding: 14px 14px 16px; font-size: 13px; }
