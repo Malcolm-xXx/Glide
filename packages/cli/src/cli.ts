@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 import { glide } from "./plugin";
 import { buildProject } from "./project";
-import { addPwa, COLORS } from "./pwa";
+import { addPwa, COLORS, TRY_AGAIN } from "./pwa";
 
 /** The CLI's own folder (its code runs from src/, .cache/ or dist/, one level down). */
 const CLI = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -97,7 +97,7 @@ function scaffold(dir: string, settings: Record<string, string>, dev: boolean) {
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" href="./${esc(settings.icon || "icon-192.png")}">
   <link rel="apple-touch-icon" href="./${esc(settings.icon || "icon-192.png")}">${settings.about ? `\n  <meta name="description" content="${esc(settings.about)}">` : ""}
-  <style>html,body{margin:0;height:100%;background:var(--g-bg)}#app{min-height:100%;display:flex;flex-direction:column}#app>div>.g-screen{flex:1}${ownColor(settings.color)}</style>
+  <style>html,body{margin:0;height:100%;background:var(--g-bg)}#app{min-height:100%;display:flex;flex-direction:column}#app>div>.g-screen{flex:1}${ownColor(settings.color)}</style>${dev ? "" : `\n  <script>${TRY_AGAIN}</script>`}
 </head>
 <body><div id="app"></div><script type="module" src="./main.js"></script></body>
 </html>
@@ -138,7 +138,7 @@ import("virtual:glide-app").then((m) => $.start(document.getElementById("app"), 
 ` : `${head}import app from "virtual:glide-app";
 $.start(document.getElementById("app"), app);
 $.offerInstall(app.settings); // install: off in app.glide turns this off
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js");
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {}); // not ready yet: the next visit tries again
 `);
   return dot;
 }

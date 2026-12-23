@@ -58,6 +58,8 @@ Only a Button goes there, and only in a top Nav; the bottom bar has room for lin
 
 **Which Nav word is lit.** The Nav lights up the word for the screen you're on. A screen that isn't in the Nav can say which word it belongs under: `Screen(Lists, in: Learn)` keeps Learn lit while Lists is open, like a lesson inside Learn or a detail page inside Apps.
 
+**When you put a new version online.** You don't have to do anything. For a few seconds a web host can hand out the wrong file while it switches to your new version. A finished app notices, asks again and opens by itself, and it never keeps a wrong file for offline.
+
 **What people see before they install.** `glide build` puts your app's name, `about:` and `icon:` into the app's install file (its manifest), and adds every picture in `public/screenshots/` in name order (a tall picture counts as a phone screenshot, a wide one as a computer screenshot). Phones and stores like Drop read them from there. Flash says so if the logo is missing, not square, or smaller than 512 by 512.
 
 ---

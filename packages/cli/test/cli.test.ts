@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { inflateSync } from "node:zlib";
 import { create, build, main, ownColor, statusBar, HELP } from "../src/cli";
 import { buildProject, glideFiles } from "../src/project";
-import { icon, manifest, serviceWorker, pictureSize } from "../src/pwa";
+import { icon, manifest, serviceWorker, pictureSize, TRY_AGAIN } from "../src/pwa";
 
 const tmp = () => mkdtempSync(join(tmpdir(), "glide-test-"));
 const quiet = async <T,>(fn: () => T | Promise<T>) => {
@@ -175,11 +175,12 @@ function fakeBrowser(sw: string) {
   const origin = "https://app.test";
   const abs = (u: string | Request) => new URL(typeof u === "string" ? u : u.url, origin + "/").href.replace(/\?.*$/, "");
   let online = true;
+  const types = new Map<string, string>();
   const net = new Map<string, string>([[origin + "/", "<html>app</html>"], [origin + "/assets/app.js", "js"], ["https://api.test/apps", '["Tidy"]']]);
   const fetch = async (u: string | Request) => {
     if (!online) throw new TypeError("offline");
     const body = net.get(abs(u));
-    return body === undefined ? new Response("", { status: 404 }) : new Response(body, { status: 200 });
+    return body === undefined ? new Response("", { status: 404 }) : new Response(body, { status: 200, headers: { "content-type": types.get(abs(u)) ?? "text/plain" } });
   };
   const open = async (name: string) => {
     if (!store.has(name)) store.set(name, new Map());
@@ -207,6 +208,7 @@ function fakeBrowser(sw: string) {
   return {
     install: () => event("install"),
     offline: () => { online = false; },
+    host: (path: string, body: string, type?: string) => { net.set(origin + path, body); types.set(origin + path, type ?? "text/plain"); },
     get: async (url: string, mode = "cors") => {
       const res = (await event("fetch", { request: { method: "GET", url: new URL(url, origin + "/").href, mode } })) as Response | undefined;
       return res ? res.text() : undefined;
@@ -223,6 +225,23 @@ describe("The service worker: works offline", () => {
     expect(await b.get("/", "navigate")).toBe("<html>app</html>");
     expect(await b.get("/assets/app.js")).toBe("js");
   });
+  it("while the host switches versions, a web page in place of the code is never kept", async () => {
+    const b = fakeBrowser(sw);
+    b.host("/assets/app.js", "<html>app</html>", "text/html; charset=utf-8");
+    await expect(b.install()).rejects.toThrow("Not ready yet: ./assets/app.js");
+    b.host("/assets/app.js", "js", "application/javascript");
+    await b.install();
+    b.offline();
+    expect(await b.get("/assets/app.js")).toBe("js");
+  });
+  it("a wrong answer for a file opened later isn't kept either", async () => {
+    const b = fakeBrowser(sw);
+    await b.install();
+    b.host("/pic.png", "<html>app</html>", "text/html");
+    await b.get("/pic.png");
+    b.host("/pic.png", "picture", "image/png");
+    expect(await b.get("/pic.png")).toBe("picture");
+  });
   it("Data from the internet: fresh when online, the last copy when offline", async () => {
     const b = fakeBrowser(sw);
     await b.install();
@@ -230,6 +249,36 @@ describe("The service worker: works offline", () => {
     await new Promise((r) => setTimeout(r, 0)); // let the copy save
     b.offline();
     expect(await b.get("https://api.test/apps")).toBe('["Tidy"]');
+  });
+});
+
+describe("An app that couldn't load its code tries again by itself", () => {
+  const page = (fetchFile: () => Promise<unknown>) => {
+    const kept = new Map<string, string>(), asked: unknown[] = [], waits: number[] = [];
+    let heard: (e: unknown) => void = () => {}, opened = 0;
+    const storage = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: unknown) => { kept.set(k, String(v)); } };
+    new Function("addEventListener", "location", "sessionStorage", "window", "fetch", "setTimeout", TRY_AGAIN)(
+      (_: string, f: typeof heard) => { heard = f; }, { origin: "https://a.test", reload: () => { opened++; } }, storage, {},
+      (u: string, o: unknown) => { asked.push([u, o]); return fetchFile(); }, (f: () => void, ms: number) => { waits.push(ms); f(); });
+    const fail = async (target: object) => { heard({ target }); await new Promise((r) => setTimeout(r, 0)); };
+    return { fail, asked, waits, opened: () => opened };
+  };
+  const code = { tagName: "SCRIPT", src: "https://a.test/assets/app.js" };
+  it("asks for the file past anything kept, then opens the page again, waiting longer each time, six times at most", async () => {
+    const p = page(async () => ({}));
+    for (let i = 0; i < 9; i++) await p.fail(code);
+    expect(p.asked[0]).toEqual([code.src, { cache: "reload" }]);
+    expect(p.opened()).toBe(6);
+    expect(p.waits).toEqual([0, 2000, 4000, 8000, 16000, 32000]);
+  });
+  it("does nothing with no internet, or for a picture or another site's file", async () => {
+    const off = page(async () => { throw new TypeError("offline"); });
+    await off.fail(code);
+    expect(off.opened()).toBe(0);
+    const p = page(async () => ({}));
+    await p.fail({ tagName: "IMG", src: "https://a.test/a.png" });
+    await p.fail({ tagName: "SCRIPT", src: "https://other.test/x.js" });
+    expect(p.asked).toEqual([]);
   });
 });
 
@@ -254,6 +303,8 @@ describe("glide build (the real thing)", () => {
     expect(html).toContain("<title>My App</title>");
     expect(html).toContain('data-layout="app" data-width="narrow"');
     expect(html).toContain("--g-accent:#F0B429");
+    expect(html.indexOf("glide-again")).toBeGreaterThan(0); // listening before the code is asked for
+    expect(html.indexOf("glide-again")).toBeLessThan(html.indexOf('type="module"'));
   });
   it("the service worker caches every file the app needs", () => {
     const sw = readFileSync(join(dist, "sw.js"), "utf8");

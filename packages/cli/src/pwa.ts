@@ -99,13 +99,35 @@ export function manifest(settings: Record<string, string>, root?: string) {
   };
 }
 
+/** While a web host switches to a new version, it can answer with the app's page in place of a new file. A browser may keep
+ *  that wrong answer for hours, and the app stays blank. So when the app's code or looks can't be read, this asks for them
+ *  again, past anything kept, and opens the page once more: at once, then after 2, 4, 8, 16 and 32 seconds, and never while there's no internet. */
+export const TRY_AGAIN = `addEventListener("error",function(e){
+  var t=e.target,u=t&&(t.tagName==="SCRIPT"?t.src:t.tagName==="LINK"&&t.rel==="stylesheet"?t.href:"");
+  if(!u||u.indexOf(location.origin+"/")!==0)return;
+  var k="glide-again "+u,n;
+  try{n=+sessionStorage.getItem(k)||0;if(n>5)return;sessionStorage.setItem(k,n+1)}catch(x){return}
+  setTimeout(function(){
+    var drop=window.caches?caches.keys().then(function(a){return Promise.all(a.map(function(c){return caches.open(c).then(function(o){return o.delete(u)})}))}).catch(function(){}):Promise.resolve();
+    drop.then(function(){return fetch(u,{cache:"reload"})}).then(function(){location.reload()},function(){try{sessionStorage.setItem(k,n)}catch(x){}});
+  },n?1000*Math.pow(2,n):0);
+},true);`;
+
 /** The service worker: the app's own files come from the cache first (works offline);
  *  anything else (your Data) tries the internet first and falls back to the last copy. */
 export function serviceWorker(files: string[], version: string) {
   return `// Made by glide build. Don't edit: it is rewritten on every build.
 const CACHE = "glide-${version}";
 const SHELL = ${JSON.stringify(["./", ...files.map((f) => "./" + f)])};
-self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
+// A web page in place of a picture or the code is a wrong answer (the host is still switching versions): never keep it.
+const right = (path, res) => res.ok && (/(\\/|\\.html?)$/.test(path) || !(res.headers.get("content-type") || "").includes("text/html"));
+const file = async (path) => {
+  let res = path === "./" ? await fetch(path, { cache: "reload" }) : await fetch(path);
+  if (!right(path, res)) res = await fetch(path, { cache: "reload" });
+  if (!right(path, res)) throw new Error("Not ready yet: " + path); // the browser tries again on the next visit
+  return res;
+};
+self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => Promise.all(SHELL.map(async (path) => c.put(path, await file(path))))).then(() => self.skipWaiting())); });
 self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", (e) => {
   const req = e.request;
@@ -117,7 +139,7 @@ self.addEventListener("fetch", (e) => {
     return;
   }
   if (mine) { // the app's own files: cache first
-    e.respondWith(caches.match(req).then((hit) => hit || fetch(req).then((res) => { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); return res; })));
+    e.respondWith(caches.match(req).then((hit) => hit || fetch(req).then((res) => { if (right(url.pathname, res)) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); } return res; })));
     return;
   }
   // Data from the internet: network first, the last copy when offline
