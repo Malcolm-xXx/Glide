@@ -1,4 +1,20 @@
-# ◈ Glide
+<p align="center"><a href="https://glidelang.dev"><img src="docs/images/banner.jpg" alt="Glide: write apps in plain English. Seven lines of Glide beside the water app they make, with Ray the manta ray." width="100%"></a></p>
+
+<p align="center">
+  <a href="https://glidelang.dev"><b>Website</b></a> &nbsp;&nbsp;
+  <a href="https://glidelang.dev/learn"><b>Lessons</b></a> &nbsp;&nbsp;
+  <a href="https://glidelang.dev/docs"><b>Docs</b></a> &nbsp;&nbsp;
+  <a href="https://drop.glidelang.dev"><b>Apps made with Glide</b></a> &nbsp;&nbsp;
+  <a href="https://github.com/Malcolm-xXx/Glide/discussions"><b>Ask a question</b></a>
+</p>
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/create-glide"><img src="https://img.shields.io/npm/v/create-glide?label=npm&color=5bc8a8" alt="The newest version on npm"></a>
+  <a href="https://github.com/Malcolm-xXx/Glide/actions"><img src="https://img.shields.io/badge/tested_on-Mac,_Windows,_Linux-5bc8a8" alt="Tested on Mac, Windows and Linux"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-5bc8a8" alt="MIT license"></a>
+</p>
+
+# Glide
 
 If you can describe it, you can build it.
 
@@ -28,18 +44,11 @@ public/                  pictures and fonts
 
 ## A small app
 
-This is a water counter. Put this in `app.glide`:
+This is the water counter in the picture above. Put it in `screens/Home.glide`, in place of what is there:
 
 ```
-name: "Water"
-theme: auto
-
 glasses is 0
-```
 
-And this in `screens/Home.glide`:
-
-```
 Screen(Home)
   Title("Water today") {huge}
   Card
@@ -47,9 +56,13 @@ Screen(Home)
     Button("I drank one") → glasses is glasses + 1
 ```
 
-It shows a big title and a card. The card shows how many glasses you have had. Each tap on the button adds one.
+Read it out loud and you have read the whole app: a big title, a card with how many glasses you have had, and a button that adds one.
 
-If you started from a new app, also delete `screens/Settings.glide`. The starter's Nav is gone from this `app.glide`, so that screen is no longer linked.
+## Made with Glide
+
+<p align="center"><a href="https://drop.glidelang.dev"><img src="docs/images/apps.jpg" alt="Five apps made with Glide: Little Wins, Ludo, Split It, Orbit Run and Sip" width="100%"></a></p>
+
+These are real apps, written in Glide. Try them in [Drop](https://drop.glidelang.dev), the store for Glide apps.
 
 ## Commands
 
@@ -60,7 +73,7 @@ If you started from a new app, also delete `screens/Settings.glide`. The starter
 | `glide build` | Makes the finished app in `dist/`. It can be installed and works offline |
 | `glide preview` | Opens the finished app, so you can try installing it. Build first |
 | `glide add confetti` | Adds a plugin to your app. `glide add` on its own lists them |
-| `glide publish` | Does not send anything yet |
+| `glide publish` | Tells you how to put your app in Drop |
 
 Inside your app's folder, run them like this:
 
@@ -69,9 +82,10 @@ npm run dev         # glide run
 npm run build       # glide build
 npm run preview     # glide preview
 npx glide add confetti
+npx glide publish
 ```
 
-`glide publish` is not ready. It only prints a message. For now, you can put the files in `dist/` on any web host.
+`glide publish` shows the steps. It does not send anything. To put your app online, copy the files in `dist/` to any web host.
 
 ## What is in this repo
 
@@ -86,6 +100,7 @@ npx glide add confetti
 
 ## Learn more
 
+- [Ten short lessons](https://glidelang.dev/learn)
 - [The Glide language](docs/LANGUAGE.md)
 - [How to help](CONTRIBUTING.md)
 
