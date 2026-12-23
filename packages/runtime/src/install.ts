@@ -65,8 +65,9 @@ export function browserKind(w: Window = window): "ios" | "android" | "mac-safari
 }
 
 /** The steps to finish installing an app whose site Get just opened (opened is false when the browser blocked the new tab).
- *  A glass panel at the top, like the install bar: the steps for this phone or browser, Open again, and Done. */
-export function installSteps(name: string, site: string, opened: boolean, w: Window = window): HTMLElement {
+ *  A glass panel at the top, like the install bar: the steps for this phone or browser, Open again, and two answers:
+ *  it's on the home screen, or later. answer hears which. Escape only closes it. Firefox can't install, so there it's just Done. */
+export function installSteps(name: string, site: string, opened: boolean, w: Window = window, answer: (done: boolean) => void = () => {}): HTMLElement {
   const doc = w.document;
   doc.querySelector(".g-install-steps")?.remove();
   const box = doc.createElement("div");
@@ -93,12 +94,19 @@ export function installSteps(name: string, site: string, opened: boolean, w: Win
   const again = el("button", opened ? "g-install-later" : "g-install-go", opened ? "Open again" : "Open");
   again.type = "button";
   again.onclick = () => { w.open(site, "_blank", "noopener"); };
-  const done = el("button", opened ? "g-install-go" : "g-install-later", "Done");
-  done.type = "button"; done.onclick = close;
-  const actions = el("div", "g-install-actions"); actions.append(again, done);
+  const reply = (label: string, cls: string, done: boolean) => {
+    const b = el("button", cls, label);
+    b.type = "button"; b.onclick = () => { close(); answer(done); };
+    return b;
+  };
+  const yes = { ios: "It's on my home screen", android: "It's on my home screen", "mac-safari": "It's in my Dock", firefox: "Done", desktop: "It's installed" }[kind];
+  const actions = el("div", "g-install-actions");
+  actions.append(again);
+  if (kind !== "firefox") actions.append(reply("I'll do it later", "g-install-later", false));
+  actions.append(reply(yes, opened ? "g-install-go" : "g-install-later", true));
   const words = el("div", "g-install-text"); words.append(title, list);
   box.append(mark, words, actions);
   doc.body.append(box);
-  (opened ? done : again).focus?.();
+  again.focus?.();
   return box;
 }

@@ -88,7 +88,7 @@ describe("The install prompt", () => {
   });
 });
 
-import { installAddress, manifestAddress, install as getApp } from "../src/app";
+import { installAddress, manifestAddress, install as getApp, guide, uninstall, installed, unfinished } from "../src/app";
 describe("Get opens the app's own site to install it", () => {
   it("adds ?install to the app's address, keeping what's there", () => {
     expect(installAddress("https://orbit.example.app")).toBe("https://orbit.example.app/?install");
@@ -126,18 +126,30 @@ describe("After Get: the steps to finish installing", () => {
     installSteps("Orbit Run", "https://orbit.example.app/?install", false, win);
     expect(steps()!.textContent).toContain("Tap Open to go to Orbit Run's site.");
     const b = [...document.querySelectorAll<HTMLButtonElement>(".g-install-steps button")];
-    expect(b.map((x) => x.textContent)).toEqual(["Open", "Done"]);
+    expect(b.map((x) => x.textContent)).toEqual(["Open", "I'll do it later", "It's on my home screen"]);
     b[0].click();
     expect(open).toHaveBeenCalledWith("https://orbit.example.app/?install", "_blank", "noopener");
   });
-  it("Done and Escape close it, and only one shows at a time", () => {
+  it("either answer closes it and is passed on; Escape closes it without answering", () => {
+    const win = phone(); const said = vi.fn();
+    const tap = (label: string) => [...document.querySelectorAll<HTMLButtonElement>(".g-install-steps button")].find((x) => x.textContent === label)!.click();
+    installSteps("A", "https://a.example", true, win, said); tap("I'll do it later");
+    expect(steps()).toBeNull(); expect(said).toHaveBeenLastCalledWith(false);
+    installSteps("A", "https://a.example", true, win, said); tap("It's on my home screen");
+    expect(said).toHaveBeenLastCalledWith(true);
+    installSteps("A", "https://a.example", true, win, said);
+    win.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    expect(steps()).toBeNull(); expect(said).toHaveBeenCalledTimes(2);
+  });
+  it("Firefox can't install, so it only offers Done", () => {
+    installSteps("A", "https://a.example", true, phone({ ua: "Mozilla/5.0 (Windows NT 10.0; rv:128.0) Gecko/20100101 Firefox/128.0" }));
+    expect([...document.querySelectorAll(".g-install-steps button")].map((x) => x.textContent)).toEqual(["Open again", "Done"]);
+  });
+  it("Escape closes it, and only one shows at a time", () => {
     const win = phone();
     installSteps("A", "https://a.example", true, win); installSteps("B", "https://b.example", true, win);
     expect(document.querySelectorAll(".g-install-steps")).toHaveLength(1);
     win.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
-    expect(steps()).toBeNull();
-    installSteps("A", "https://a.example", true, win);
-    [...document.querySelectorAll<HTMLButtonElement>(".g-install-steps button")].find((x) => x.textContent === "Done")!.click();
     expect(steps()).toBeNull();
   });
 });
@@ -191,5 +203,44 @@ describe("Installing straight from the store (Web Install API)", () => {
     getApp({ ...orbit, id: "orbit4" });
     expect(open).toHaveBeenCalledWith("https://orbit.example.app/?install", "_blank");
     expect(document.querySelector(".g-install-steps")!.textContent).toContain("Tap Open");
+  });
+});
+
+describe("unfinished: apps not on the home screen yet", () => {
+  const jot = { id: "jot-u", name: "Jot", url: "https://jot.example.app" };
+  const names = () => unfinished().map((x) => (x as { name: string }).name).filter((n) => n === "Jot");
+  // this pretend browser is a computer's, so its yes is "It's installed"
+  const tap = (label: string) => [...document.querySelectorAll<HTMLButtonElement>(".g-install-steps button")].find((x) => x.textContent === label)!.click();
+  afterEach(() => { uninstall(jot); delete (navigator as { install?: unknown }).install; vi.restoreAllMocks(); });
+  it("Get leaves an app unfinished until the person says it's there", () => {
+    vi.spyOn(window, "open").mockReturnValue(null);
+    getApp(jot); expect(names()).toEqual(["Jot"]);
+    tap("I'll do it later"); expect(names()).toEqual(["Jot"]);
+    guide(jot); tap("It's installed"); expect(names()).toEqual([]);
+    expect(installed()).toContainEqual(jot);
+  });
+  it("guide shows the steps again and opens no tab by itself", () => {
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    getApp(jot); tap("It's installed"); open.mockClear();
+    guide(jot);
+    expect(document.querySelector(".g-install-steps")!.textContent).toContain("Tap Open to go to Jot's site.");
+    expect(open).not.toHaveBeenCalled();
+    tap("I'll do it later"); expect(names()).toEqual(["Jot"]); // lost the icon: it's back on the list
+  });
+  it("reading the guide of an app you don't have adds nothing", () => {
+    guide(jot); tap("I'll do it later");
+    expect(names()).toEqual([]); expect(installed()).not.toContainEqual(jot);
+  });
+  it("Remove takes it off both lists", () => {
+    vi.spyOn(window, "open").mockReturnValue(null);
+    getApp(jot); uninstall(jot);
+    expect(names()).toEqual([]);
+  });
+  it("where the browser installs it itself, yes finishes it and no leaves it unfinished", async () => {
+    const say = (r: Promise<unknown>) => Object.defineProperty(navigator, "install", { value: () => r, configurable: true });
+    say(Promise.reject(Object.assign(new Error("no"), { name: "AbortError" })));
+    getApp(jot); await new Promise((r) => setTimeout(r, 0)); expect(names()).toEqual(["Jot"]);
+    say(Promise.resolve({}));
+    guide(jot); await new Promise((r) => setTimeout(r, 0)); expect(names()).toEqual([]);
   });
 });

@@ -1566,18 +1566,26 @@ export function sheet(build: () => Node[], looks: string[] = []) {
   });
 }
 
-// ── install[app], open[app], remove[app] and the installed list ──
+// ── install[app], open[app], remove[app], guide[app], and the installed and unfinished lists ──
 // installed is kept on the phone, so My Apps remembers it after the app is closed.
-const KEPT = "glide-installed";
+const KEPT = "glide-installed", TO_FINISH = "glide-unfinished";
 const keep = typeof localStorage === "object" ? localStorage : undefined;
-function kept(): unknown[] {
-  try { const v = JSON.parse(keep?.getItem(KEPT) ?? "[]"); return Array.isArray(v) ? v : []; } catch { return []; }
+function kept(where: string): unknown[] {
+  try { const v = JSON.parse(keep?.getItem(where) ?? "[]"); return Array.isArray(v) ? v : []; } catch { return []; }
 }
-const installedList = signal<unknown[]>(kept());
+const installedList = signal<unknown[]>(kept(KEPT));
+const toFinish = signal<unknown[]>(kept(TO_FINISH));
 session.set(keptSession());
 /** The apps install[…] has added, newest first. */
 export const installed = () => installedList();
 const save = (list: unknown[]) => { installedList.set(list); try { keep?.setItem(KEPT, JSON.stringify(list)); } catch { /* private mode: kept until the page closes */ } };
+/** The installed apps whose person hasn't said they're on the home screen yet. A web page can't look there, so the guide asks. */
+export const unfinished = () => toFinish();
+const setFinished = (app: unknown, done: boolean) => {
+  const rest = toFinish.peek().filter((x) => !same(x, app));
+  const list = !done && has(installedList.peek(), app) ? [app, ...rest] : rest;
+  toFinish.set(list); try { keep?.setItem(TO_FINISH, JSON.stringify(list)); } catch { /* private mode: kept until the page closes */ }
+};
 const nameOf = (app: unknown) => str(at(app, ["name"])) || "It";
 
 /** Get: keep the app in My Apps, then open its own site with ?install, where it offers to go on the home screen.
@@ -1589,6 +1597,19 @@ export function install(app: unknown) {
   const url = str(at(app, ["url"]));
   const site = installAddress(url);
   if (!site) return toast(`${nameOf(app)} is in My Apps`);
+  setFinished(app, false); // until the browser or the person says it's on the home screen
+  putOnPhone(app, url, () => openToInstall(app, site));
+}
+/** guide[app]: the install steps again, for someone who closed them or lost the icon. Opens no tab by itself. */
+export function guide(app: unknown) {
+  if (empty(app)) return;
+  const url = str(at(app, ["url"]));
+  const site = installAddress(url);
+  if (!site) return toast(`${nameOf(app)} has no address to open yet.`);
+  putOnPhone(app, url, () => showSteps(app, site, false));
+}
+/** The browser's own install box where there is one, else the steps by hand. */
+function putOnPhone(app: unknown, url: string, byHand: () => void) {
   const manifest = manifestAddress(url, str(at(app, ["manifest"])));
   const manifestId = str(at(app, ["manifestId"]));
   const nav = navigator as Navigator & { install?: (o: { manifest: string; manifestId?: string }) => Promise<unknown> };
@@ -1596,20 +1617,26 @@ export function install(app: unknown) {
   // It must start inside the tap, so it's the first thing we do. Anywhere else: open the app's site and show the steps.
   if (manifest && typeof nav.install === "function") {
     nav.install(manifestId ? { manifest, manifestId } : { manifest }).then(
-      () => toast(`${nameOf(app)} is installed`),
+      () => { setFinished(app, true); toast(`${nameOf(app)} is installed`); },
       (e: { name?: string }) => {
         if (e?.name === "AbortError") return toast(`${nameOf(app)} is in My Apps. You can install it any time`);
-        openToInstall(nameOf(app), site); // a browser box we couldn't use (no manifest there, say): the steps instead
+        byHand(); // a browser box we couldn't use (no manifest there, say): the steps instead
       });
     return;
   }
-  openToInstall(nameOf(app), site);
+  byHand();
 }
-function openToInstall(name: string, site: string) {
+function openToInstall(app: unknown, site: string) {
   // noopener makes window.open return null, so open without it and cut the link back to the store by hand
   const tab = window.open(site, "_blank");
   if (tab) try { tab.opener = null; } catch { /* another site's window: nothing to cut */ }
-  installSteps(name, site, !!tab);
+  showSteps(app, site, !!tab);
+}
+function showSteps(app: unknown, site: string, opened: boolean) {
+  installSteps(nameOf(app), site, opened, window, (done) => {
+    setFinished(app, done);
+    if (!done && has(installedList.peek(), app)) toast(`${nameOf(app)} is waiting in My Apps`);
+  });
 }
 /** Where an app's install file is: its own `manifest` address if it gave one, else manifest.json beside its page (Glide builds put it there). */
 export function manifestAddress(url: string, own = ""): string {
@@ -1625,6 +1652,7 @@ export function installAddress(url: string): string {
 }
 export function uninstall(app: unknown) {
   save(installedList.peek().filter((x) => !same(x, app)));
+  setFinished(app, true); // nothing left to finish
   toast(`${nameOf(app)} is gone from My Apps`);
 }
 /** Open the app's own site. That's where a web app installs itself: Glide's install bar shows there. */

@@ -49,12 +49,12 @@ const OPTIONS: Record<string, string[]> = { Nav: ["bottom", "top"], Image: ["laz
 /** Components whose plain name argument is the value they change by themselves. */
 const SELF_CHANGING = new Set(["Input", "Toggle", "Choice", "Upload"]);
 const LITERALS = new Set(["true", "false", "empty"]);
-/** Values Glide keeps for you. installed: the apps install[…] has added, kept on the phone. */
-export const BUILT_IN = new Set(["installed", "signedIn", "me", "today", "yesterday"]);
+/** Values Glide keeps for you. installed: the apps install[…] has added, kept on the phone. unfinished: the ones not on the home screen yet. */
+export const BUILT_IN = new Set(["installed", "unfinished", "signedIn", "me", "today", "yesterday"]);
 /** Signing in with an emailed code: → sendCode[email], → signIn[code], → signOut. Needs supabase: and supabaseKey:. */
 export const ACCOUNT = ["sendCode", "signIn", "signOut"];
-/** What → can do to a thing: install[app] adds it to installed, open[app] opens its url, remove[app] takes it out. */
-export const DOINGS = ["install", "open", "remove"];
+/** What → can do to a thing: install[app] adds it to installed, open[app] opens its url, remove[app] takes it out, guide[app] shows its install steps again. */
+export const DOINGS = ["install", "open", "remove", "guide"];
 const FILE = /\.(png|jpe?g|gif|svg|webp|avif|ico|woff2?|ttf|otf)$/i;
 const MAX_ANIMATIONS = 2;
 

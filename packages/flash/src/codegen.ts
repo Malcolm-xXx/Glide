@@ -125,7 +125,7 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
       case "Do":
         if (ACCOUNT.includes(a.name)) return `await $.${a.name}(${where()}${a.with ? `, ${value(a.with)}` : ""})`;
         return DOINGS.includes(a.name) && a.with
-          ? `$.${a.name === "open" ? "openApp" : a.name === "remove" ? "uninstall" : "install"}(${value(a.with)})`
+          ? `$.${a.name === "open" ? "openApp" : a.name === "remove" ? "uninstall" : a.name}(${value(a.with)})`
           : `$.toast(${q(`"${a.name}" isn't something Glide can do yet.`)})`;
       case "Call":
         if (plugged.has(a.name)) { // → Confetti, → Share("Look", link): the plugin's JavaScript does it

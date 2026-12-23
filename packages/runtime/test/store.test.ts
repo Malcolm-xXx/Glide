@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // Store-style app pieces: values passed to a screen, Choice, {row}, {icon}, tinted Cards, tiles.
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { compile, check } from "@glide-dev/flash";
 import * as $ from "../src/index";
 
@@ -183,6 +183,7 @@ List(each x in things)
 Button("Install") → install[a] if not installed has a
 Badge("Added") if installed has a
 Button("Remove") → remove[a] if installed has a
+Button("Finish installing") → guide[a] if unfinished has a
 Text(installed " installed")`);
     return new Promise<void>((done) => setTimeout(() => {
       const button = (label: string) => [...phone.querySelectorAll<HTMLElement>(".g-button")].find((b) => b.textContent === label);
@@ -203,6 +204,28 @@ Text(installed " installed")`);
     expect($.has("Sleep Well", "games")).toBe(false);
     expect($.has("Sleep Well", "")).toBe(true);
     expect($.has([{ id: "a", name: "A" }], { id: "b", name: "A" })).toBe(false);
+  });
+  it("guide[app] shows the install steps, and unfinished has the app until the person says it's there", () => {
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    $.setFetch(async () => ({ id: "jot-w", name: "Jot", url: "https://jot.example.app" }));
+    const { phone } = run(`a is Data("a.json")
+Button("Get") → install[a] if not installed has a
+Button("Finish installing") → guide[a] if unfinished has a
+Button("How to install") → guide[a] if not unfinished has a`);
+    return new Promise<void>((done) => setTimeout(() => {
+      const press = (label: string) => [...document.querySelectorAll<HTMLElement>("button, .g-button")].find((b) => b.textContent === label)!.click();
+      const shown = () => [...phone.querySelectorAll(".g-button")].map((b) => b.textContent);
+      press("Get"); press("I'll do it later");
+      expect(shown()).toEqual(["Finish installing"]);
+      press("Finish installing"); press("It's installed");
+      expect(shown()).toEqual(["How to install"]);
+      open.mockRestore(); done();
+    }, 0));
+  });
+  it("your own value called unfinished wins over Glide's", () => {
+    const { phone } = run(`unfinished is "3 chores"
+Text(unfinished)`);
+    expect(phone.querySelector(".g-text")!.textContent).toBe("3 chores");
   });
   it("install, open and remove need to know what", () => {
     expect(problems("Button(\"Go\") → open")[0]).toBeDefined();

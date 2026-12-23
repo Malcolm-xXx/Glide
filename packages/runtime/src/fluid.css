@@ -1137,7 +1137,12 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
 .g-install-title { margin: 0 0 6px; font-weight: 700; font-size: 16px; }
 .g-install-list { margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.45; color: var(--g-muted); }
 .g-install-list li + li { margin-top: 2px; }
-.g-install-steps .g-install-actions { width: 100%; justify-content: flex-end; }
+.g-install-steps .g-install-actions { width: 100%; justify-content: flex-end; flex-wrap: wrap; }
+.g-install-steps .g-install-later { background: color-mix(in srgb, var(--g-muted) 14%, transparent); color: var(--g-text); }
+@media (max-width: 480px) { /* a phone: Open on its own line, the two answers side by side under it */
+  .g-install-steps .g-install-actions button { flex: 1 1 auto; padding: 0 10px; font-size: 14px; }
+  .g-install-steps .g-install-actions button:first-child { flex-basis: 100%; }
+}
 /* layout: site on a phone: words and a phone in a colored Card stack, the phone in the middle under the words. */
 @media (max-width: 720px) {
   [data-layout="site"] #app .g-card.g-tinted.g-across:has(> .g-phone) > :not(.g-phone) { flex: 1 1 100%; }
