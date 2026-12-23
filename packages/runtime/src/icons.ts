@@ -25,6 +25,8 @@ export const icons: Record<string, string> = {
   people: svg('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-5.5 6.5-5.5s6.5 2 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14.5c2.6 0 4.5 1.6 4.5 4.5"/>'),
   check: svg('<path d="M9 6h11M9 12h11M9 18h11"/><path d="m3 6 1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/>'),
   flag: svg('<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>'),
+  trophy: svg('<path d="M8 4h8v6a4 4 0 0 1-8 0z"/><path d="M8 6H4.5c0 3 1.2 4.8 3.7 5M16 6h3.5c0 3-1.2 4.8-3.7 5"/><path d="M12 14v4M8.5 20h7M10 18h4"/>'),
+  shopfront: svg('<path d="M4.5 4h15L21 9a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z"/><path d="M5 12v8h14v-8"/><path d="M10 20v-4.5h4V20"/>'),
   chart: svg('<path d="M4 20h16"/><path d="M7 16v-5M12 16V7M17 16v-8"/>'),
   megaphone: svg('<path d="M3 10v4h4l7 4V6l-7 4H3z"/><path d="M17.5 9a4 4 0 0 1 0 6"/><path d="M7.5 14.5 9 19h2.5l-1.2-4"/>'),
   calendar: svg('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'),
@@ -35,7 +37,8 @@ export const icons: Record<string, string> = {
 // Plain words people write in a Nav, mapped to an icon.
 const words: Record<string, string> = {
   home: "house", start: "house", main: "house",
-  apps: "grid", browse: "grid", store: "grid",
+  apps: "grid", browse: "grid", store: "shopfront", storefront: "shopfront",
+  ranking: "trophy", rankings: "trophy", leaderboard: "trophy", scores: "trophy", winners: "trophy",
   discover: "compass", explore: "compass",
   today: "paper", news: "paper", stories: "paper",
   "my apps": "tray", installed: "tray", downloads: "tray", library: "tray",
