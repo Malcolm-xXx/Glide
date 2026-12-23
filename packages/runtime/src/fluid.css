@@ -871,6 +871,15 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
   background: linear-gradient(180deg, rgb(7 7 11 / .78) 0%, rgb(7 7 11 / .2) 42%, rgb(7 7 11 / .25) 62%, rgb(7 7 11 / .82) 100%);
 }
 .g-card.g-story:has(> .g-backdrop, > [data-when] > .g-backdrop) > :not(.g-backdrop):not(:has(> .g-backdrop)) { z-index: 2; }
+/* The shaded picture is dark in the light theme too, so its words keep their night colors there. */
+[data-theme="light"] .g-card.g-story:has(> .g-backdrop, > [data-when] > .g-backdrop) {
+  color-scheme: dark; color: #F0F0FF; --g-text: #F0F0FF; --g-muted: #A0A0C0; --g-gray: #A0A0C0; --g-subtle: #606080; --g-teal-ink: #5CF2D6;
+  --g-accent-text: color-mix(in srgb, var(--g-accent) 75%, white); --g-glass: rgba(255, 255, 255, .07); --g-glass-line: rgba(255, 255, 255, .10); --g-glass-shine: inset 0 1px 0 rgba(255, 255, 255, .10);
+}
+@media (prefers-color-scheme: light) { [data-theme="auto"] .g-card.g-story:has(> .g-backdrop, > [data-when] > .g-backdrop) {
+  color-scheme: dark; color: #F0F0FF; --g-text: #F0F0FF; --g-muted: #A0A0C0; --g-gray: #A0A0C0; --g-subtle: #606080; --g-teal-ink: #5CF2D6;
+  --g-accent-text: color-mix(in srgb, var(--g-accent) 75%, white); --g-glass: rgba(255, 255, 255, .07); --g-glass-line: rgba(255, 255, 255, .10); --g-glass-shine: inset 0 1px 0 rgba(255, 255, 255, .10);
+} }
 .g-card.g-story:has(> .g-backdrop, > [data-when] > .g-backdrop) > .g-title { font-size: 25px; text-shadow: 0 2px 18px rgb(0 0 0 / .45); }
 .g-card.g-story:has(> .g-backdrop, > [data-when] > .g-backdrop) > .g-card.g-clear:last-child { padding: 0; background: none; border: 0; }
 @media (prefers-reduced-motion: no-preference) {
