@@ -824,6 +824,8 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
 @media (min-width: 900px) {
   [data-layout="app"] #app .g-title[style*="--g-huge"] { font-size: 40px !important; }
   [data-layout="app"] #app .g-list.g-swipe.g-tiles > li:not([data-each]), [data-layout="app"] #app .g-list.g-swipe.g-tiles > [data-each] > li { flex: 0 0 calc((100% - 3 * var(--g-space-3)) / 4); }
+  /* a whole picture (a phone screenshot) keeps its own width instead of squeezing into a quarter of the row */
+  [data-layout="app"] #app .g-list.g-swipe.g-tiles > li:not([data-each]):has(> .g-image.g-whole), [data-layout="app"] #app .g-list.g-swipe.g-tiles > [data-each] > li:has(> .g-image.g-whole) { flex: 0 0 auto; max-width: 100%; }
   [data-layout="app"] #app .g-list.g-swipe.g-tiles > li > .g-card, [data-layout="app"] #app .g-list.g-swipe.g-tiles > [data-each] > li > .g-card { width: 100%; padding: 14px 16px; gap: 6px; }
   [data-layout="app"] #app .g-list.g-swipe.g-tiles .g-card > .g-button { align-self: flex-start; margin-top: 6px; }
 }

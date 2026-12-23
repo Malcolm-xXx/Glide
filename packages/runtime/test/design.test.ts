@@ -98,5 +98,6 @@ describe("the design's sizes in an app", () => {
     expect(fluid).toContain(".g-flip-inner > .g-card.g-across { align-items: center; }");
     expect(fluid).toMatch(/\.g-screen:has\(> \.g-card\.g-columns[^{]*\{ --g-page: 1024px; \}/);
   });
+  it("whole pictures in tiles keep their own width on a wide window", () => expect(fluid).toMatch(/\.g-tiles > li:not\(\[data-each\]\):has\(> \.g-image\.g-whole\)[^{]*\{ flex: 0 0 auto;/));
   it("an Input {wide} in a row is a 300px search box at its end", () => expect(fluid).toContain(".g-card.g-across > .g-input.g-wide { flex: 0 1 300px;"));
 });
