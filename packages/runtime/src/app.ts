@@ -105,7 +105,40 @@ const rowsOf = (list: Signal<unknown>) => (Array.isArray(list.peek()) ? list.pee
 const newId = () => (typeof crypto === "object" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`);
 export const addTo = (list: Signal<any>, row: Row, first = false) => { const r = { ...row, id: newId() }; list.set(first ? [r, ...rowsOf(list)] : [...rowsOf(list), r]); };
 export const changeIn = (list: Signal<any>, id: unknown, now: Row) => list.set(rowsOf(list).map((r) => (r.id === id ? { ...r, ...now } : r)));
+export const changeEach = (list: Signal<any>, fits: (r: Get<Row>) => boolean, now: (r: Get<Row>) => Row) => { let some = false; const next = rowsOf(list).map((r) => (fits(() => r) ? (some = true, { ...r, ...now(() => r) }) : r)); if (some) list.set(next); };
+export const deleteEach = (list: Signal<any>, fits: (r: Get<Row>) => boolean) => { const was = rowsOf(list), next = was.filter((r) => !fits(() => r)); if (next.length !== was.length) list.set(next); };
+/** Find(each spot in path if …): the first one that fits, or nothing. */
+export const find = (list: unknown[]) => list[0] ?? "";
+/** any rock in rocks where …: does at least one fit? */
+export const any = (list: unknown, fits: (r: Get<unknown>) => boolean) => Array.isArray(list) && list.some((r) => fits(() => r));
 export const deleteFrom = (list: Signal<any>, id: unknown, like?: Row) => list.set(rowsOf(list).filter((r) => (like ? !Object.entries(like).every(([k, v]) => eq(r[k], v)) : r.id !== id)));
+
+/** Image("rock.svg", x: 3, y: 5, size: 2) in a Card {board: 9}: stands on a square, counted from the top left, and slides when it moves. */
+export function place(e: HTMLElement, x: Get<unknown>, y: Get<unknown>, size: Get<unknown>) {
+  e.classList.add("g-placed");
+  effect(() => { for (const [k, v] of [["--x", x()], ["--y", y()], ["--size", size()]] as const) e.style.setProperty(k, String(Number(v) || 0)); });
+  return e;
+}
+/** Swipe(left) → …: a finger across the screen, or the arrow key. */
+export function Swipe(way: string, doIt: () => void) {
+  const spot = document.createComment("swipe");
+  let from: { x: number; y: number } | null = null;
+  const typing = (t: EventTarget | null) => t instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName);
+  const down = (e: PointerEvent) => { from = typing(e.target) ? null : { x: e.clientX, y: e.clientY }; };
+  const move = (e: PointerEvent) => {
+    if (!from) return;
+    const dx = e.clientX - from.x, dy = e.clientY - from.y;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 22) return;
+    from = { x: e.clientX, y: e.clientY }; // keep the finger down and turn again
+    if ((Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? "left" : "right") : dy < 0 ? "up" : "down") === way) untrack(doIt);
+  };
+  const up = () => { from = null; };
+  const key = (e: KeyboardEvent) => { if (e.key.toLowerCase() === `arrow${way}` && !typing(e.target)) { e.preventDefault(); untrack(doIt); } };
+  const on = { pointerdown: down, pointermove: move, pointerup: up, pointercancel: up, keydown: key } as unknown as Record<string, EventListener>;
+  for (const [k, f] of Object.entries(on)) document.addEventListener(k, f);
+  onCleanup(() => { for (const [k, f] of Object.entries(on)) document.removeEventListener(k, f); });
+  return spot;
+}
 
 // ── Every("1 second") → … ────────────────────────────────────
 /** Does something again and again while it's on the screen. A second or more catches up after the app was hidden; anything quicker (a game) waits. */
@@ -867,12 +900,24 @@ function view3d(e: HTMLElement, spec: () => Spec3D, words: () => string) {
 
 export function Input(value: Signal<unknown>, hint: Get<unknown> | undefined, o: Opts) {
   if (o.cls?.includes("g-code")) return codeBox(value, hint, o);
+  if (o.cls?.includes("g-tall")) { // {tall}: many lines, and it grows with what's written
+    const t = el("textarea", "g-input", o);
+    t.rows = 6;
+    t.addEventListener("input", () => value.set(t.value));
+    effect(() => { const v = str(value()); if (t.value !== v) t.value = v; });
+    effect(() => { t.placeholder = str(hint?.()); t.setAttribute("aria-label", str(hint?.()) || "Text"); });
+    return t;
+  }
   const e = el("input", "g-input", o);
   // {private}: dots instead of what's typed, never remembered or spell-checked (a PIN, a key)
   const hide = o.cls?.includes("g-private") ?? false;
   e.type = hide ? "password" : "text";
   if (hide) { e.autocomplete = "off"; e.spellcheck = false; e.setAttribute("autocapitalize", "off"); }
-  e.addEventListener("input", () => value.set(e.value));
+  // {number}: the phone's number keys, and only a number gets in
+  const digits = o.cls?.includes("g-number") ?? false;
+  if (digits) { e.inputMode = "decimal"; e.autocomplete = "off"; }
+  const tidy = (v: string) => v.replace(/(\d),(?=\d{1,2}$)/, "$1.").replace(/[^\d.]/g, "").replace(/^([^.]*\.[^.]*)\..*$/, "$1");
+  e.addEventListener("input", () => { if (digits) { const v = tidy(e.value); if (v !== e.value) e.value = v; } value.set(e.value); });
   effect(() => { const v = str(value()); if (e.value !== v) e.value = v; });
   effect(() => { e.placeholder = str(hint?.()); e.setAttribute("aria-label", str(hint?.()) || "Text"); });
   return e;
@@ -1030,19 +1075,33 @@ export function Slides(every: Get<unknown>, o: Opts, kids: Node[], place?: Signa
 }
 /** Meter(balance, of: lastTopUp) {green}: a bar filled by how much of the whole there is (out of 100 without of:).
  *  It never goes below empty or past full, and it glides when the value changes. */
-export function Meter(part: Get<unknown>, whole: Get<unknown>, o: Opts) {
-  const e = el("div", "g-meter", o);
-  e.setAttribute("role", "meter");
+let dials = 0;
+export function Meter(part: Get<unknown>, whole: Get<unknown>, o: Opts, inside: Node[] = []) {
+  // {ring}: a round dial, with what's indented under the Meter in its middle
+  const ring = o.cls?.includes("g-ring") ?? false;
+  const e = el("div", ring ? "g-dial" : "g-meter", o);
+  const bar = ring ? el("div", "g-dial-bar") : e;
+  bar.setAttribute("role", "meter");
+  if (bar !== e) bar.setAttribute("aria-label", "Progress");
   const fill = el("span", "g-meter-fill");
-  e.append(fill);
+  let arc: SVGElement | undefined;
+  if (ring) {
+    const paint = `g-dial-${++dials}`;
+    bar.innerHTML = `<svg viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="${paint}" x1="0" y1="1" x2="1" y2="0"><stop class="g-dial-a"/><stop offset="1" class="g-dial-b"/></linearGradient></defs><circle class="g-dial-back" cx="60" cy="60" r="53"/><circle class="g-dial-arc" cx="60" cy="60" r="53" pathLength="100" stroke="url(#${paint})"/></svg>`;
+    arc = bar.querySelector<SVGElement>(".g-dial-arc")!;
+    const middle = el("div", "g-dial-in");
+    middle.append(...inside);
+    e.append(bar, middle);
+  } else e.append(fill);
   effect(() => {
     const p = Number.parseFloat(str(part())) || 0, w = Number.parseFloat(str(whole())) || 0;
     const share = w > 0 ? Math.max(0, Math.min(1, p / w)) : 0;
-    fill.style.width = `${Math.round(share * 1000) / 10}%`;
-    e.setAttribute("aria-valuemin", "0");
-    e.setAttribute("aria-valuemax", String(Math.max(w, 0)));
-    e.setAttribute("aria-valuenow", String(Math.max(0, Math.min(p, Math.max(w, 0)))));
-    e.setAttribute("aria-valuetext", `${Math.round(share * 100)}%`);
+    if (arc) { arc.style.strokeDasharray = `${Math.round(share * 1000) / 10} 100`; arc.style.opacity = share > 0 ? "1" : "0"; }
+    else fill.style.width = `${Math.round(share * 1000) / 10}%`;
+    bar.setAttribute("aria-valuemin", "0");
+    bar.setAttribute("aria-valuemax", String(Math.max(w, 0)));
+    bar.setAttribute("aria-valuenow", String(Math.max(0, Math.min(p, Math.max(w, 0)))));
+    bar.setAttribute("aria-valuetext", `${Math.round(share * 100)}%`);
   });
   return e;
 }
@@ -1138,6 +1197,10 @@ export function each(source: unknown, items: Get<unknown>, build: (item: Get<unk
   const box = document.createElement(rows ? "li" : "span");
   box.dataset.each = "";
   box.style.display = "contents";
+  // Rows of a list in the app keep their place on the screen while they change, so they can slide and don't lose what's being typed.
+  const shown = new Map<string | number, { row: Signal<unknown>; nodes: Node[]; stop: () => void }>();
+  onCleanup(() => { for (const r of shown.values()) r.stop(); shown.clear(); });
+  const own = (list: unknown): list is { id: string | number }[] => !isData(source) && Array.isArray(list) && list.length > 0 && list.every((r) => ["string", "number"].includes(typeof (r as { id?: unknown })?.id)) && new Set(list.map((r: { id: unknown }) => r.id)).size === list.length;
   effect(() => {
     const status = isData(source) ? { loading: source.loading(), failed: source.failed() } : { loading: false, failed: null };
     const list = items();
@@ -1145,6 +1208,29 @@ export function each(source: unknown, items: Get<unknown>, build: (item: Get<unk
       if (status.loading) return box.replaceChildren(Loader(() => "Loading", {}));
       if (status.failed) return box.replaceChildren(Text(() => status.failed, { cls: ["g-gray"] }));
       const arr = Array.isArray(list) ? list : empty(list) ? [] : [list];
+      if (own(arr)) {
+        const now = new Set(arr.map((r) => r.id));
+        for (const [id, r] of shown) if (!now.has(id)) { r.stop(); shown.delete(id); }
+        const nodes = arr.flatMap((item) => {
+          const old = shown.get(item.id);
+          if (old) { old.row.set(item); return old.nodes; }
+          return root((stop) => {
+            const row = signal<unknown>(item), kids = build(row);
+            const li = rows ? document.createElement("li") : null;
+            li?.append(...kids);
+            const made = { row, nodes: li ? [li] : kids, stop };
+            shown.set(item.id, made);
+            return made.nodes;
+          });
+        });
+        // Take out what's gone and slot in what's new; the rest stay put, so a slide isn't cut short.
+        const stay = new Set(nodes);
+        for (const n of [...box.childNodes]) if (!stay.has(n)) n.remove();
+        nodes.forEach((n, i) => { if (box.childNodes[i] !== n) box.insertBefore(n, box.childNodes[i] ?? null); });
+        return;
+      }
+      for (const r of shown.values()) r.stop();
+      shown.clear();
       if (!arr.length && none) {
         const kids = none();
         if (!rows) return box.replaceChildren(...kids);

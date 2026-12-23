@@ -37,7 +37,7 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
   const given = new Set<string>();
   const findGiven = (n: unknown): void => {
     if (!n || typeof n !== "object") return;
-    if ((n as A.Each).kind === "Each") given.add((n as A.Each).item);
+    if ((n as A.Each).kind === "Each" || (n as A.Any).kind === "Any") given.add((n as A.Each).item);
     const c = n as A.Call, w = c.kind === "Call" && c.name === "Screen" && c.args[0]?.kind === "Ref" ? c.args[0].with : undefined;
     if (w?.kind === "Ref") given.add(w.path[0]!);
     Object.values(n).forEach(findGiven);
@@ -65,6 +65,8 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
       case "Math": return `$.math(${q(e.op)}, ${value(e.left)}, ${value(e.right)})`;
       case "Negate": return `-(${value(e.value)})`;
       case "Call": {
+        if (e.name === "Random" && e.each) return `$.random($.only(${value(e.each.source)}, (${ident(e.each.item)}) => ${e.each.filter ? condition(e.each.filter) : "true"}))`;
+        if (e.name === "Find" && e.each) return `$.find($.only(${value(e.each.source)}, (${ident(e.each.item)}) => ${e.each.filter ? condition(e.each.filter) : "true"}))`;
         if (e.name === "Random") return `$.random(${e.args.filter((a) => a.kind !== "NamedArg").map((a) => value(a)).join(", ")})`;
         if (e.name !== "Data" || !e.args[0]) return "undefined";
         const src = e.args[0];
@@ -95,6 +97,7 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
       case "Not": return `!(${condition(c.value)})`;
       case "And": return `(${condition(c.left)} && ${condition(c.right)})`;
       case "Or": return `(${condition(c.left)} || ${condition(c.right)})`;
+      case "Any": return `$.any(${value(c.source)}, (${ident(c.item)}) => ${condition(c.where)})`;
       case "Truthy": return `$.truthy(${value(c.value)})`;
     }
   };
@@ -105,7 +108,7 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
   const asks = (a: A.SingleAction): a is A.SetValue & { value: A.Call } => a.kind === "Set" && a.value.kind === "Call" && a.value.name === "Ask";
   const plugged = new Set((program.actions ?? []).map((a) => a.name));
   /** Add(notes, …) with no quotes: a list in a value, not a table. */
-  const onPhone = (a: A.SingleAction): boolean => a.kind === "Call" && ["Add", "Change", "Delete"].includes(a.name) && a.args[0]?.kind === "Ref";
+  const onPhone = (a: A.SingleAction): boolean => a.kind === "Call" && (["Change", "Delete"].includes(a.name) && !!a.each || ["Add", "Change", "Delete"].includes(a.name) && a.args[0]?.kind === "Ref");
   const waits = (a: A.SingleAction) => !onPhone(a) && ((a.kind === "Call" && plugged.has(a.name)) || (a.kind === "Call" && a.name === "Notify" && a.args.some((x) => x.kind === "NamedArg")) || (a.kind === "Do" && ACCOUNT.includes(a.name)) || (a.kind === "Call" && ["Add", "Save", "Change", "Delete"].includes(a.name)) || asks(a));
   const step = (a: A.SingleAction): string => {
     switch (a.kind) {
@@ -144,6 +147,11 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
           return `$.sheet(() => [${kids(a.args, 3).join(", ")}]${looks.length ? `, ${JSON.stringify(looks.map((w) => `g-${w}`))}` : ""})`;
         }
         if (onPhone(a)) { // → Add(notes, text: note), Change(notes, note.id, done: true), Delete(notes, note.id)
+          if (a.each) { // Change(each rock in rocks if …, y: rock.y + 1), Delete(each rock in rocks if …)
+            const it = ident(a.each.item), test = `(${it}) => ${a.each.filter ? condition(a.each.filter) : "true"}`;
+            const now = a.args.filter((x): x is A.NamedArg => x.kind === "NamedArg").map((x) => `${q(x.name)}: ${value(x.value)}`).join(", ");
+            return a.name === "Change" ? `$.changeEach(${value(a.each.source).replace(/\(\)$/, "")}, ${test}, (${it}) => ({ ${now} }))` : `$.deleteEach(${value(a.each.source).replace(/\(\)$/, "")}, ${test})`;
+          }
           const list = ident((a.args[0] as A.Ref).path[0]!);
           const row = `{ ${a.args.filter((x): x is A.NamedArg => x.kind === "NamedArg").map((x) => `${q(x.name)}: ${value(x.value)}`).join(", ")} }`;
           const other = a.args.slice(1).find((x) => x.kind !== "NamedArg");
@@ -191,6 +199,9 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
         else if (w === "bold") cls.push("g-bold");
         else if (w === "money" || w === "clock") cls.push("g-figures");
         else if (w === "ghost") cls.push("g-ghost");
+        else if (w === "number") cls.push("g-number");
+        else if (w === "tall") cls.push("g-tall");
+        else if (w === "ring") cls.push("g-ring");
         else if (w === "private") cls.push("g-private"); // an Input that shows dots, not what's typed
         else if (MOTION_WORDS.includes(w)) cls.push(`g-${w}`);
         else if (LAYOUT_WORDS.includes(w)) cls.push(`g-${w === "row" ? "across" : w}`);
@@ -200,7 +211,8 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
         else paint(`var(--g-${w})`);
       } else if (s.kind === "Color") paint(s.value);
       else if (s.kind === "Number") style["font-size"] = `${s.value}px`;
-      else if (s.kind === "NamedArg" && s.name === "board" && s.value.kind === "Number") { cls.push("g-board"); style["--g-board"] = String(s.value.value); } // Card {board: 3}
+      else if (s.kind === "NamedArg" && s.name === "board" && s.value.kind === "Number") { cls.push("g-board"); style["--g-board"] = String(s.value.value); }
+      else if (s.kind === "NamedArg" && s.name === "down" && s.value.kind === "Number") style["--g-down"] = String(s.value.value); // Card {board: 3}
       else if (s.kind === "NamedArg" && s.value.kind === "Ref") {
         const v = s.value.path.join(".");
         cls.push(s.name === "animate" ? `g-animate-${v}` : s.name === "on" ? `g-on-${v}` : `g-${s.name}-${v}`);
@@ -248,6 +260,14 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
 
   function build(c: A.Call, depth: number): string {
     const pos = positional(c);
+    if (c.name === "Swipe") { // Swipe(left) → lane is lane - 1
+      return `$.Swipe(${q(pos[0]?.kind === "Ref" ? pos[0].path[0]! : "")}, () => { ${c.action ? action(c.action) : ""} })`;
+    }
+    // Image("rock.svg", x: 3, y: 5, size: 2) in a Card {board: 9}: where it stands, counted in squares
+    if (c.name === "Image" && (named(c, "x") || named(c, "y"))) {
+      const bare = build({ ...c, args: c.args.filter((a) => !(a.kind === "NamedArg" && ["x", "y", "size"].includes(a.name))) }, depth);
+      return `$.place(${bare}, ${["x", "y", "size"].map((k) => getter(named(c, k) ?? { kind: "Number", value: 1, raw: "1", line: 0, col: 0, start: 0, end: 0 })).join(", ")})`;
+    }
     if (c.name === "Every") { // Every("1 second") → left is left - 1
       return `$.Every(() => ${pos[0] ? value(pos[0]) : "1"}, () => { ${c.action ? action(c.action) : ""} })`;
     }
@@ -343,7 +363,7 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
       }
       case "Meter": { // Meter(balance, of: lastTopUp) {green}: a bar filled by how much of the whole there is
         const of = named(c, "of");
-        return `$.Meter(${getter(pos[0])}, ${of ? getter(of) : "() => 100"}, ${opts(c)})`;
+        return `$.Meter(${getter(pos[0])}, ${of ? getter(of) : "() => 100"}, ${opts(c)}${kids(c.args, depth).length ? `, ${block(kids(c.args, depth), depth)}` : ""})`;
       }
       case "Slides": { // Slides(every: 5) with Cards under it: they fade from one to the next
         const every = named(c, "every");

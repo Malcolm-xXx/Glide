@@ -93,7 +93,7 @@
   border-radius: var(--g-radius-control);
   transition: border-color var(--g-fast);
 }
-.g-input::placeholder { color: var(--g-subtle); }
+.g-input::placeholder { color: var(--g-muted); opacity: 1; }
 .g-input:focus-visible { border-color: var(--g-accent); }
 
 /* Toggle */
@@ -1199,3 +1199,28 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
 }
 /* {money} and {clock}: every figure the same width, so a running clock doesn't wobble */
 .g-figures { font-variant-numeric: tabular-nums; }
+/* Meter {ring}: a round dial, with parts in its middle */
+.g-dial { --g-meter-c: var(--g-meter, var(--g-accent)); position: relative; display: grid; place-items: center; width: min(100%, 300px); aspect-ratio: 1; margin-inline: auto; }
+.g-dial-bar { position: absolute; inset: 0; }
+.g-dial svg { width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
+.g-dial circle { fill: none; stroke-width: 8; }
+.g-dial-back { stroke: color-mix(in srgb, var(--g-meter-c) 16%, var(--g-glass-line)); }
+.g-dial-a { stop-color: color-mix(in oklab, var(--g-meter-c) 62%, white); }
+.g-dial-b { stop-color: color-mix(in oklab, var(--g-meter-c) 94%, black); }
+.g-dial-arc { filter: drop-shadow(0 0 5px color-mix(in srgb, var(--g-meter-c) 42%, transparent)); stroke-linecap: round; stroke-dasharray: 0 100; }
+.g-dial-in { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: 72%; text-align: center; }
+.g-dial-in > *, .g-dial-in > [data-when] > * { text-align: center; }
+@media (prefers-reduced-motion: no-preference) { .g-dial-arc { transition: stroke-dasharray 1s linear, opacity .2s, stroke .4s; } }
+/* Input {tall}: many lines, growing with what's written */
+textarea.g-input.g-tall { min-height: 180px; padding-block: 14px; line-height: 1.6; resize: vertical; field-sizing: content; }
+/* A board with things standing on it: Image(…, x: 3, y: 5) in a Card {board: 9, down: 14} */
+#app .g-card.g-board:has(.g-placed) { position: relative; display: block; overflow: hidden; padding: 0; border-radius: 20px; max-width: min(460px, calc(58vh * var(--g-board) / var(--g-down, var(--g-board)))); aspect-ratio: var(--g-board) / var(--g-down, var(--g-board)); touch-action: none; user-select: none; -webkit-user-select: none; }
+#app .g-card.g-board .g-placed.g-placed.g-placed { position: absolute; margin: 0; padding: 0; border-radius: 0; background: none; border: 0; box-shadow: none; max-width: none;
+  left: calc((var(--x) - 1) / var(--g-board) * 100%); top: calc((var(--y) - 1) / var(--g-down, var(--g-board)) * 100%);
+  width: calc(var(--size) / var(--g-board) * 100%); height: auto; aspect-ratio: 1; object-fit: contain; -webkit-user-drag: none; }
+@media (prefers-reduced-motion: no-preference) { #app .g-card.g-board .g-placed.g-placed { transition: left .12s linear, top .12s linear; } }
+/* layout: narrow: a small app keeps to about a phone's width in the middle of a big window */
+@media (min-width: 560px) {
+  [data-width="narrow"] #app .g-screen > :not([data-when]), [data-width="narrow"] #app .g-screen > [data-when] > * { box-sizing: border-box; width: 100%; max-width: 480px; margin-inline: auto; }
+  [data-width="narrow"] #app .g-screen .g-list:not(.g-swipe, .g-tiles) { display: flex !important; flex-direction: column; }
+}

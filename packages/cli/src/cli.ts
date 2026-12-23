@@ -60,6 +60,21 @@ export function create(name: string | undefined, cwd: string): number {
   return 0;
 }
 
+const NAMED: Record<string, string> = { teal: "#00C9A7", amber: "#FFB340", red: "#FF5C6C", blue: "#4DA3FF", purple: "#9B8CFF", coral: "#FF8A5C", green: "#3DDC84", pink: "#FF6FB5", gray: "#A0A0C0", white: "#FFFFFF", black: "#0A0A0F" };
+/** color: the app's own color. Words on it, and in it, are made dark or light enough to read. */
+export function ownColor(said: string | undefined): string {
+  const hex = NAMED[said ?? ""] ?? (/^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(said ?? "") ? said! : "");
+  if (!hex) return "";
+  const rgb = (h: string) => { const f = h.length === 4 ? h.replace(/[^#]/g, "$&$&") : h; return [1, 3, 5].map((i) => parseInt(f.slice(i, i + 2), 16)); };
+  const light = (c: number[]) => { const [r, g, b] = c.map((x) => { const v = x / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!; };
+  const apart = (a: number[], b: number[]) => { const [x, y] = [light(a), light(b)].sort((m, n) => n - m); return (x! + 0.05) / (y! + 0.05); };
+  const c = rgb(hex), mix = (to: number[], page: number[]) => { let t = 0, m = c; while (apart(m, page) < 4.6 && t < 1) { t += 0.04; m = c.map((x, i) => Math.round(x + (to[i]! - x) * t)); } return `rgb(${m.join(" ")})`; };
+  const ink = c.map((x) => Math.round(x * 0.16)), on = apart(c, ink) >= 4.5 ? `rgb(${ink.join(" ")})` : "#fff";
+  const day = mix([10, 10, 16], [238, 238, 245]), night = mix([255, 255, 255], [28, 28, 38]), glow = (a: number) => `rgb(${c.join(" ")} / ${a})`;
+  const root = "html:root:root[data-theme]";
+  return `${root}{--g-accent:${hex};--g-on-accent:${on};--g-accent-text:${night};--g-glow-1:${glow(0.28)};--g-glow-2:${glow(0.14)}}${root.replace("]", '="light"]')}{--g-accent-text:${day}}@media (prefers-color-scheme:light){${root.replace("]", '="auto"]')}{--g-accent-text:${day}}}`;
+}
+
 // ── The hidden .glide folder: the page Vite serves ───────────
 function scaffold(dir: string, settings: Record<string, string>, dev: boolean) {
   const dot = join(dir, ".glide");
@@ -67,7 +82,7 @@ function scaffold(dir: string, settings: Record<string, string>, dev: boolean) {
   const theme = ["dark", "light", "auto"].includes(settings.theme ?? "") ? settings.theme : "auto";
   const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
   writeFileSync(join(dot, "index.html"), `<!DOCTYPE html>
-<html lang="en" data-theme="${theme}" data-layout="${settings.layout === "site" ? "site" : "app"}"${settings.glow === "soft" || settings.glow === "none" ? ` data-glow="${settings.glow}"` : ""}${settings.motion === "lively" ? ` data-motion="lively"` : ""}>
+<html lang="en" data-theme="${theme}" data-layout="${settings.layout === "site" ? "site" : "app"}"${settings.layout === "narrow" ? ` data-width="narrow"` : ""}${settings.glow === "soft" || settings.glow === "none" ? ` data-glow="${settings.glow}"` : ""}${settings.motion === "lively" ? ` data-motion="lively"` : ""}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -76,7 +91,7 @@ function scaffold(dir: string, settings: Record<string, string>, dev: boolean) {
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" href="./${esc(settings.icon || "icon-192.png")}">
   <link rel="apple-touch-icon" href="./${esc(settings.icon || "icon-192.png")}">${settings.about ? `\n  <meta name="description" content="${esc(settings.about)}">` : ""}
-  <style>html,body{margin:0;height:100%;background:var(--g-bg)}#app{min-height:100%;display:flex;flex-direction:column}#app>div>.g-screen{flex:1}</style>
+  <style>html,body{margin:0;height:100%;background:var(--g-bg)}#app{min-height:100%;display:flex;flex-direction:column}#app>div>.g-screen{flex:1}${ownColor(settings.color)}</style>
 </head>
 <body><div id="app"></div><script type="module" src="./main.js"></script></body>
 </html>

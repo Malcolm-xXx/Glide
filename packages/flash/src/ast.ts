@@ -96,7 +96,9 @@ export interface Or extends Pos { kind: "Or"; left: Condition; right: Condition 
 /** A plain value used as a condition: `if signedIn` */
 export interface Truthy extends Pos { kind: "Truthy"; value: Expr }
 
-export type Condition = Is | Has | Not | And | Or | Truthy;
+/** `any rock in rocks where rock.y is 12`: true when at least one of them fits. */
+export interface Any extends Pos { kind: "Any"; item: string; source: Ref; where: Condition }
+export type Condition = Is | Has | Not | And | Or | Truthy | Any;
 
 export type Node =
   | Program | Statement | Setting | State | Rule | Call | Item | NamedArg | Each

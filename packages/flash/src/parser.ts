@@ -22,7 +22,7 @@ const CLOSE: Record<string, string> = { "(": ")", "{": "}", "[": "]" };
 /** The 15 components, plus Glide 3D (Model, Scene, Light, Camera), Data, Choice, Stars, Steps, Meter, Video and Link. Written alone, like `Card` or `Divider`, they still mean the component. */
 export const COMPONENTS = new Set([
   "Screen", "Nav", "Card", "Title", "Text", "Button", "Image", "Badge", "Input",
-  "List", "Toggle", "Divider", "Loader", "Toast", "Sheet", "Model", "Scene", "Light", "Camera", "Data", "Choice", "Stars", "Steps", "Meter", "Video", "Upload", "Otherwise", "Run", "Link", "Slides", "Notify", "Every",
+  "List", "Toggle", "Divider", "Loader", "Toast", "Sheet", "Model", "Scene", "Light", "Camera", "Data", "Choice", "Stars", "Steps", "Meter", "Video", "Upload", "Otherwise", "Run", "Link", "Slides", "Notify", "Every", "Swipe", "Find",
 ]);
 
 /** A component line plus the lines indented under it. */
@@ -230,6 +230,7 @@ class Parser {
     const t = this.peek();
     if (!t || (top && t.newline)) return false;
     if (this.labelAhead()) return false;
+    if (t.value === "(" && t.type === "symbol") return !this.touching(); // "₦" (bill / people): a sum beside words
     if (t.type === "component") return !this.sym("(", 1); // a new component needs a comma
     if (t.type === "word") return !(t.value === "each");
     return t.type === "string" || t.type === "number" || t.type === "hex";
@@ -509,6 +510,15 @@ class Parser {
       return this.finish({ kind: "Not", value: this.notCond(), ...this.pos(t) });
     }
     const first = this.peek()!;
+    // any rock in rocks where rock.y is 12
+    if (this.is("word", "any") && this.is("word", undefined, 1) && this.is("word", "in", 2)) {
+      this.next(); const item = this.next(), inTok = this.next();
+      if (!this.is("word")) this.fail(`"in" needs the name of a list after it, like any ${item.value} in ${item.value}s where ${item.value}.done.`, this.peek() ?? inTok);
+      const source = this.ref();
+      if (!this.is("word", "where")) this.fail(`any ${item.value} in ${source.path.join(".")} needs "where" and what to look for, like any ${item.value} in ${source.path.join(".")} where ${item.value}.done.`, this.peek() ?? item);
+      this.next();
+      return this.finish({ kind: "Any", item: item.value, source, where: this.andCond(), ...this.pos(first) });
+    }
     const left = this.fallback();
     if (this.kw("is")) {
       const isTok = this.next();

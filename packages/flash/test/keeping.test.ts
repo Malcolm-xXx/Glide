@@ -71,3 +71,80 @@ describe("Random, Every, more than, money and clock", () => {
     expect(code('days is Data("t.json")\nList(each today in days)\n  Text(today.date)')).not.toContain("$.today()");
   });
 });
+
+describe("ring, number and color", () => {
+  it("a round Meter holds parts in its middle; a flat one says so", () => {
+    expect(said('left is 5\nMeter(left, of: 60) {ring}\n  Title(left)')).toEqual([]);
+    expect(code('left is 5\nMeter(left, of: 60) {ring}\n  Title(left)')).toMatch(/\$\.Meter\(.*g-ring.*\$\.Title/s);
+    expect(said('left is 5\nMeter(left, of: 60)\n  Title(left)')[0]).toContain("Add {ring}");
+  });
+  it("number is for an Input, ring for a Meter", () => {
+    expect(said('Input(bill) {number}')).toEqual([]);
+    expect(said('Text("a") {number}')[0]).toContain("does nothing on Text");
+    expect(said('Card {ring}')[0]).toContain("does nothing on Card");
+  });
+  it("color: takes a name or a hex", () => {
+    expect(said("color: blue")).toEqual([]);
+    expect(said("color: #7C5CFF")).toEqual([]);
+    expect(said("color: bleu")[0]).toContain("like color: blue");
+  });
+});
+
+it("a sum in ( ) can sit beside words", () => {
+  expect(said('bill is 9\nText("Each: " (bill / 2) " today")')).toEqual([]);
+  expect(code('bill is 9\nText("Each: " (bill / 2))')).toContain('$.str("Each: ") + $.str($.math("/", bill(), 2))');
+});
+
+describe("games: placed parts, swipes and whole lists at once", () => {
+  const rocks = "remember rocks is empty\n";
+  it("a part stands on a square of a board", () => {
+    const src = 'lane is 2\nCard {board: 5, down: 8}\n  Image("ship.svg", about: "Your ship", x: lane, y: 7, size: 2)';
+    expect(said(src)).toEqual([]);
+    expect(code(src)).toMatch(/\$\.place\(\$\.Image\(.*lane\(\).*7.*2/s);
+    expect(code(src)).toMatch(/--g-down\W+8/);
+  });
+  it("down: needs board:, and a fair number", () => {
+    expect(said('Card {down: 8}\n  Text("a")')[0]).toContain("goes with board:");
+    expect(said('Card {board: 5, down: 90}\n  Text("a")')[0]).toContain("from 2 to 40");
+  });
+  it("x and y stand only on parts that can be placed", () => expect(said('Button("Go", x: 3) → back')[0]).toContain("x:"));
+  it("Swipe reads a way and does something", () => {
+    expect(said("lane is 2\nSwipe(left) → lane is lane - 1")).toEqual([]);
+    expect(code("lane is 2\nSwipe(left) → lane is lane - 1")).toContain('$.Swipe("left", () => { lane.set($.math("-", lane(), 1)) })');
+    expect(said("lane is 2\nSwipe(sideways) → lane is 1")[0]).toContain("left, right, up or down");
+    expect(said("Swipe(left)")[0]).toContain("something to do");
+  });
+  it("Change and Delete work on each one that fits", () => {
+    const src = rocks + 'Button("Step") → Change(each rock in rocks if rock.y is less than 9, y: rock.y + 1) then: Delete(each rock in rocks if rock.y is 9)';
+    expect(said(src)).toEqual([]);
+    expect(code(src)).toContain('$.changeEach(rocks, (rock) => $.less(');
+    expect(code(src)).toContain('$.deleteEach(rocks, (rock) => $.eq(');
+  });
+  it("Change each says what's missing", () => {
+    expect(said(rocks + 'Button("x") → Change(each rock in rocks)')[0]).toContain("needs what to change");
+    expect(said('Button("x") → Delete(each rock in stones if rock.old)').join(" ")).toContain("works on a list you set up");
+  });
+  it("any asks if at least one fits", () => {
+    const src = rocks + 'Text("Crash") if any rock in rocks where rock.y is 9 and rock.x is 2';
+    expect(said(src)).toEqual([]);
+    expect(code(src)).toMatch(/\$\.any\(rocks\(\), \(rock\) => \(\$\.eq\(.*&&/);
+    expect(code(rocks + 'Text("Clear") if not any rock in rocks where rock.y is 9')).toContain("!($.any(");
+    expect(said(rocks + 'Text("a") if any rock in rocks')[0]).toContain('needs "where"');
+  });
+  it("a value may still be called any", () => expect(said("any is 1\nText(any)")).toEqual([]));
+  it("Random picks from the ones that fit", () => expect(code(rocks + 'pick is ""\nButton("x") → pick is Random(each rock in rocks if rock.y is 1)')).toContain("$.random($.only(rocks()"));
+});
+
+describe("Find", () => {
+  const top = 'remember notes is empty\nopen is ""\nchosen is ""\n';
+  it("gives the first one that fits", () => {
+    const src = top + 'Button("Open") → chosen is Find(each n in notes if n.id is open)';
+    expect(said(src)).toEqual([]);
+    expect(code(src)).toContain("chosen.set($.find($.only(notes(), (n) => $.eq(");
+  });
+  it("says what it needs", () => {
+    expect(said(top + 'Button("Open") → chosen is Find(notes)')[0]).toContain("what to look for");
+    expect(said(top + "Find(each n in notes if n.done)")[0]).toContain("goes in a value");
+  });
+  it("Random can fill a row", () => expect(said(top + 'Button("a") → Add(notes, x: Random(1, 5))')).toEqual([]));
+});

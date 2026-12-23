@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, existsSync, writeFileSync, mkdirSync, readdi
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { inflateSync } from "node:zlib";
-import { create, build, main, HELP } from "../src/cli";
+import { create, build, main, ownColor, HELP } from "../src/cli";
 import { buildProject, glideFiles } from "../src/project";
 import { icon, manifest, serviceWorker, pictureSize } from "../src/pwa";
 
@@ -239,7 +239,7 @@ describe("glide build (the real thing)", () => {
     const dir = tmp();
     await quiet(() => create("app", dir));
     const app = join(dir, "app");
-    writeFileSync(join(app, "app.glide"), 'font: "fonts/My Brand.woff2"\nheadings: "fonts/Display.woff2"\nglow: soft\nmotion: lively\n' + readFileSync(join(app, "app.glide"), "utf8"));
+    writeFileSync(join(app, "app.glide"), 'font: "fonts/My Brand.woff2"\nheadings: "fonts/Display.woff2"\nglow: soft\nmotion: lively\nlayout: narrow\ncolor: #F0B429\n' + readFileSync(join(app, "app.glide"), "utf8"));
     mkdirSync(join(app, "public", "fonts")); writeFileSync(join(app, "public", "fonts", "My Brand.woff2"), "pretend font"); writeFileSync(join(app, "public", "fonts", "Display.woff2"), "pretend font");
     writeFileSync(join(app, "screens", "Gem.glide"), 'Screen(Gem)\n  Model("models/gem.glb", about: "The Glide gem") {spin}\n');
     mkdirSync(join(app, "public", "models")); writeFileSync(join(app, "public", "models", "gem.glb"), "pretend model");
@@ -252,6 +252,8 @@ describe("glide build (the real thing)", () => {
     const html = readFileSync(join(dist, "index.html"), "utf8");
     expect(html).toContain('rel="manifest"');
     expect(html).toContain("<title>My App</title>");
+    expect(html).toContain('data-layout="app" data-width="narrow"');
+    expect(html).toContain("--g-accent:#F0B429");
   });
   it("the service worker caches every file the app needs", () => {
     const sw = readFileSync(join(dist, "sw.js"), "utf8");
@@ -338,4 +340,13 @@ describe("glide add: plugins", () => {
     try { expect(await main(["add", "rockets"], tmp())).toBe(1); } finally { console.log = log; }
     expect(said.join("\n")).toContain("cards, confetti, share");
   });
+});
+
+describe("color:", () => {
+  it("takes a name or a hex, and nothing for anything else", () => {
+    expect(ownColor("blue")).toContain("--g-accent:#4DA3FF");
+    expect(ownColor("#7C5CFF")).toContain("--g-accent:#7C5CFF");
+    expect(ownColor(undefined)).toBe(""); expect(ownColor("</style>")).toBe("");
+  });
+  it("puts dark words on a light color", () => expect(ownColor("#F0B429")).toMatch(/--g-on-accent:rgb\(38 29 7\)/));
 });

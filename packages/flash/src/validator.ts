@@ -30,20 +30,20 @@ export const MODEL_WORDS = ["spin"];
  *  {initials} makes a Badge of a name a round badge with its first letters, like "TA" for Tola Ade,
  *  {stay} keeps a Sheet open when a Button in it is tapped, for a step before the last ("Email me a code"). */
 export const LAYOUT_WORDS = ["icon", "row", "sticky", "clear", "round", "tiles", "whole", "code", "phone", "drop", "outline", "receipt", "popup", "columns", "orb", "story", "wide", "initials", "stay", "backdrop", "side", "live", "sign"];
-export const STYLE_WORDS = [...SIZES, ...COLORS, "bold", "ghost", "private", "money", "clock", ...MOTION_WORDS, ...MODEL_WORDS, ...LAYOUT_WORDS];
+export const STYLE_WORDS = [...SIZES, ...COLORS, "bold", "ghost", "private", "money", "clock", "number", "tall", "ring", ...MOTION_WORDS, ...MODEL_WORDS, ...LAYOUT_WORDS];
 export const ANIMATIONS = ["fade", "slide-up", "pop"];
 /** The word: settings inside { }, and the words each one takes. */
 export const MOTIONS: Record<string, string[]> = { animate: ANIMATIONS, hover: ["lift", "glow", "none"], tap: ["press", "none"], on: ["scroll"] };
 /** Data("apps") names a table: one plain word. "data/apps.json" or "https://…" is a file or an address. */
 export const isTable = (s: string) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(s);
-export const SETTINGS = ["name", "about", "icon", "theme", "font", "headings", "install", "welcome", "supabase", "supabaseKey", "layout", "glow", "motion"];
-const LAYOUTS = ["app", "site"];
+export const SETTINGS = ["name", "about", "icon", "theme", "font", "headings", "install", "welcome", "supabase", "supabaseKey", "layout", "glow", "motion", "color"];
+const LAYOUTS = ["app", "narrow", "site"];
 const GLOWS = ["bright", "soft", "none"];
 const MOTION_LEVELS = ["calm", "lively"];
 const THEMES = ["dark", "light", "auto"];
 const INSTALLS = ["auto", "off"];
 /** The word: settings each component understands inside ( ). */
-export const NAMED: Record<string, string[]> = { Screen: ["fallback", "in"], Input: ["hint"], Image: ["about", "fallback"], Model: ["about"], Video: ["about"], Upload: ["to", "hint"], Scene: ["about"], Data: ["where", "sort", "by", "first"], Meter: ["of"], Link: ["to"], Slides: ["every", "at"] };
+export const NAMED: Record<string, string[]> = { Screen: ["fallback", "in"], Input: ["hint"], Image: ["about", "fallback", "x", "y", "size"], Model: ["about"], Video: ["about"], Upload: ["to", "hint"], Scene: ["about"], Data: ["where", "sort", "by", "first"], Meter: ["of"], Link: ["to"], Slides: ["every", "at"] };
 /** Plain words a component takes as an option, not a value. */
 const OPTIONS: Record<string, string[]> = { Nav: ["bottom", "top"], Image: ["lazy"], List: ["swipe", "tiles"], Light: ["sun", "soft"], Camera: ["orbit", "still"], Data: ["newest", "highest", "one"], Upload: ["many", "video"], Stars: ["pick"] };
 /** Components whose plain name argument is the value they change by themselves. */
@@ -176,6 +176,7 @@ export function validate(program: A.Program): CheckReport {
       case "Negate": return value(e.value, scope);
       case "Call":
         if (e.name === "Random") { report("error", { ...e, end: e.start + 6 }, `Random picks once, so keep what it picked in a value first, like dice is Random(1, 6), then show dice.`); return; }
+        if (e.name === "Find") { find(e, scope); return; }
         return call(e, scope);
       case "Number":
         if (e.unit) report("error", e, unitMessage(e));
@@ -184,7 +185,19 @@ export function validate(program: A.Program): CheckReport {
   };
 
   /** dice is Random(1, 6), → word is Random(words) */
+  /** Find(each spot in path if spot.step is 5): the first one that fits */
+  const find = (e: A.Call, scope: Map<string, Decl>): unknown => {
+    if (!e.each || !e.each.filter || e.args.length) return report("error", { ...e, end: e.start + 4 }, `Find needs a list and what to look for, like chosen is Find(each note in notes if note.id is openNote).`);
+    return pick(e, scope);
+  };
   const pick = (e: A.Call, scope: Map<string, Decl>): unknown => {
+    if (e.each) { // Random(each rock in rocks if rock.y is 1)
+      value(e.each.source, scope);
+      const inner = new Map(scope);
+      declare(inner, { name: e.each.item, line: e.each.line, start: e.each.start, end: e.each.end, how: "each" });
+      if (e.each.filter) condition(e.each.filter, inner);
+      return;
+    }
     const from = e.args.filter((a): a is A.Expr => a.kind !== "NamedArg" && a.kind !== "Item");
     if (!from.length || from.length !== e.args.length) return report("error", { ...e, end: e.start + 6 }, `Random needs what to pick from: two numbers, like Random(1, 6), some words, like Random("Heads", "Tails"), or a list.`);
     if (from.length === 1 && from[0]!.kind !== "Ref") return report("error", from[0]!, `Random needs more than one thing to pick from, like Random(1, 6) or Random("Heads", "Tails").`);
@@ -208,6 +221,9 @@ export function validate(program: A.Program): CheckReport {
       case "Ref": {
         const word = s.path.join(".");
         if (STYLE_WORDS.includes(word)) {
+          if (word === "number" && c.name !== "Input") report("warning", s, `number gives an Input the number keys, so it does nothing on ${c.name}.`);
+          if (word === "tall" && c.name !== "Input") report("warning", s, `tall gives an Input room for many lines, so it does nothing on ${c.name}.`);
+          if (word === "ring" && c.name !== "Meter") report("warning", s, `ring makes a Meter round, so it does nothing on ${c.name}.`);
           if (word === "private" && c.name !== "Input") report("warning", s, `private hides what's typed in an Input, so it does nothing on ${c.name}.`);
           if ((word === "money" || word === "clock") && c.name !== "Text" && c.name !== "Title" && c.name !== "Badge") report("warning", s, `${word} is a way to write a number, so it does nothing on ${c.name}. Put it on a Title, Text or Badge.`);
           if (word === "ghost" && c.name !== "Button") report("warning", s, `ghost only changes how a Button looks, so it does nothing on ${c.name}.`);
@@ -249,6 +265,11 @@ export function validate(program: A.Program): CheckReport {
       case "Text": report("error", s, `Style words go without quotes. Write {${s.value}}, not {"${s.value}"}.`); return;
       case "NamedArg": {
         const either = (xs: string[]) => xs.length > 1 ? `${xs.slice(0, -1).join(", ")} or ${xs[xs.length - 1]}` : xs.join("");
+        if (s.name === "down") { // Card {board: 9, down: 14}
+          if (!(s.value.kind === "Number" && Number.isInteger(s.value.value) && s.value.value >= 2 && s.value.value <= 40)) report("error", s, `down: says how many squares a board has from top to bottom, from 2 to 40, like Card {board: 9, down: 14}.`);
+          else if (!c.styles?.some((x) => x.kind === "NamedArg" && x.name === "board")) report("error", s, `down: goes with board:, which says how many squares go across, like Card {board: 9, down: 14}.`);
+          return;
+        }
         if (s.name === "board") { // Card {board: 3}: squares, 3 across
           const n = s.value.kind === "Number" && !s.value.unit ? s.value.value : 0;
           if (c.name !== "Card") report("warning", s, `board sets a Card's parts out as squares, so it does nothing on ${c.name}. Put it on a Card.`);
@@ -285,6 +306,13 @@ export function validate(program: A.Program): CheckReport {
         else if (!top) report("warning", k, `A Button inside a Nav sits at the end of a bar across the top, so write Nav(top, …). The bottom bar has room for links only.`);
       }
     }
+    if (c.name === "Swipe") { // Swipe(left) → lane is lane - 1
+      const way = c.args[0]?.kind === "Ref" ? c.args[0].path.join(".") : "";
+      if (c.args.length !== 1 || !["left", "right", "up", "down"].includes(way)) report("error", nameOnly, `Swipe needs one way: left, right, up or down, like Swipe(left) → lane is lane - 1.`);
+      else if (!c.action) report("error", nameOnly, `Swipe needs something to do, after →, like Swipe(${way}) → lane is lane - 1.`);
+      if (c.action) action(c.action, outer);
+      return;
+    }
     if (c.name === "Every") { // Every("1 second") → left is left - 1
       const gap = c.args[0];
       const like = `like Every("1 second") → left is left - 1`;
@@ -298,6 +326,7 @@ export function validate(program: A.Program): CheckReport {
       if (!c.action) report("error", nameOnly, `Every needs something to do each time, after →, ${like}.`);
       if (c.args.length > 1) report("error", c.args[1]!, `Every doesn't show anything, so nothing goes inside it. Put what it does after →, ${like}.`);
     }
+    if (c.name === "Find") { report("error", nameOnly, `Find goes in a value, like Button("Open") → chosen is Find(each note in notes if note.id is openNote).`); return; }
     if (c.name === "Random") { report("error", nameOnly, `Random goes in a value, like dice is Random(1, 6) or Button("Roll") → dice is Random(1, 6).`); return; }
     if (c.name === "Add" || c.name === "Save") {
       report("error", nameOnly, `${c.name}(…) ${c.name === "Add" ? "adds a row to" : "saves a row in"} a table, so it goes after →, like Button("${c.name === "Add" ? "Send" : "Save"}") → ${c.name}("${c.args[0]?.kind === "Text" ? c.args[0].value : "notes"}", …).`);
@@ -357,6 +386,10 @@ export function validate(program: A.Program): CheckReport {
     }
     if (c.name === "Run" && (!c.args[0] || c.args[0].kind === "NamedArg"))
       report("error", nameOnly, `Run needs the Glide to run, like Run(myApp), where myApp is what someone types in Input(myApp) {code}.`);
+    if (c.name === "Meter" && !c.styles?.some((s) => s.kind === "Ref" && s.path[0] === "ring")) {
+      const inside = c.args.find((a) => a.kind === "Call" && COMPONENTS.has(a.name));
+      if (inside) report("error", inside, `Only a round Meter has room inside. Add {ring} to it, like Meter(left, of: 60) {ring}, or put this on its own line beside the Meter.`);
+    }
     if (c.name === "Meter" && (!c.args[0] || c.args[0].kind === "NamedArg"))
       report("error", nameOnly, `Meter needs how much there is first, like Meter(balance, of: 50). Without of:, it's out of 100.`);
     if (c.name === "Light" || c.name === "Camera") {
@@ -476,6 +509,20 @@ export function validate(program: A.Program): CheckReport {
       report("error", at, `${what}, so Glide needs to know where it lives. Add supabase: "https://….supabase.co" and supabaseKey: "sb_publishable_…" to app.glide.`);
   };
   // Add(notes, text: note), Change(notes, note.id, done: true), Delete(notes, note.id): no quotes, so notes is a list in a value.
+  /** What goes in a row: a value, or one Random picks. */
+  const column = (v: A.Expr, scope: Map<string, Decl>): unknown => v.kind === "Call" && v.name === "Random" ? pick(v, scope) : value(v, scope);
+  const inEach = (a: A.Call, scope: Map<string, Decl>): unknown => {
+    const e = a.each!, like = a.name === "Change" ? `Change(each ${e.item} in ${e.source.path[0]}, done: true)` : `Delete(each ${e.item} in ${e.source.path[0]} if ${e.item}.done)`;
+    if (e.source.path.length > 1 || scope.get(e.source.path[0]!)?.how !== "state") return report("error", e, `${a.name} works on a list you set up at the top, like remember ${e.source.path[0]} is empty.`);
+    value(e.source, scope);
+    const inner = new Map(scope);
+    declare(inner, { name: e.item, line: e.line, start: e.start, end: e.end, how: "each" });
+    if (e.filter) condition(e.filter, inner);
+    const cols = a.args.filter((x): x is A.NamedArg => x.kind === "NamedArg");
+    if (a.name === "Change" && !cols.length) return report("error", a, `Change needs what to change on each one, like ${like}.`);
+    if (a.name === "Delete" && a.args.length) return report("error", a.args[0]!, `Delete needs only which ones, like ${like}.`);
+    for (const c of cols) column(c.value, inner);
+  };
   const inList = (a: A.Call, scope: Map<string, Decl>): unknown => {
     const list = a.args[0] as A.Ref, name = list.path[0]!, d = scope.get(name);
     const like = a.name === "Add" ? `Add(${name}, text: note)` : a.name === "Change" ? `Change(${name}, note.id, done: true)` : `Delete(${name}, note.id)`;
@@ -495,7 +542,7 @@ export function validate(program: A.Program): CheckReport {
     if (a.name === "Change" && (others.length !== 1 || !cols.length)) return report("error", a, `Change needs which row and what to change, like ${like}.`);
     if (a.name === "Delete" && others.length + (cols.length ? 1 : 0) !== 1) return report("error", a, `Delete needs which row, like ${like}, or which ones, like Delete(${name}, done: true).`);
     if (!first) others.forEach((x) => value(x, scope));
-    cols.forEach((x) => { if (x.name === "id") report("error", x, `Glide gives each row its own id, so call this something else.`); value(x.value, scope); });
+    cols.forEach((x) => { if (x.name === "id") report("error", x, `Glide gives each row its own id, so call this something else.`); column(x.value, scope); });
   };
   // → Add("submissions", name: appName, link: link): a new row, each column: its value.
   const addRow = (a: A.Call, scope: Map<string, Decl>) => {
@@ -614,6 +661,7 @@ export function validate(program: A.Program): CheckReport {
           if (named.filter((n) => n.name === "in" || n.name === "at").length > 1) report("error", named[1]!, `Notify takes in: or at:, not both. Pick one: a wait, or a time.`);
           return;
         }
+        if (["Change", "Delete"].includes(a.name) && a.each) { inEach(a, scope); return; }
         if (["Add", "Change", "Delete"].includes(a.name) && a.args[0]?.kind === "Ref") { inList(a, scope); return; }
         return a.name === "Add" || a.name === "Save" ? addRow(a, scope) : a.name === "Change" || a.name === "Delete" ? editRow(a, scope) : call(a, scope);
       case "Chain": a.steps.forEach((s) => action(s, scope)); if (a.catch) action(a.catch, scope); return;
@@ -626,6 +674,12 @@ export function validate(program: A.Program): CheckReport {
       case "Not": return condition(c.value, scope);
       case "And": case "Or": condition(c.left, scope); condition(c.right, scope); return;
       case "Truthy": return value(c.value, scope);
+      case "Any": {
+        value(c.source, scope);
+        const inner = new Map(scope);
+        declare(inner, { name: c.item, line: c.line, start: c.start, end: c.end, how: "each" });
+        return condition(c.where, inner);
+      }
     }
   };
 
@@ -640,7 +694,10 @@ export function validate(program: A.Program): CheckReport {
           if (!THEMES.includes(v)) report("error", s.value, `theme: can be dark, light or auto.${v ? mean(v, THEMES) : ""}`);
         } else if (s.name === "layout") {
           const v = s.value.kind === "Ref" ? s.value.path.join(".") : "";
-          if (!LAYOUTS.includes(v)) report("error", s.value, `layout: can be app (a phone app, the usual) or site (a website: a bar across the top with your app's name, wider pages, bigger headlines).${v ? mean(v, LAYOUTS) : ""}`);
+          if (!LAYOUTS.includes(v)) report("error", s.value, `layout: can be app (a phone app, the usual), narrow (the same, but it stays about as wide as a phone on a big window) or site (a website: a bar across the top with your app's name, wider pages, bigger headlines).${v ? mean(v, LAYOUTS) : ""}`);
+        } else if (s.name === "color") {
+          const v = s.value.kind === "Ref" ? s.value.path.join(".") : "";
+          if (s.value.kind !== "Color" && !COLORS.includes(v)) report("error", s.value, `color: is your app's own color, for its buttons and highlights. Use a name, like color: blue, or a hex, like color: #7C5CFF.${v ? mean(v, COLORS) : ""}`);
         } else if (s.name === "glow") {
           const v = s.value.kind === "Ref" ? s.value.path.join(".") : "";
           if (!GLOWS.includes(v)) report("error", s.value, `glow: can be bright (teal and purple glows behind every page, the usual), soft (one faint teal glow at the top) or none (the plain background).${v ? mean(v, GLOWS) : ""}`);

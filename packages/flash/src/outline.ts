@@ -74,6 +74,7 @@ export function outline(n: A.Node): Outline {
     case "Not": return o("not", "is not true", [outline(n.value)]);
     case "And": return o("and", "both", [outline(n.left), outline(n.right)]);
     case "Or": return o("or", "either", [outline(n.left), outline(n.right)]);
+    case "Any": return o(`any ${n.item} in`, "at least one of a list fits", [outline(n.source), outline(n.where)]);
     case "Truthy": return outline(n.value);
   }
 }

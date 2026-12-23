@@ -37,6 +37,8 @@ export const COMPONENT_HELP: Record<string, string> = {
   Button: "something to tap. Say what happens with →",
   Image: "a picture. Add about: \"…\" to describe it for people who can't see it",
   Every: "does something again and again while it is on the screen: Every(\"1 second\") → left is left - 1",
+  Find: "the first one in a list that fits: chosen is Find(each note in notes if note.id is openNote)",
+  Swipe: "a finger across the screen, or an arrow key: Swipe(left) → lane is lane - 1",
   Random: "picks for you: dice is Random(1, 6), or Random(\"Heads\", \"Tails\"), or Random(words)",
   Upload: "a button to pick a picture and send it to your Supabase Storage. Upload(logo, to: \"pictures\") keeps its web address in logo. Add many for several pictures (a list), or video for a video",
   Change: "Change(\"table\", row.id, column: value) changes one row, the one with that id: → Change(\"notes\", note.id, done: true)",
@@ -74,6 +76,10 @@ export const WORD_HELP: Record<string, string> = {
   ghost: "an outline-only Button",
   private: "an Input that shows dots instead of what's typed, like a PIN or a key",
   animate: "how it moves when it appears: fade, slide-up or pop",
+  color: "your app's own color, for its buttons and highlights: color: blue, or a hex like color: #7C5CFF",
+  number: "an Input that brings up the number keys and takes only a number",
+  tall: "an Input with room for many lines, for notes and messages. It grows as you write",
+  ring: "makes a Meter a round dial. What you indent under it sits in the middle",
   money: "a number written as money: 1250 shows as 1,250.00",
   clock: "a number of seconds written like a clock: 90 shows as 1:30",
   remember: "keeps a value on this phone, so it is still there next time: remember count is 0. End it with each day to start again every morning",
@@ -131,7 +137,7 @@ export const WORD_HELP: Record<string, string> = {
   name: "name: your app's name", theme: "theme: dark, light or auto", font: "font: your own font file", headings: "headings: a font file just for titles and big numbers, like headings: \"fonts/Display.woff2\"; everything else keeps font:", icon: "icon: your app's logo, a square .png (512 by 512), used on the home screen and in Drop",
   install: "install: auto offers to put your app on the home screen; off never asks. install[app] (Get in a store) keeps the app in My Apps and installs it right there where the browser can (Web Install API); elsewhere it opens its site with ?install and shows the steps",
   motion: "motion: calm (things move only when touched, the usual) or lively (glows drift, story icons float, cards glide in as you scroll, a light sweeps across cards and buttons under the mouse). Phones set to reduce motion stay still either way",
-  layout: "layout: app (a phone app, the usual) or site (a website: a bar across the top with the app's name, wider pages, bigger headlines)",
+  layout: "layout: app (a phone app, the usual), narrow (stays about as wide as a phone on a big window) or site (a website: a bar across the top with the app's name, wider pages, bigger headlines)",
 };
 
 /** A plain-English explanation of one token, if Glide has one. */

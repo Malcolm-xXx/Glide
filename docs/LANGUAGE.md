@@ -34,9 +34,11 @@ theme: auto                         -- dark, light or auto (follows the phone)
 font: "fonts/MyBrand.woff2"         -- optional; leave out to use the phone's own font
 headings: "fonts/Display.woff2"     -- optional; a font just for titles and big numbers (everything else keeps font:)
 welcome: Welcome                    -- optional; Screen(Welcome) opens the first time only, without the Nav
+color: blue                         -- optional; your app's own color, for its buttons and highlights: a color name or a hex like #7C5CFF. Leave out for teal
 motion: lively                      -- optional; calm (the usual: things move only when touched) or lively (glows drift, story icons float, cards glide in as you scroll)
 glow: soft                          -- optional; bright (the usual: teal and purple glows behind every page), soft (one faint teal glow at the top, and quieter glass Cards without a drop shadow) or none
-layout: site                        -- optional; a website: a bar across the top with the app's name, wider pages, bigger headlines
+layout: narrow                      -- optional; a small app: on a big window it stays about as wide as a phone, in the middle
+layout: site                        -- or a website: a bar across the top with the app's name, wider pages, bigger headlines
 
 Nav(bottom, Home → /, Apps → /apps, Saved → /saved, Profile → /profile)
 
@@ -140,9 +142,12 @@ The address bar follows the screens: `/today` opens Today, refresh keeps you whe
 | `phone` | a Card looks like a phone with an app inside: put the parts of the app in it to show what the code makes. With just an `Image` inside, the picture is the phone's screen, like a screenshot. Inside a colored Card (`Card {purple}`), the phone stands in the middle of a colored panel, to show off an app, with the words beside it lined up to its middle. A colored Card holding just a `{whole}` Image (a logo or a character) shows it floating in the middle of the panel, with the words beside it lined up to its middle. A `{whole}` picture has no box behind it, so a see-through picture stays see-through, and a size word scales it: `Image("ray.webp") {whole, small}` |
 | `code` on an Input | a box to type Glide in: Tab adds two spaces, and Enter keeps your place, two spaces further in under a Screen, Card, List or Sheet |
 | `sticky` | stays in view at the bottom while you scroll (an Install button) |
+| `ring` on a Meter | a round dial. What you indent under it sits in the middle: `Meter(left, of: 60) {ring}` with a `Title(left)` below it |
+| `number` on an Input | brings up the number keys and takes only a number: `Input(bill, hint: "0.00") {number}` |
+| `tall` on an Input | room for many lines, for notes and messages; it grows as you write: `Input(note, hint: "Start writing") {tall}` |
 | `money` | writes a number as money: `Title(share) {money}` shows 1250 as 1,250.00. Words beside it stay as they are: `Text("Each pays ₦" share) {money}`. For a Title, Text or Badge |
 | `clock` | writes a number of seconds like a clock: `Title(left) {clock}` shows 90 as 1:30 and 1500 as 25:00. For a Title, Text or Badge |
-| `board: 3` | a Card becomes a board: every part in it is an equal square, 3 across (2 to 20), on a phone and on a wide window. A picture fills its square. A List in it gives one square per row. For games and keypads: `Card {board: 3}` holding nine Cards. The rest of the page lines up with the board |
+| `board: 3` | a Card becomes a board: every part in it is an equal square, 3 across (2 to 20), on a phone and on a wide window. A picture fills its square. A List in it gives one square per row. For games and keypads: `Card {board: 3}` holding nine Cards. Add `down: 14` for a board that isn't as tall as it is wide, and see "Things that move" for putting pictures on it. The rest of the page lines up with the board |
 | `clear` | a Card without its glass box: the parts alone, for a screen's header |
 | `round` | an Image becomes a circle with a thin ring, like a profile photo |
 | `tiles` | a Choice becomes a grid of tiles instead of a row of pills |
@@ -331,6 +336,42 @@ Screen(Home)
 ```
 
 Write seconds, minutes or hours. If the phone sleeps, a wait of a second or more catches up when the app comes back; anything quicker, as in a game, pauses instead. The quickest is `"0.05 seconds"`.
+
+**Find one in a list.** `Find` goes in a value and gives you the first row that fits. If none does, the value is empty:
+
+```
+Button("Open") → chosen is Find(each note in notes if note.id is openNote)
+Text(chosen.text)
+```
+
+**Is there any?** `any … where` asks whether at least one row fits. Put `not` in front for none:
+
+```
+Text("Something is overdue") if any task in tasks where task.late
+allDone if not any task in tasks where task.done is false
+```
+
+**Many rows at once.** `each` inside Change or Delete works on every row that fits, all together. `Random` can fill a row or pick from the ones that fit:
+
+```
+Every("1 second") → Change(each rock in rocks, y: rock.y + 1)
+  then: Delete(each rock in rocks if rock.y is more than 8)
+  then: Add(rocks, x: Random(1, 5), y: 1)
+```
+
+**Things that move.** Inside a `Card {board: 5, down: 8}`, give an Image `x:` and `y:` and it stands on that square, counted from the top left. `size: 2` makes it two squares wide. When its numbers change, it slides there; halves are fine too. `Swipe` listens for a finger moving across the screen, or the arrow key that points the same way:
+
+```
+lane is 3
+
+Screen(Home)
+  Card {board: 5, down: 8}
+    Image("ship.svg", about: "Your ship", x: lane, y: 7)
+  Swipe(left) → lane is lane - 1 if lane is more than 1
+  Swipe(right) → lane is lane + 1 if lane is less than 5
+```
+
+`Swipe` takes left, right, up or down. Give people a Button too, for anyone who can't swipe. While someone is typing in a box, the arrow keys are left alone.
 
 **The date.** `today` is today's date, like Wednesday, December 23, 2026, and `yesterday` is the day before. They move on by themselves at midnight. If you make a value called `today`, yours is used.
 
