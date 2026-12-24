@@ -538,6 +538,8 @@
 .g-card.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace; font-size: 14px; line-height: 1.75; gap: 0; counter-reset: g-line; overflow-x: auto; padding: var(--g-space-4) var(--g-space-4) var(--g-space-4) 0; }
 .g-card.g-code > .g-badge { margin: 0 0 var(--g-space-3) var(--g-space-4); align-self: flex-start; font-family: inherit; }
 .g-card.g-code > .g-text, .g-card.g-code > [data-when] > .g-text { counter-increment: g-line; display: grid; grid-template-columns: 3.2em 1fr; min-height: 1.75em; margin: 0; color: var(--g-text); font-size: inherit; line-height: inherit; }
+/* lines of code from a List sit together, with no lines ruled between them */
+#app .g-card.g-code .g-list.g-list li { border-top: 0; padding: 0; }
 .g-code-line { white-space: pre-wrap; overflow-wrap: anywhere; padding-left: 2.5em; text-indent: -2.5em; }
 .g-card.g-code > .g-text::before, .g-card.g-code > [data-when] > .g-text::before { content: counter(g-line); padding-right: 1.2em; text-align: right; color: var(--g-muted); opacity: .55; user-select: none; }
 .g-code-text { color: #f5c26b; }
@@ -1115,6 +1117,8 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
 [data-layout="site"] #app .g-screen:has(.g-card.g-side) { padding-top: 107px; }
 @media (min-width: 900px) {
   [data-layout="site"] #app .g-card.g-side { grid-template-columns: 220px minmax(0, 760px); column-gap: 28px; margin-left: -8px; }
+  /* a menu beside a List of Cards (search results) uses the whole width */
+  [data-layout="site"] #app .g-card.g-side:has(> .g-list) { grid-template-columns: 220px minmax(0, 1fr); }
   [data-layout="site"] #app .g-card.g-side > :first-child { top: 96px; max-height: calc(78vh - 100px); padding: 0 6px 0 0; border-right: 1px solid rgba(255, 255, 255, .09); border-radius: 0; }
 }
 [data-layout="site"] #app .g-card.g-side > :first-child { gap: 2px; }
@@ -1122,6 +1126,7 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
 [data-layout="site"] #app .g-card.g-side > :first-child > .g-input { min-height: 0; height: 36px; padding: 9px 12px; font-size: 14px; border-radius: 12px 3px 12px 12px; border: 1px solid rgba(255, 255, 255, .09); background: rgba(255, 255, 255, .04); margin-bottom: 4px; }
 [data-layout="site"] #app .g-card.g-side > :first-child > .g-text.g-text { --g-small: 12px; line-height: 1.55; margin: 10px 0 4px; }
 [data-layout="site"] #app .g-card.g-side .g-list > li > li { padding: 0; }
+[data-layout="site"] #app .g-card.g-side > .g-list.g-list.g-list.g-list { gap: 14px; }
 [data-layout="site"] #app .g-card.g-side > :first-child .g-list .g-card { padding: 7px 10px; border-radius: 10px 3px 10px 10px; border: 0; background: none; box-shadow: none; min-height: 0; }
 [data-layout="site"] #app .g-card.g-side > :first-child .g-list .g-card .g-text { font-size: 14px; font-weight: 600; line-height: 1.55; color: #9a9cab; }
 [data-layout="site"] #app .g-card.g-side > :first-child .g-list .g-card.g-tinted { background: #00c9a7; }
