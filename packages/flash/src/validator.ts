@@ -210,6 +210,15 @@ export function validate(program: A.Program): CheckReport {
   /** `Home → /` or `Saved apps → /saved`: the words before → are a label, not values. */
   const isLabel = (e: A.Expr): boolean => e.kind === "Ref" ? true : e.kind === "Join" && e.parts.every((p) => p.kind === "Ref");
 
+  /** Words on a line of their own, in no part: App "Water", or just "Hello". They'd show nothing, so say where they go. */
+  const stray = (e: A.Expr) => {
+    const parts = e.kind === "Join" ? e.parts : [e];
+    const words = parts.find((p): p is Extract<A.Expr, { kind: "Text" }> => p.kind === "Text")?.value;
+    const first = parts[0]?.kind === "Ref" ? parts[0].path.join(".") : "";
+    if (words !== undefined && /^(app|name|title)$/i.test(first)) report("error", e, `To name your app, write name: "${words}".`);
+    else if (words !== undefined) report("error", e, `This line doesn't say how to show "${words}". Put it in a part, like Text("${words}").`);
+    else report("error", e, `This line doesn't do anything yet. To show something, put it in a part, like Text(${first || '"Hello"'}).`);
+  };
   const item = (it: A.Item, scope: Map<string, Decl>) => {
     if (!(it.action && isLabel(it.value))) value(it.value, scope);
     if (it.action) action(it.action, scope);
@@ -327,6 +336,7 @@ export function validate(program: A.Program): CheckReport {
       if (!c.action) report("error", nameOnly, `Every needs something to do each time, after →, ${like}.`);
       if (c.args.length > 1) report("error", c.args[1]!, `Every doesn't show anything, so nothing goes inside it. Put what it does after →, ${like}.`);
     }
+    if (c.name === "Screen" || c.name === "Card") for (const a of c.args) if (a.kind === "Text" || (a.kind === "Join" && a.parts.some((x) => x.kind === "Text"))) stray(a);
     if (c.name === "Find") { report("error", nameOnly, `Find goes in a value, like Button("Open") → chosen is Find(each note in notes if note.id is openNote).`); return; }
     if (c.name === "Random") { report("error", nameOnly, `Random goes in a value, like dice is Random(1, 6) or Button("Roll") → dice is Random(1, 6).`); return; }
     if (c.name === "Add" || c.name === "Save") {
@@ -754,6 +764,7 @@ export function validate(program: A.Program): CheckReport {
       case "Rule": condition(s.when, global); break;
       case "Call": call(s, global); break;
       case "Item": item(s, global); break;
+      default: stray(s as A.Expr);
     }
   }
 

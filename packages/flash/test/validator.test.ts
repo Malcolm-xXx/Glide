@@ -34,6 +34,14 @@ describe("Validator: did you mean…?", () => {
   it("a misspelled style word", () => expect(one('Title("Hi") {lrage}')).toBe('error: Line 1: I don\'t know the style word "lrage". Did you mean large?'));
   it("a misspelled animation", () =>
     expect(one('Card {animate: slideup}')).toBe('error: Line 1: I don\'t know the animation "slideup". Did you mean slide-up? Use fade, slide-up and pop.'));
+  it("words in no part say where they go, instead of stopping the build with a crash", () => {
+    expect(one('App "Water"')).toBe('error: Line 1: To name your app, write name: "Water".');
+    expect(one('"Hello"')).toBe('error: Line 1: This line doesn\'t say how to show "Hello". Put it in a part, like Text("Hello").');
+    expect(one("5")).toContain("This line doesn't do anything yet.");
+    expect(one('Screen(Home)\n  "Hello"')).toContain('Line 2: This line doesn\'t say how to show "Hello".');
+    expect(one('Screen(Home)\n  Card\n    Hello "you"')).toContain('Line 3: This line doesn\'t say how to show "you".');
+    expect(all('Screen(Home)\n  List\n    "Milk"\n    Account → /')).toEqual([]);
+  });
   it("a misspelled setting", () => expect(one('nmae: "Pulse"')).toContain('I don\'t know the setting "nmae:". Did you mean name:?'));
   it("suggest stays quiet when nothing is close", () => expect(suggest("zebra", ["Button", "Title"])).toBeUndefined());
 });
