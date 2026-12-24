@@ -1,4 +1,4 @@
-// ◈ glide: six commands. create · run · build · add · ai · publish.
+// ◈ glide: seven commands. create · run · build · add · plugin · ai · publish.
 
 import { existsSync, mkdirSync, writeFileSync, cpSync, readdirSync, readFileSync, renameSync, realpathSync } from "node:fs";
 import { join, resolve, dirname, basename } from "node:path";
@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 import { glide } from "./plugin";
 import { buildProject } from "./project";
+import { badName, checkPlugin, getShared, readPlugin, SHARE_AT, sharedPlugins, starterPlugin, takenOut } from "./plugins";
 import { addPwa, COLORS, TRY_AGAIN } from "./pwa";
 
 /** The CLI's own folder (its code runs from src/, .cache/ or dist/, one level down). */
@@ -31,6 +32,7 @@ export const HELP = `${teal("◈ glide")}: if you can describe it, you can build
   glide run             open your app, and update it every time you save
   glide build           make the finished app in dist/: installable, works offline
   glide add confetti    add a plugin to your app (glide add on its own lists them)
+  glide plugin new wave start a plugin of your own
   glide ai              teach AI coding tools to write Glide in your app
   glide publish         how to put your app in Drop
 `;
@@ -184,6 +186,7 @@ export async function run(dir: string, port = 5180): Promise<number> {
   say(`${teal("◈")} ${settings.name || "Your app"} is running at ${teal(server.resolvedUrls?.local[0] ?? `http://localhost:${port}/`)}`);
   say(`  Save any .glide file and the page updates. Mistakes show on the page in plain English. Ctrl-C stops.`);
   void newerGlide(dir); // not waited for: the app is already running
+  void takenOut(dir).then((all) => { for (const p of all) say(amber(`The ${p.name} plugin was taken out of Glide's list: ${p.why} Delete plugins/${p.name}, and the lines that use it.`)); });
   return 0;
 }
 
@@ -236,8 +239,8 @@ export async function preview(dir: string, port = 5181): Promise<number> {
 // ── add: copy a plugin from Glide's gallery into plugins/ ──
 const GALLERY = join(CLI, "plugins");
 /** The first comment lines of a plugin's .glide file: what it does and how to use it. */
-function aboutPlugin(name: string): string[] {
-  const folder = join(GALLERY, name);
+const aboutPlugin = (name: string) => aboutIn(join(GALLERY, name));
+function aboutIn(folder: string): string[] {
   const file = readdirSync(folder).find((f) => f.endsWith(".glide"));
   if (!file) return [];
   const lines: string[] = [];
@@ -249,20 +252,26 @@ function versionIn(folder: string): string {
   const file = readdirSync(folder).find((f) => f.endsWith(".glide"));
   return (file && /^--\s*Version (\d+(?:\.\d+)*)/m.exec(readFileSync(join(folder, file), "utf8"))?.[1]) || "";
 }
-export function add(name: string | undefined, dir: string): number {
+const inApp = (dir: string) => existsSync(join(dir, "app.glide")) || existsSync(join(dir, "screens"));
+export async function add(name: string | undefined, dir: string, ask: typeof fetch = fetch): Promise<number> {
   const all = existsSync(GALLERY) ? readdirSync(GALLERY).filter((f) => !f.startsWith(".")).sort() : [];
   if (!name) {
     say(`${teal("◈")} Plugins you can add with ${teal("glide add <name>")}:`);
     for (const p of all) say(`  ${teal(p.padEnd(10))} ${aboutPlugin(p)[0]?.replace(/^\w+: /, "") ?? ""}`);
+    const others = Object.entries(await sharedPlugins(ask, 3000) ?? {}).filter(([n, p]) => !p.gone && !all.includes(n));
+    if (others.length) say(`Made by other people:`);
+    for (const [n, p] of others) say(`  ${teal(n.padEnd(10))} ${p.about} (by ${p.by})`);
     return 0;
   }
   name = name.toLowerCase();
   if (!all.includes(name)) {
+    const theirs = badName(name) ? undefined : (await sharedPlugins(ask))?.[name];
+    if (theirs) return addShared(name, theirs, dir, ask);
     say(red(`There's no plugin called "${name}" yet.`));
-    say(`  The plugins are ${all.join(", ")}. Or make your own: write Part(Name, …) in parts/.`);
+    say(`  The plugins are ${all.join(", ")}. Or make your own: glide plugin new ${badName(name) ? "wave" : name}`);
     return 1;
   }
-  if (!existsSync(join(dir, "app.glide")) && !existsSync(join(dir, "screens"))) { say(red(`This folder isn't a Glide app. Go into your app's folder first, then glide add ${name}.`)); return 1; }
+  if (!inApp(dir)) { say(red(`This folder isn't a Glide app. Go into your app's folder first, then glide add ${name}.`)); return 1; }
   const into = join(dir, "plugins", name);
   if (existsSync(into)) {
     say(`${teal("◈")} ${name} is already in your app, in plugins/${name}.`);
@@ -273,6 +282,53 @@ export function add(name: string | undefined, dir: string): number {
   cpSync(join(GALLERY, name), into, { recursive: true });
   say(`${teal("◈")} Added ${teal(name)} to plugins/${name}.`);
   for (const l of aboutPlugin(name)) say(`  ${l}`);
+  return 0;
+}
+
+/** A plugin someone else made and shared. Its JavaScript can do anything the app can, so say so. */
+async function addShared(name: string, p: import("./plugins").Shared, dir: string, ask: typeof fetch): Promise<number> {
+  if (p.gone) { say(red(`${name} was taken out of Glide's list: ${p.gone}`)); return 1; }
+  if (!inApp(dir)) { say(red(`This folder isn't a Glide app. Go into your app's folder first, then glide add ${name}.`)); return 1; }
+  const into = join(dir, "plugins", name);
+  if (existsSync(into)) {
+    const yours = versionIn(into);
+    say(`${teal("◈")} ${name} is already in your app, in plugins/${name}.`);
+    if (yours !== p.version) say(`  Yours is version ${yours || "unknown"}, and version ${p.version} is out. To get it, delete plugins/${name} and add it again.`);
+    return 0;
+  }
+  try { await getShared(name, p, into, ask); } catch (e) { say(red((e as Error).message)); return 1; }
+  say(`${teal("◈")} Added ${teal(name)} ${p.version} by ${p.by} to plugins/${name}.`);
+  for (const l of aboutIn(into)) say(`  ${l}`);
+  if (Object.keys(p.files).some((f) => f.endsWith(".js"))) say(amber(`  Someone else made this. Its JavaScript can see everything in your app, so read plugins/${name} before you use it.`));
+  return 0;
+}
+
+// ── plugin: start one of your own, and check it's ready to share ──
+export function plugin(what: string | undefined, name: string | undefined, dir: string): number {
+  if (what !== "new" && what !== "check") { say(`${teal("glide plugin new wave")} starts a plugin called wave.\n${teal("glide plugin check wave")} says if it's ready to share.`); return what ? 1 : 0; }
+  name = name?.toLowerCase();
+  const bad = badName(name);
+  if (bad || !name) { say(red(bad)); return 1; }
+  if (!inApp(dir)) { say(red(`This folder isn't a Glide app. Go into your app's folder first, then glide plugin ${what} ${name}.`)); return 1; }
+  const folder = join(dir, "plugins", name);
+  if (what === "new") {
+    if (existsSync(join(GALLERY, name))) { say(red(`Glide already has a plugin called ${name}. Pick another name, or add that one: glide add ${name}`)); return 1; }
+    if (existsSync(folder)) { say(red(`There's already a plugins/${name} in your app. Pick another name.`)); return 1; }
+    mkdirSync(folder, { recursive: true });
+    for (const [file, text] of Object.entries(starterPlugin(name))) writeFileSync(join(folder, file), text);
+    const use = aboutIn(folder)[1]!.trim();
+    say(`${teal("◈")} Made plugins/${name}. It works already: put this on a screen and tap it.`);
+    say(`  ${teal(use)}`);
+    say(`  ${name}.glide says what it's called, and ${name}.js says what it does. Change them, and the app updates.`);
+    return 0;
+  }
+  if (!existsSync(folder)) { say(red(`There's no plugins/${name} in your app. To start it: glide plugin new ${name}`)); return 1; }
+  const { wrong, know } = checkPlugin(name, readPlugin(folder));
+  if (wrong.length) { say(red(`${name} isn't ready to share yet:`)); for (const w of wrong) say(`  ${w}`); return 1; }
+  say(`${teal("◈")} ${name} is ready to share.`);
+  for (const k of know) say(`  ${k}`);
+  say(`  To put it in Glide's list, send the plugins/${name} folder as a pull request to ${SHARE_AT}`);
+  say(`  Someone reads the code before it goes in.`);
   return 0;
 }
 
@@ -327,6 +383,7 @@ export async function main(args: string[], cwd: string): Promise<number> {
     case "build": return build(resolve(cwd, arg && !arg.startsWith("--") ? arg : "."));
     case "preview": return preview(resolve(cwd, arg && !arg.startsWith("--") ? arg : "."), port);
     case "add": return add(arg, cwd);
+    case "plugin": return plugin(arg, args[2], cwd);
     case "ai": return ai(cwd);
     case "publish": return publish();
     case undefined: case "help": case "--help": case "-h": say(HELP); return 0;

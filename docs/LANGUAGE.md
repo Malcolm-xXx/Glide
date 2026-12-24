@@ -656,6 +656,17 @@ mapKey: "pk_123"                                            -- in app.glide
 
 If it isn't there, Glide says which setting to add. A secret key is refused, because anyone who opens the app could read it. JavaScript actions work in `glide run` and `glide build`, not in the Sandbox. A plugin's JavaScript runs inside your app, so only add plugins you trust, and read the file first.
 
+**Make your own plugin.** In your app's folder:
+
+```
+glide plugin new wave        starts plugins/wave, with a small plugin that already works
+glide plugin check wave      says if it's ready to share, and what to fix if not
+```
+
+`wave.glide` says what the plugin is called and how to use it; `wave.js` says what it does. Change them while `glide run` is on, and the app updates.
+
+**Plugins other people made.** `glide add` also finds plugins that people have shared. Someone reads each one before it goes in the list, and `glide add` only takes the exact files that were read. That helps, but it isn't a promise: a plugin's JavaScript can see everything in your app, so read it too. If a plugin is taken out of the list later, `glide run` tells you.
+
 ---
 
 ## 10. When things go wrong
