@@ -173,3 +173,9 @@ describe("Validator: points at the right word", () => {
     expect([p.start, p.end]).toEqual([0, 5]);
   });
 });
+
+describe("Validator: if on a Screen", () => {
+  it("is a mistake, since a Screen always shows", () =>
+    expect(check('a is 1\nScreen(Home)\n  if a is 1\n    Text("Hi")').problems.map((p) => p.message)).toEqual([
+      `Line 3: A Screen can't have an if, so its parts would show every time. Put the if at the end of the line it's for, like Text("Hi") if signedIn.`]));
+});

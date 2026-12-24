@@ -501,6 +501,7 @@ export function validate(program: A.Program): CheckReport {
     for (const s of c.styles ?? []) style(c, s, scope);
     if (c.action) action(c.action, scope);
     if (c.condition) condition(c.condition, scope);
+    if (c.condition && c.name === "Screen") report("error", c.condition, `A Screen can't have an if, so its parts would show every time. Put the if at the end of the line it's for, like Text("Hi") if signedIn.`);
   };
 
   const needsSupabase = (at: A.Pos, what: string) => {

@@ -18,6 +18,7 @@ my-app/
     Detail.glide
   parts/             ← optional: your own parts, Part(Weather, city) (section 9)
   plugins/           ← optional: plugins added with glide add confetti (section 9)
+  AGENTS.md          ← a guide AI coding tools read, so they can write Glide (glide ai adds it to an older app)
   public/
     fonts/           ← optional: your own font files
     images/          ← optional: your pictures and your logo
@@ -113,6 +114,7 @@ Screen(Home)
 *A Home screen, with a huge title and a card that slides up. Inside the card: an image, the app's name, and a teal Install button that installs the app, only if it isn't installed.*
 
 - Use spaces or tabs, but not both in one file. Two spaces is the usual step.
+- An `if` goes at the end of the line it's for. On a line of its own with more lines under it, or on a Screen, it's a mistake, and Flash says so. To show several things together, put them in a `Card {clear}` and write the `if` after it.
 - A long line can continue below: lines that start with `→`, `if` or `then:` belong to the line above.
 - `Button("More") → Sheet` gives the indented lines below it to the Sheet.
 - Short things can still sit on one line with `( )` and commas: `Card( Title("Hi"), Text("there") )`. Inside `( )`, spacing doesn't matter.

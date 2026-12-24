@@ -120,6 +120,7 @@ class Parser {
       if (at < indent) break; // back out to the parent
       if (at > indent) this.misaligned(t, indent);
       this.closed = undefined;
+      const from = this.i;
       const stmt = this.statement();
       body.push(stmt);
       const nx = this.peek();
@@ -128,6 +129,14 @@ class Parser {
           this.fail(`There's an extra ${nx.value} here with nothing to close.`, nx);
         this.fail(`I didn't expect ${show(nx)} here. Start it on a new line, or put a comma before it.`, nx);
       }
+      // an if on its own line that belongs further out, or has lines under it, would quietly go onto the line above
+      const deeper = !!nx && nx.newline && (nx.indent ?? 0) > indent;
+      let inside = 0;
+      const lone = this.tokens.slice(from, this.i).find((x) => {
+        if (x.type === "symbol") inside += "([{".includes(x.value) ? 1 : ")]}".includes(x.value) ? -1 : 0;
+        return !inside && x.type === "keyword" && x.value === "if" && x.newline && ((x.indent ?? 0) < indent || (deeper && x.indent === indent));
+      });
+      if (lone) this.fail(`An if goes at the end of the line it's for, like Text("Hi") if signedIn. To show several things together, put them inside a Card {clear} and write the if after it.`, lone);
       // lines indented under this one go inside it
       if (nx && nx.newline && (nx.indent ?? 0) > indent) {
         const owner = this.childOwner(stmt);

@@ -21,6 +21,13 @@ describe("Parse errors are plain English with the line number", () => {
   it("count is with no value", () => expect(err("count is\nTitle(\"A\")")).toBe('Line 1: "count is" needs a value after it, like count is 0.'));
   it("two components on one line", () =>
     expect(err('Title("A") Text("B")')).toBe("Line 1: I didn't expect Text here. Start it on a new line, or put a comma before it."));
+  it("an if on its own line, with lines under it", () => {
+    const say = 'An if goes at the end of the line it\'s for, like Text("Hi") if signedIn. To show several things together, put them inside a Card {clear} and write the if after it.';
+    expect(err('a is 1\nScreen(Home)\n  Text("A")\n  if a is 1\n    Text("B")')).toBe(`Line 4: ${say}`);
+    expect(err('a is 1\nScreen(Home)\n  Card\n    Text("A")\n  if a is 1\n    Text("B")')).toBe(`Line 5: ${say}`);
+    expect(parse('a is 1\nCard\n  if a is 1\n  Text("B")').errors).toEqual([]);
+    expect(parse('a is 1\nButton("Go")\n  → back\n  if a is 1').errors).toEqual([]);
+  });
   it("each without in", () => expect(err("List(each app apps)")).toBe('Line 1: I expected "in" after each app, like each app in apps.'));
   it("an unclosed { }", () => expect(err('Title("A"){large')).toContain("Line 1: This { on line 1 is never closed"));
   it("two commas in a row", () => expect(err('Card(Title("A"),, Text("B"))')).toBe("Line 1: There are two commas in a row here. Remove one."));
