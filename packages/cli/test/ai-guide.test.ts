@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { compile } from "@glide-dev/flash";
 
-const guide = readFileSync(join(__dirname, "..", "templates", "AI.md"), "utf8");
+const guide = readFileSync(join(__dirname, "..", "templates", "AI.md"), "utf8").replace(/\r\n/g, "\n"); // Windows ends lines its own way
 const examples = [...guide.matchAll(/```glide\n([\s\S]*?)```/g)].map((m) => m[1]!);
 
 describe("The guide for AI tools", () => {
