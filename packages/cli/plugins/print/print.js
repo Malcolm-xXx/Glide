@@ -7,6 +7,7 @@ const PAPER = `@media print {
   .g-nav, .g-button, .g-toast, .g-install { display: none !important; }
   .g-screen { padding: 0 !important; }
   .g-card { background: #fff !important; border: 1px solid #ccc !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; break-inside: avoid; }
+  .g-card.g-clear { border: 0 !important; }
   #app * { animation: none !important; transition: none !important; opacity: 1 !important; }
 }`;
 
