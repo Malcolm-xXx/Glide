@@ -593,12 +593,17 @@ function sideMenu(side: HTMLElement) {
     b.append(word);
     return b;
   };
-  const bar = button("g-side-open", icons.menu!, "Menu");
+  // A menu that starts with a word, like Text("Show"), is a short list to pick from: the bar says that word and the list opens under it.
+  const head = menu.firstElementChild;
+  const word = head?.matches(".g-text, .g-title") ? head.textContent!.trim() : "";
+  if (word) side.classList.add("g-side-pick");
+  const says = word || "Menu";
+  const bar = button("g-side-open", word ? "" : icons.menu!, says);
   const here = document.createElement("span");
   bar.append(here);
   bar.setAttribute("aria-expanded", "false");
-  const shut = button("g-side-close", "", "Menu");
-  shut.setAttribute("aria-label", "Close the menu");
+  const shut = button("g-side-close", "", says);
+  shut.setAttribute("aria-label", word ? "Close the list" : "Close the menu");
   const chosen = () => menu.querySelector<HTMLElement>(".g-tinted");
   const isOpen = () => menu.classList.contains("g-side-on");
   let leaving: ReturnType<typeof setTimeout> | undefined;
@@ -611,6 +616,10 @@ function sideMenu(side: HTMLElement) {
   const open = () => {
     clearTimeout(leaving);
     menu.classList.remove("g-side-off");
+    if (word) {
+      const r = bar.getBoundingClientRect();
+      for (const [k, v] of [["top", r.bottom + 8], ["left", r.left], ["width", r.width]] as const) menu.style.setProperty(`--g-pick-${k}`, `${v}px`);
+    }
     menu.classList.add("g-side-on");
     // the top layer puts it over the app's own bars, whatever they are
     if (menu.showPopover) { menu.setAttribute("popover", "manual"); try { menu.showPopover(); } catch { /* already showing */ } }
@@ -644,7 +653,7 @@ function sideMenu(side: HTMLElement) {
     if (!page || page === now) return; // a search can hide the chosen one: keep its name
     const moved = now !== "";
     now = here.textContent = page;
-    bar.setAttribute("aria-label", `Menu. You're on ${page}`);
+    bar.setAttribute("aria-label", word ? `${word}: ${page}` : `Menu. You're on ${page}`);
     // a new page starts at its top, even when it was picked from the foot of the last one
     if (moved && side.getBoundingClientRect().top < (parseFloat(getComputedStyle(side).scrollMarginTop) || 0)) side.scrollIntoView?.({ block: "start", behavior: "instant" as ScrollBehavior });
   };
@@ -689,14 +698,13 @@ export function Card(o: Opts, kids: Node[]) {
   return e;
 }
 /** Card {copy}: a copy icon in the corner. It copies the words on the Card, one line for each Title and Text, and shows a tick. */
-function copyButton(card: HTMLElement): HTMLElement {
+function copyButton(card: HTMLElement, what: () => string = () => [...card.querySelectorAll<HTMLElement>(".g-text, .g-title")].map((t) => t.textContent ?? "").join("\n")): HTMLElement {
   const b = document.createElement("button");
   b.type = "button"; b.className = "g-copy-button"; b.innerHTML = icons.copy!; b.setAttribute("aria-label", "Copy");
   b.addEventListener("keydown", (ev) => ev.stopPropagation()); // Enter copies; it doesn't also open a Card you can tap
   b.addEventListener("click", async (ev) => {
     ev.stopPropagation();
-    const words = [...card.querySelectorAll<HTMLElement>(".g-text, .g-title")].map((t) => t.textContent ?? "").join("\n");
-    try { await navigator.clipboard.writeText(words); }
+    try { await navigator.clipboard.writeText(what()); }
     catch { toast("This browser didn't let the app copy. Select the words and copy them yourself."); return; }
     b.innerHTML = icons.tick!; b.setAttribute("aria-label", "Copied");
     setTimeout(() => { b.innerHTML = icons.copy!; b.setAttribute("aria-label", "Copy"); }, 1600);
@@ -732,7 +740,11 @@ function colorGlide(line: HTMLElement) {
   body.append(...out);
   line.replaceChildren(body);
 }
-export const Title = (text: Get<unknown>, o: Opts) => live(el("h2", "g-title", o), text);
+export const Title = (text: Get<unknown>, o: Opts) => {
+  const e = live(el("h2", "g-title", o), text);
+  if (e.classList.contains("g-copy")) e.append(copyButton(e, () => str(text()))); // {copy}: an icon after the words
+  return e;
+};
 export const Text = (text: Get<unknown>, o: Opts) => live(el("p", "g-text", o), text);
 /** {initials}: "Tola Ade" → "TA" in a round badge, its color picked from the name so each person keeps theirs. */
 const initialsOf = (s: string) => s.trim().split(/\s+/).slice(0, 2).map((w) => [...w][0] ?? "").join("").toUpperCase();

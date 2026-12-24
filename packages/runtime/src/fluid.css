@@ -543,6 +543,7 @@
 #app .g-card.g-copy.g-copy.g-copy.g-copy.g-copy { padding-right: 52px; }
 .g-copy-button { position: absolute; top: 6px; right: 6px; width: 40px; height: 40px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--g-muted); cursor: pointer; }
 .g-copy-button svg { width: 18px; height: 18px; }
+.g-title > .g-copy-button { position: static; display: inline-grid; vertical-align: middle; margin: -8px 0 -8px 4px; }
 .g-copy-button:hover { color: var(--g-text); background: var(--g-line); }
 .g-copy-button:focus-visible { outline: none; color: var(--g-text); box-shadow: var(--g-focus); }
 /* lines of code from a List sit together, with no lines ruled between them */
@@ -1214,7 +1215,20 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
   #app .g-card.g-side > .g-side-on:first-child > .g-input.g-input { height: 44px; min-height: 44px; font-size: 16px; }
   #app .g-card.g-side > :is(.g-side-on, .g-side-off):first-child .g-list .g-card.g-card { padding: 11px 12px; }
   html:has(.g-side-on) { overflow: hidden; }
+  /* A menu that starts with a word, like Text("Show"): one button that says what's picked, and the list opens under it. */
+  .g-side-pick > .g-side-open { align-self: flex-start; width: 100%; max-width: 360px; box-sizing: border-box; margin: 0 0 6px; top: calc(var(--g-under-bar, 0px) + 8px); padding: 0 16px; border: 1px solid var(--g-glass-line); border-radius: 16px; clip-path: none; box-shadow: 0 6px 20px rgba(0,0,0,.18); }
+  .g-side-pick > .g-side-open b { color: var(--g-muted); font-weight: 500; }
+  .g-side-pick > .g-side-open span { text-align: left; color: var(--g-text); font-weight: 700; }
+  .g-side-pick > .g-side-open::after { content: ""; flex: none; width: 8px; height: 8px; margin: -4px 3px 0 0; border: solid var(--g-accent-text); border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .18s; }
+  .g-side-pick > .g-side-open[aria-expanded="true"]::after { margin-top: 5px; transform: rotate(225deg); }
+  .g-side-pick > .g-side-open:focus-visible { outline-offset: 2px; }
+  #app .g-card.g-side.g-side-pick > :is(.g-side-on, .g-side-off):first-child { inset: var(--g-pick-top) auto auto var(--g-pick-left); width: var(--g-pick-width); height: auto; max-height: calc(100dvh - var(--g-pick-top) - 16px); padding: 8px; border: 1px solid var(--g-glass-line); border-radius: 18px; box-shadow: 0 18px 50px rgba(0,0,0,.45); animation: g-pick-in .16s ease-out; }
+  #app .g-card.g-side.g-side-pick > .g-side-off:first-child { animation: g-pick-out .14s ease-in forwards; }
+  .g-side-pick > :first-child > .g-side-close { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; overflow: hidden; clip-path: inset(50%); }
+  #app .g-side-pick > :first-child > .g-side-close + :is(.g-text, .g-title) { display: none; } /* the button above already says it */
 }
+@keyframes g-pick-in { from { opacity: 0; transform: translateY(-6px); } }
+@keyframes g-pick-out { to { opacity: 0; transform: translateY(-6px); } }
 @keyframes g-side-in { from { transform: translateX(-100%); box-shadow: 0 0 0 100vmax rgba(0,0,0,0); } }
 @keyframes g-side-out { to { transform: translateX(-100%); box-shadow: 0 0 0 100vmax rgba(0,0,0,0); } }
 @media (prefers-reduced-motion: reduce) { #app .g-card.g-side > :is(.g-side-on, .g-side-off):first-child { animation-duration: 1ms; } }

@@ -144,6 +144,24 @@ List(each x in things)
     expect(on()).toBe(false);
     expect(bar.textContent).toBe("MenuTwo");
   });
+  it("Card {side}: a menu that starts with a word is a list to pick from, and its bar says that word", async () => {
+    const { phone } = run('kind is "All"\nScreen(Home)\n  Card {side}\n    Card\n      Text("Show")\n      Card {teal} if kind is "All"\n        Text("All")\n      Card → kind is "Looks"  if kind is "All"\n        Text("Looks")\n      Card {teal} if kind is "Looks"\n        Text("Looks")\n    Text(kind)');
+    const bar = phone.querySelector<HTMLElement>(".g-side-pick > .g-side-open")!, menu = phone.querySelector(".g-side")!.firstElementChild!;
+    expect([bar.textContent, bar.getAttribute("aria-label")]).toEqual(["ShowAll", "Show: All"]);
+    bar.click();
+    menu.querySelector<HTMLElement>(".g-tappable")!.click();
+    await new Promise((r) => setTimeout(r, 0));
+    expect([bar.textContent, menu.classList.contains("g-side-on")]).toEqual(["ShowLooks", false]);
+  });
+  it("Title {copy} copies its words, and doesn't open the Card around it", async () => {
+    const { phone } = run('Screen(Home)\n  Card → /more\n    Title("Listen") {copy}\nScreen(More)\n  Title("More")');
+    let copied = "";
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (t: string) => { copied = t; } } });
+    phone.querySelector<HTMLButtonElement>(".g-title > .g-copy-button")!.click();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(copied).toBe("Listen");
+    expect(phone.textContent).not.toContain("More");
+  });
   it("a Button inside a top Nav sits at the end of the bar and goes where it says", () => {
     const { phone } = run('Nav(top, Start → /, Learn → /learn)\n  Button("Get started") → /learn\nScreen(Home)\n  Title("Hi")\nScreen(Learn)\n  Title("Learn")');
     const nav = phone.querySelector(".g-nav-top")!;

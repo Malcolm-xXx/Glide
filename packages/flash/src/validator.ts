@@ -248,7 +248,7 @@ export function validate(program: A.Program): CheckReport {
           if (word === "drop" && !["Card", "Button", "Input", "Badge", "Sheet"].includes(c.name)) report("warning", s, `drop gives a Card, Button, Input, Badge or Sheet a pointed corner, so it does nothing on ${c.name}.`);
           if (word === "outline" && c.name !== "Title") report("warning", s, `outline draws a Title's letters as outlines, so it does nothing on ${c.name}. Put it on a Title.`);
           if (word === "sign" && c.name !== "Badge") report("warning", s, `sign makes a Badge look like a hand-held sign, so it does nothing on ${c.name}. Put it on a Badge.`);
-          if (word === "copy" && c.name !== "Card") report("warning", s, `copy puts a copy icon on a Card, so it does nothing on ${c.name}. Put it on the Card around it.`);
+          if (word === "copy" && c.name !== "Card" && c.name !== "Title") report("warning", s, `copy puts a copy icon on a Card or a Title, so it does nothing on ${c.name}. Put it on the Card around it.`);
           if (word === "receipt" && c.name !== "Card") report("warning", s, `receipt makes a Card look like a receipt, so it does nothing on ${c.name}. Put it on a Card.`);
           if (word === "popup" && c.name !== "Sheet") report("warning", s, `popup opens a Sheet in the middle of the screen, so it does nothing on ${c.name}. Write → Sheet {popup}.`);
           if ((word === "orb" || word === "story") && c.name !== "Card") report("warning", s, `${word} is a look for a Card, so it does nothing on ${c.name}. Put it on a Card.`);
