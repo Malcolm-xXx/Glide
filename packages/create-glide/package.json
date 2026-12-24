@@ -1,6 +1,6 @@
 {
   "name": "create-glide",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "type": "module",
   "license": "MIT",
   "description": "npm create glide my-app: start an installable app (PWA) written in plain English.",
@@ -8,7 +8,7 @@
     "create-glide": "bin/create-glide.mjs"
   },
   "dependencies": {
-    "@glide-dev/cli": "^0.1.2"
+    "@glide-dev/cli": "^0.1.3"
   },
   "repository": {
     "type": "git",
