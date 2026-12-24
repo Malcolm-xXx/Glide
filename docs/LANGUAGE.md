@@ -403,7 +403,7 @@ top is Data("apps", sort: rating, highest)    -- sort: a column, smallest first;
 star is Data("apps", where: featured, one)    -- where: a yes/no column; one: just the first row
 ```
 
-A plain word is a table; anything with `/`, `.` or `:` is a file or a web address. What people may read is decided by the table's rules in Supabase, not by the app. Flash refuses a secret key, because anyone who opens the app could read it.
+A plain word is a table; anything with `/`, `.` or `:` is a file or a web address. What people may read is decided by the table's rules in Supabase, not by the app. With no internet, a finished app shows the last copy of data everyone can read. What someone reads while signed in is never kept on the phone, so it needs the internet. Flash refuses a secret key, because anyone who opens the app could read it.
 
 **Signing in.** With the same two settings, people can sign in with a code sent to their email. There's no password, and the first time makes their account:
 
@@ -546,7 +546,7 @@ After an action you can chain more with `then:`, and handle failure with `catch:
 Button("Save") → save[note] then: Toast("Saved") catch: Toast("Could not save. Try again.")
 ```
 
-**Links.** `Link("Learn more", to: "/first")` opens a screen here; a web address opens in a new tab; an empty address hides it.
+**Links.** `Link("Learn more", to: "/first")` opens a screen here; a web address opens in a new tab; an empty address hides it. It can also start an email (`mailto:`), a phone call (`tel:`) or a text message (`sms:`). Any other kind of address hides it too.
 A Link or Button whose words are just a network's name (X or X (Twitter), Instagram, YouTube, TikTok, GitHub, Facebook, WhatsApp, Discord, Threads) shows that network's logo in a round button, and screen readers still hear its name.
 A Link can hold parts instead of words, and the whole thing becomes one badge:
 

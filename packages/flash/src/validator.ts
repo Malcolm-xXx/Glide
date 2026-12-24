@@ -468,7 +468,7 @@ export function validate(program: A.Program): CheckReport {
       const words = c.args.find((a) => a.kind !== "NamedArg"); // words, or parts indented under it
       const to = c.args.find((a): a is A.NamedArg => a.kind === "NamedArg" && a.name === "to");
       if (!words || !to) report("error", nameOnly, `Link needs its words (or parts indented under it) and where it goes, like Link("GitHub", to: "https://github.com/you") or Link("Learn", to: "/first").`);
-      else if (to.value.kind === "Text" && !/^(https?:\/\/|mailto:|\/)/.test(to.value.value))
+      else if (to.value.kind === "Text" && !/^(https?:\/\/|mailto:|tel:|sms:|\/)/.test(to.value.value))
         report("warning", to.value, `"${to.value.value}" isn't a web address. Start it with https://, like "https://${to.value.value.replace(/^\/+/, "")}".`);
     }
     if (c.name === "Model") {

@@ -114,7 +114,8 @@ export const TRY_AGAIN = `addEventListener("error",function(e){
 },true);`;
 
 /** The service worker: the app's own files come from the cache first (works offline);
- *  anything else (your Data) tries the internet first and falls back to the last copy. */
+ *  anything else (your Data) tries the internet first and falls back to the last copy.
+ *  Data asked for with someone's sign-in is never kept. */
 export function serviceWorker(files: string[], version: string) {
   return `// Made by glide build. Don't edit: it is rewritten on every build.
 const CACHE = "glide-${version}";
@@ -132,6 +133,9 @@ self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((keys)
 self.addEventListener("fetch", (e) => {
   const req = e.request;
   if (req.method !== "GET") return;
+  // Data asked for with someone's sign-in is theirs alone: it always comes from the internet, and no copy is kept,
+  // so the next person on this phone can never see it.
+  if (req.headers.has("authorization")) return;
   const url = new URL(req.url);
   const mine = url.origin === location.origin;
   if (req.mode === "navigate") { // opening the app: the cached page, even offline
@@ -142,8 +146,9 @@ self.addEventListener("fetch", (e) => {
     e.respondWith(caches.match(req).then((hit) => hit || fetch(req).then((res) => { if (right(url.pathname, res)) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); } return res; })));
     return;
   }
-  // Data from the internet: network first, the last copy when offline
-  e.respondWith(fetch(req).then((res) => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); } return res; }).catch(() => caches.match(req).then((hit) => hit || Response.error())));
+  // Other data from the internet: network first, the last copy when offline (unless the server asks for no copies)
+  const keep = (res) => res.ok && !/no-store|private/i.test(res.headers.get("cache-control") || "");
+  e.respondWith(fetch(req).then((res) => { if (keep(res)) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); } return res; }).catch(() => caches.match(req).then((hit) => hit || Response.error())));
 });
 `;
 }

@@ -209,8 +209,8 @@ function fakeBrowser(sw: string) {
     install: () => event("install"),
     offline: () => { online = false; },
     host: (path: string, body: string, type?: string) => { net.set(origin + path, body); types.set(origin + path, type ?? "text/plain"); },
-    get: async (url: string, mode = "cors") => {
-      const res = (await event("fetch", { request: { method: "GET", url: new URL(url, origin + "/").href, mode } })) as Response | undefined;
+    get: async (url: string, mode = "cors", signedInAs = "") => {
+      const res = (await event("fetch", { request: { method: "GET", url: new URL(url, origin + "/").href, mode, headers: new Headers(signedInAs ? { Authorization: `Bearer ${signedInAs}` } : {}) } })) as Response | undefined;
       return res ? res.text() : undefined;
     },
   };
@@ -249,6 +249,37 @@ describe("The service worker: works offline", () => {
     await new Promise((r) => setTimeout(r, 0)); // let the copy save
     b.offline();
     expect(await b.get("https://api.test/apps")).toBe('["Tidy"]');
+  });
+});
+
+describe("The service worker: what's yours stays yours", () => {
+  const sw = serviceWorker(["assets/app.js"], "v1");
+  const saved = () => new Promise((r) => setTimeout(r, 0));
+  it("data read with a sign-in goes straight to the internet and is never kept", async () => {
+    const b = fakeBrowser(sw);
+    await b.install();
+    expect(await b.get("https://api.test/apps", "cors", "ada")).toBeUndefined(); // left to the browser
+    await saved();
+    b.offline();
+    await expect(b.get("https://api.test/apps")).resolves.toBe(""); // nothing was kept for the next person
+  });
+  it("the same goes for data from the app's own address", async () => {
+    const b = fakeBrowser(sw);
+    await b.install();
+    b.host("/api/notes", "Ada's note");
+    expect(await b.get("/api/notes", "cors", "ada")).toBeUndefined();
+    await saved();
+    b.offline();
+    await expect(b.get("/api/notes")).rejects.toThrow("offline");
+  });
+  it("a copy anyone may see is still kept for offline, and isn't handed out as someone's own", async () => {
+    const b = fakeBrowser(sw);
+    await b.install();
+    await b.get("https://api.test/apps");
+    await saved();
+    b.offline();
+    expect(await b.get("https://api.test/apps")).toBe('["Tidy"]');
+    expect(await b.get("https://api.test/apps", "cors", "ada")).toBeUndefined();
   });
 });
 

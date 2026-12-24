@@ -721,17 +721,24 @@ export const Badge = (text: Get<unknown>, o: Opts) => {
   effect(() => { const name = str(text()); e.textContent = initialsOf(name); e.style.setProperty("--g-initials-hue", String(hueOf(name))); });
   return e;
 };
+/** An address people can safely be sent to: a web page, an email, a phone call or a text message. Anything else (like
+ *  javascript: in a row someone else wrote) gives back nothing. */
+const SAFE = /^(https?|mailto|tel|sms):$/;
+function safeAddress(where: string, kinds = SAFE): string {
+  try { return kinds.test(new URL(where, document.baseURI).protocol) ? where : ""; } catch { return ""; }
+}
 /** Link("GitHub", to: "https://…"): words that open a web address in a new tab, or a screen here when it starts with /.
- *  With no address (an empty value), it hides itself. */
+ *  With no address (an empty value), or one that isn't safe to open, it hides itself. */
 export function Link(text: Get<unknown> | undefined, to: Get<unknown> | undefined, o: Opts, inside?: Node[]) {
   const me = active;
   const a = el("a", "g-link", o) as HTMLAnchorElement;
   if (text) { live(a, text); brandLogo(a, text); }
   if (inside) { a.classList.add("g-link-holds"); a.append(...inside); } // Link(to: …) holding a logo and words: one tappable badge
   effect(() => {
-    const where = String(to?.() ?? "").trim();
+    const where = safeAddress(String(to?.() ?? "").trim());
     a.hidden = !where;
-    if (where.startsWith("/")) { a.href = "#"; a.removeAttribute("target"); a.removeAttribute("rel"); }
+    if (!where) a.removeAttribute("href");
+    else if (where.startsWith("/")) { a.href = "#"; a.removeAttribute("target"); a.removeAttribute("rel"); }
     else { a.href = where; a.target = "_blank"; a.rel = "noopener noreferrer"; }
   });
   a.addEventListener("click", (e) => {
@@ -1657,7 +1664,7 @@ export function uninstall(app: unknown) {
 }
 /** Open the app's own site. That's where a web app installs itself: Glide's install bar shows there. */
 export function openApp(app: unknown) {
-  const url = str(at(app, ["url"]));
+  const url = safeAddress(str(at(app, ["url"])).trim(), /^https?:$/);
   if (!url) return toast(`${nameOf(app)} has no address to open yet.`);
   window.open(url, "_blank", "noopener");
 }

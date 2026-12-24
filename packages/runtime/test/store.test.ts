@@ -294,6 +294,12 @@ Text(unfinished)`);
     expect(links.map((a) => a.hidden)).toEqual([false, true]);
     expect(problems('supabase: "https://a.supabase.co"\nsupabaseKey: "sb_publishable_x"\nsite is Data("words", by: "key")\nScreen(Home)\n  Text("a")')).toEqual([expect.stringContaining("takes a column name, like by: key")]);
   });
+  it("Link opens web pages, emails, phone calls and texts, and hides an address that could run code", () => {
+    const { phone } = run('a is "javascript:alert(1)"\nb is " JaVaScRiPt:alert(1)"\nc is "data:text/html,hi"\nd is "tel:+2341"\ne is "mailto:a@b.test"\nScreen(Home)\n  Link("a", to: a)\n  Link("b", to: b)\n  Link("c", to: c)\n  Link("d", to: d)\n  Link("e", to: e)');
+    const links = [...phone.querySelectorAll<HTMLAnchorElement>(".g-link")];
+    expect(links.map((l) => l.hidden)).toEqual([true, true, true, false, false]);
+    expect(links.map((l) => l.getAttribute("href"))).toEqual([null, null, null, "tel:+2341", "mailto:a@b.test"]);
+  });
   it("Link opens a web address in a new tab or a screen here, and hides itself with no address", () => {
     $.setFetch(async () => []);
     const { phone } = run('gh is "https://github.com/glide"\nnone is ""\nScreen(Home)\n  Link("GitHub", to: gh)\n  Link("X", to: none)\n  Link("Learn more", to: "/learn")\nScreen(Learn)\n  Title("Learn")');
