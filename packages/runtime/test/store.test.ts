@@ -144,6 +144,14 @@ List(each x in things)
     expect(on()).toBe(false);
     expect(bar.textContent).toBe("MenuTwo");
   });
+  it("Card {side}: opening a group in the menu keeps it open; picking a page in it puts it away", async () => {
+    const { phone } = run('page is "One"\ngroup is "A"\nScreen(Home)\n  Card {side}\n    Card\n      Card {row} → group is "A"  if group is not "A"\n        Text("A")\n      Card {teal} if group is "A" and page is "One"\n        Text("One")\n      Card {row} → group is "B"  if group is not "B"\n        Text("B")\n      Card → page is "Two"  if group is "B" and page is "One"\n        Text("Two")\n      Card {teal} if group is "B" and page is "Two"\n        Text("Two")\n    Text(page)');
+    const bar = phone.querySelector<HTMLElement>(".g-side-open")!, menu = phone.querySelector(".g-side")!.firstElementChild!;
+    const tap = async (word: string) => { [...menu.querySelectorAll<HTMLElement>(".g-tappable")].find((c) => c.textContent === word)!.click(); await new Promise((r) => setTimeout(r, 5)); return menu.classList.contains("g-side-on"); };
+    bar.click();
+    expect([await tap("B"), await tap("A"), await tap("B"), bar.textContent]).toEqual([true, true, true, "MenuOne"]);
+    expect([await tap("Two"), bar.textContent]).toEqual([false, "MenuTwo"]);
+  });
   it("Card {side}: a menu that starts with a word is a list to pick from, and its bar says that word", async () => {
     const { phone } = run('kind is "All"\nScreen(Home)\n  Card {side}\n    Card\n      Text("Show")\n      Card {teal} if kind is "All"\n        Text("All")\n      Card → kind is "Looks"  if kind is "All"\n        Text("Looks")\n      Card {teal} if kind is "Looks"\n        Text("Looks")\n    Text(kind)');
     const bar = phone.querySelector<HTMLElement>(".g-side-pick > .g-side-open")!, menu = phone.querySelector(".g-side")!.firstElementChild!;

@@ -643,7 +643,7 @@ function reveal(screen: HTMLElement) {
 }
 // Card {side} on a phone: its menu waits off the left edge. A slim bar at the top of the page says Menu and names the page
 // you're on (the menu's colored part); tapping it slides the menu in. Picking a page, tapping outside, swiping left or
-// Escape puts it away. On a wide window the bar is hidden and the menu stays beside the page.
+// Escape puts it away; opening a group of pages in it doesn't. On a wide window the bar is hidden and the menu stays beside the page.
 function sideMenu(side: HTMLElement) {
   const menu = side.firstElementChild;
   if (!(menu instanceof HTMLElement) || !menu.classList.contains("g-card")) return;
@@ -667,6 +667,7 @@ function sideMenu(side: HTMLElement) {
   shut.setAttribute("aria-label", word ? "Close the list" : "Close the menu");
   const chosen = () => menu.querySelector<HTMLElement>(".g-tinted");
   const isOpen = () => menu.classList.contains("g-side-on");
+  let now = ""; // the page the bar names
   let leaving: ReturnType<typeof setTimeout> | undefined;
   const outside = (ev: Event) => {
     if (!side.isConnected) return document.removeEventListener("click", outside, true);
@@ -700,7 +701,14 @@ function sideMenu(side: HTMLElement) {
   };
   bar.addEventListener("click", (ev) => { ev.stopPropagation(); open(); });
   shut.addEventListener("click", close);
-  menu.addEventListener("click", (ev) => { if ((ev.target as Element).closest?.(".g-tappable, .g-link, .g-button")) close(); }, true); // before the tap redraws the list
+  menu.addEventListener("click", (ev) => { // before the tap redraws the list
+    const tapped = (ev.target as Element).closest?.(".g-tappable, .g-link, .g-button");
+    if (!tapped || tapped === shut) return;
+    if (!tapped.matches(".g-tappable")) return close();
+    const page = now, lines = menu.textContent;
+    // A group's name only shows or hides lines in the menu, so the menu stays. Anything else was a pick.
+    setTimeout(() => { const to = chosen()?.textContent?.trim(); if ((to && to !== page) || menu.textContent === lines) close(); });
+  }, true);
   menu.addEventListener("keydown", (ev) => { if (ev.key === "Escape") close(); });
   menu.addEventListener("focusout", (ev) => { const to = ev.relatedTarget as Node | null; if (isOpen() && to && !menu.contains(to)) shut.focus(); });
   let x = 0, y = 0;
@@ -708,7 +716,6 @@ function sideMenu(side: HTMLElement) {
   menu.addEventListener("touchend", (ev) => { const t = ev.changedTouches[0]!; if (t.clientX - x < -60 && Math.abs(t.clientY - y) < 50) close(); }, { passive: true });
   menu.prepend(shut);
   menu.after(bar);
-  let now = "";
   const name = () => {
     const page = chosen()?.textContent?.trim();
     if (!page || page === now) return; // a search can hide the chosen one: keep its name
