@@ -183,7 +183,25 @@ export async function run(dir: string, port = 5180): Promise<number> {
   await server.listen();
   say(`${teal("◈")} ${settings.name || "Your app"} is running at ${teal(server.resolvedUrls?.local[0] ?? `http://localhost:${port}/`)}`);
   say(`  Save any .glide file and the page updates. Mistakes show on the page in plain English. Ctrl-C stops.`);
+  void newerGlide(dir); // not waited for: the app is already running
   return 0;
+}
+
+/** Says when a newer Glide is out, once a day at most. It only asks npm for the latest version number,
+ *  and stays quiet when npm can't be reached, on a build server, or with GLIDE_UPDATES=off. It never updates anything. */
+export async function newerGlide(dir: string, ask: typeof fetch = fetch, env: NodeJS.ProcessEnv = process.env): Promise<void> {
+  if (env.CI || env.GLIDE_UPDATES === "off") return;
+  try {
+    const asked = join(dir, ".glide", "update-asked"), today = new Date().toDateString();
+    if (existsSync(asked) && readFileSync(asked, "utf8") === today) return;
+    const answer = await ask("https://registry.npmjs.org/@glide-dev/cli/latest", { signal: AbortSignal.timeout(3000) });
+    if (!answer.ok) return;
+    const { version: latest } = await answer.json() as { version?: unknown };
+    if (typeof latest !== "string" || !/^\d+\.\d+\.\d+$/.test(latest)) return;
+    mkdirSync(dirname(asked), { recursive: true });
+    writeFileSync(asked, today);
+    if (latest.localeCompare(version(), "en", { numeric: true }) > 0) say(`${teal("◈")} A newer Glide is out (${latest}). To get it: ${teal("npm install @glide-dev/cli@latest")}`);
+  } catch { /* no internet, or a slow one: never mind */ }
 }
 
 // ── build ────────────────────────────────────────────────────

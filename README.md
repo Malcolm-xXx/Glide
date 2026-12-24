@@ -98,6 +98,8 @@ npx glide ai
 npx glide publish
 ```
 
+**New versions.** `npm run dev` tells you when a newer Glide is out, at most once a day for each app. It only asks npm for the latest version number: Glide sends nothing about you or your app, and never updates by itself. Your finished app never does this. To switch it off, set `GLIDE_UPDATES=off` on your computer.
+
 The guide for AI tools stays up to date: after you update Glide, `npm run dev` and `npm run build` update the guide too.
 
 `glide publish` shows the steps. It does not send anything. To put your app online, copy the files in `dist/` to any web host.

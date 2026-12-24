@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, existsSync, writeFileSync, mkdirSync, readdi
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { inflateSync } from "node:zlib";
-import { refreshAiGuide, writeAiGuide, create, ai, build, main, ownColor, statusBar, HELP } from "../src/cli";
+import { newerGlide, refreshAiGuide, writeAiGuide, create, ai, build, main, ownColor, statusBar, HELP } from "../src/cli";
 import { buildProject, glideFiles } from "../src/project";
 import { icon, manifest, serviceWorker, pictureSize, TRY_AGAIN } from "../src/pwa";
 
@@ -445,6 +445,38 @@ describe("glide ai", () => {
     const dir = tmp();
     expect(await quiet(() => ai(dir))).toBe(1);
     expect(readdirSync(dir)).toEqual([]);
+  });
+});
+
+describe("a newer Glide", () => {
+  const npm = (body: unknown, status = 200) => { const asked: string[] = []; return { asked, ask: (async (url: string) => { asked.push(url); return new Response(JSON.stringify(body), { status }); }) as unknown as typeof fetch }; };
+  const heard = async (dir: string, ask: typeof fetch, env = {}) => {
+    const said: string[] = [], log = console.log; console.log = (s: string) => said.push(s);
+    try { await newerGlide(dir, ask, env); } finally { console.log = log; }
+    return said.join("\n");
+  };
+  it("is mentioned with how to get it, once a day", async () => {
+    const dir = tmp(), { ask, asked } = npm({ version: "99.0.0" });
+    expect(await heard(dir, ask)).toMatch(/A newer Glide is out \(99\.0\.0\).*npm install @glide-dev\/cli@latest/);
+    expect(await heard(dir, ask)).toBe("");
+    expect(asked).toEqual(["https://registry.npmjs.org/@glide-dev/cli/latest"]);
+    writeFileSync(join(dir, ".glide", "update-asked"), "yesterday");
+    expect(await heard(dir, ask)).toContain("99.0.0");
+  });
+  it("is not mentioned when this one is the latest, or the answer makes no sense", async () => {
+    const mine = JSON.parse(readFileSync(join(__dirname, "..", "package.json"), "utf8")).version;
+    for (const v of [mine, "0.0.1", "99.0.0-beta.1", "99.0.0\u001b[2J", 99, undefined]) expect(await heard(tmp(), npm({ version: v }).ask)).toBe("");
+    expect(await heard(tmp(), npm({ version: "99.0.0" }, 500).ask)).toBe("");
+  });
+  it("says nothing offline, and tries again next time", async () => {
+    const dir = tmp();
+    expect(await heard(dir, (async () => { throw new Error("offline"); }) as unknown as typeof fetch)).toBe("");
+    expect(await heard(dir, npm({ version: "99.0.0" }).ask)).toContain("99.0.0");
+  });
+  it("doesn't go online at all when it is switched off, or on a build server", async () => {
+    const { ask, asked } = npm({ version: "99.0.0" });
+    for (const env of [{ GLIDE_UPDATES: "off" }, { CI: "true" }]) expect(await heard(tmp(), ask, env)).toBe("");
+    expect(asked).toEqual([]);
   });
 });
 
