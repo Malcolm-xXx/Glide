@@ -33,8 +33,9 @@ All the files are read together, so a value set in one file works in every scree
 - `→` means "does" or "goes to". You can type `->` instead.
 - `then:` adds another action: `→ count is 0 then: Toast("Cleared")`.
 - `if` goes at the end of the line it is for. There is no `else`: write a second line with the opposite `if`.
+- An `if` hides the whole line until it is true. On a Button it hides the Button and covers every `then:`, so to do two different things, write two Buttons.
 - `--` starts a comment.
-- Sums use `+ - * /` with a space on each side, and `( )` to group.
+- Sums use `+ - * /` with a space on each side, and `( )` to group. An `if` can't use `( )` to group, and `and` is worked out before `or`: `a and b or c` means "both a and b, or else c".
 
 ## A small app
 
@@ -81,6 +82,31 @@ Screen(Home)
 
 Every row gets its own `id`. `Add(tasks, first, text: task)` puts a new row at the top. No quotes around `tasks` means a list in this app; quotes mean a table on the internet. A list has `.count` but no total: to add numbers up, keep a second value and change it in the same action.
 
+## Counting what is left, and choosing what to show
+
+```glide
+remember chores is empty
+remember left is 0
+chore is ""
+show is "All"
+
+Screen(Home)
+  Text(left " left to do") {gray}
+  Input(chore, hint: "What needs doing?")
+  Button("Add") → Add(chores, text: chore, done: false) then: left is left + 1 then: chore is "" if chore is not ""
+  Choice(show, All, "Not done")
+  List(each c in chores if show is "All" or not c.done)
+    Card {row}
+      Text(c.text)
+      Button("Done") {small} → Change(chores, c.id, done: true) then: left is left - 1 if not c.done
+      Button("Delete") {small, ghost} → Delete(chores, c.id) then: left is left - 1 if not c.done
+      Button("Delete") {small, ghost} → Delete(chores, c.id) if c.done
+    Otherwise
+      Text("Nothing here.") {gray}
+```
+
+There are two Delete buttons because only an unfinished chore changes `left`. With one, a finished chore could never be deleted. `chores is empty` after a `→` clears a whole list. A choice of two or more words goes in quotes.
+
 ## More than one screen
 
 ```glide
@@ -116,6 +142,26 @@ Screen(Settings)
 ```
 
 `Screen(AddNote)` opens with `→ /add-note`. `→ /recipe[r]` takes the row along. `Data("recipes.json")` reads `public/recipes.json`, a list of rows like `[{ "name": "Jollof rice", "photo": "jollof.jpg", "steps": "…" }]`. That is how you give an app starting data: Glide has no way to write a list in the code. `|` means "or, if missing".
+
+To search and pick a category together, give each row a list of the choices it belongs to, like `"kinds": ["All", "Drinks"]`:
+
+```glide
+items is Data("items.json")
+search is ""
+kind is "All"
+
+Screen(Home)
+  Input(search, hint: "Search")
+  Choice(kind, All, Drinks, Snacks)
+  List(each i in items if i.name has search and i.kinds has kind)
+    Card
+      Title(i.name)
+      Text("₦" i.price) {money}
+    Otherwise
+      Text("Nothing matches.") {gray}
+```
+
+`{money}` writes 1200 as 1,200.00. Put the currency sign in yourself.
 
 ## Asking for a number, and choices
 
@@ -156,7 +202,10 @@ Screen(Home)
   Button("Start over") {ghost} → Sheet
     Title("Start over?")
     Button("Yes") {red} → left is 60 then: running is false
+    Button("Keep going") {ghost} → back
 ```
+
+A Sheet closes by itself after a Button in it is tapped.
 
 ## Parts you can use
 
@@ -174,7 +223,7 @@ Screen(Home)
 
 **After `→`:** `/screen`, `back`, `value is …`, `Toast("Saved")`, `Sheet`, `Add`, `Change`, `Delete`, `Notify("Water", "Time for a glass", in: "30 minutes")`.
 
-**After `if`:** `is`, `is not`, `is more than`, `is less than`, `has`, `and`, `or`, `not`.
+**After `if`:** `is`, `is not`, `is more than`, `is less than`, `has`, `and`, `or`, `not`. There is no "at least": for 30 or more, write `is more than 29`.
 
 ## Making your own part
 
@@ -201,6 +250,7 @@ Screen(Home)
 | `Button("Add", onClick: …)` | `Button("Add") → count is count + 1` |
 | `{font-size: 20px}` | `{20}` or `{large}` |
 | `on is not on` | two Buttons, one `if on` and one `if not on`, or a `Toggle` |
+| `if a and (b or c)` | no `( )` in an `if`: see "More than one screen" for search with a category |
 | `<div>`, `import`, `function` | none of these exist in Glide |
 
 ## Keep people safe
