@@ -107,9 +107,23 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
   const where = () => `${q(conf.supabase ?? "")}, ${q(conf.supabaseKey ?? "")}`;
   const asks = (a: A.SingleAction): a is A.SetValue & { value: A.Call } => a.kind === "Set" && a.value.kind === "Call" && a.value.name === "Ask";
   const plugged = new Set((program.actions ?? []).map((a) => a.name));
+  /** → code is ScanQR, → place is Location("Lagos"): a plugin's answer, kept in a value. */
+  const answers = (a: A.SingleAction): A.Call | undefined => {
+    if (a.kind !== "Set") return undefined;
+    const v = a.value;
+    if (v.kind === "Call" && plugged.has(v.name)) return v;
+    return v.kind === "Ref" && v.path.length === 1 && !v.with && plugged.has(v.path[0]!) ? { ...v, kind: "Call", name: v.path[0]!, args: [] } as A.Call : undefined;
+  };
+  /** What a plugin is given: the plain values, then { name: value } for the named ones. */
+  const givenTo = (c: A.Call) => {
+    const plain = c.args.filter((x) => x.kind !== "NamedArg").map((x) => value(x as A.Expr));
+    const named = c.args.filter((x): x is A.NamedArg => x.kind === "NamedArg").map((x) => `${q(x.name)}: ${value(x.value)}`);
+    if (named.length) plain.push(`{ ${named.join(", ")} }`);
+    return plain.join(", ");
+  };
   /** Add(notes, …) with no quotes: a list in a value, not a table. */
   const onPhone = (a: A.SingleAction): boolean => a.kind === "Call" && (["Change", "Delete"].includes(a.name) && !!a.each || ["Add", "Change", "Delete"].includes(a.name) && a.args[0]?.kind === "Ref");
-  const waits = (a: A.SingleAction) => !onPhone(a) && ((a.kind === "Call" && plugged.has(a.name)) || (a.kind === "Call" && a.name === "Notify" && a.args.some((x) => x.kind === "NamedArg")) || (a.kind === "Do" && ACCOUNT.includes(a.name)) || (a.kind === "Call" && ["Add", "Save", "Change", "Delete"].includes(a.name)) || asks(a));
+  const waits = (a: A.SingleAction) => !onPhone(a) && ((a.kind === "Call" && plugged.has(a.name)) || (a.kind === "Call" && a.name === "Notify" && a.args.some((x) => x.kind === "NamedArg")) || (a.kind === "Do" && ACCOUNT.includes(a.name)) || (a.kind === "Call" && ["Add", "Save", "Change", "Delete"].includes(a.name)) || asks(a) || !!answers(a));
   const step = (a: A.SingleAction): string => {
     switch (a.kind) {
       case "Route": return `$.go(${q(a.path)}${a.with ? `, ${value(a.with)}` : ""})`;
@@ -120,6 +134,8 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
           const body = a.value.args.filter((x): x is A.NamedArg => x.kind === "NamedArg").map((x) => `${q(x.name)}: ${value(x.value)}`);
           return `${ident(a.target[0]!)}.set(await $.ask(${where()}, ${q(fn)}, { ${body.join(", ")} }))`;
         }
+        const from = answers(a);
+        if (from) return `${ident(a.target[0]!)}.set(await $.askAction(${q(from.name)})(${givenTo(from)}))`;
         return `${ident(a.target[0]!)}.set(${value(a.value)})`;
       }
       case "Do":
@@ -129,10 +145,7 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
           : `$.toast(${q(`"${a.name}" isn't something Glide can do yet.`)})`;
       case "Call":
         if (plugged.has(a.name)) { // → Confetti, → Share("Look", link): the plugin's JavaScript does it
-          const plain = a.args.filter((x) => x.kind !== "NamedArg").map((x) => value(x as A.Expr));
-          const named = a.args.filter((x): x is A.NamedArg => x.kind === "NamedArg").map((x) => `${q(x.name)}: ${value(x.value)}`);
-          if (named.length) plain.push(`{ ${named.join(", ")} }`);
-          return `await $.useAction(${q(a.name)})(${plain.join(", ")})`;
+          return `await $.useAction(${q(a.name)})(${givenTo(a)})`;
         }
         if (a.name === "Toast") return `$.toast($.str(${a.args[0] && a.args[0].kind !== "NamedArg" ? value(a.args[0]) : '""'}))`;
         if (a.name === "Notify") { // → Notify("Water", "Time for a glass")

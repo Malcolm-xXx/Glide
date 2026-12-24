@@ -447,9 +447,11 @@ export async function sendFile(base: string, key: string, bucket: string, file: 
   }
   return `${rest(base)}/storage/v1/object/public/${encodeURIComponent(bucket)}/${path}`;
 }
+/** They closed a plugin without an answer (put the camera away, say): the rest of the chain is quietly left out. */
+const STOPPED = Symbol("stopped");
 /** Run an action that waits (sending, signing in). If it fails, say why in a Toast, unless the app says what to do with catch:. */
 export function attempt(work: () => Promise<void>, failed?: (e: unknown) => void) {
-  work().catch((e) => (failed ? failed(e) : toast(e instanceof Error && !(e instanceof Refused) ? e.message : "Something went wrong. Try again.")));
+  work().catch((e) => e === STOPPED ? undefined : (failed ? failed(e) : toast(e instanceof Error && !(e instanceof Refused) ? e.message : "Something went wrong. Try again.")));
 }
 const isData = (v: unknown): v is DataSignal => typeof v === "function" && "loading" in v;
 
@@ -1474,6 +1476,17 @@ export function useAction(name: string) {
   if (!fn) return () => toast(`The ${name} plugin isn't working: its JavaScript file doesn't give back a function.`);
   // If the plugin gives back words, they show in a Toast: return "Link copied".
   return async (...given: unknown[]) => { const said = await fn(...given); if (typeof said === "string" && said) toast(said); };
+}
+
+/** → code is ScanQR: the plugin's answer, to keep in a value. No answer (they closed it) stops the chain and changes nothing. */
+export function askAction(name: string) {
+  const fn = pluginActions.get(name);
+  return async (...given: unknown[]) => {
+    if (!fn) throw new Error(`The ${name} plugin isn't working: its JavaScript file doesn't give back a function.`);
+    const answer = await fn(...given);
+    if (answer === undefined || answer === null) throw STOPPED;
+    return answer;
+  };
 }
 
 export async function notify(title: string, words: string) {

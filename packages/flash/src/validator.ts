@@ -345,7 +345,7 @@ export function validate(program: A.Program): CheckReport {
       return;
     }
     if (plugged.has(c.name)) {
-      report("error", nameOnly, `${c.name} is an action from a plugin, so it goes after →, like Button("Go") → ${c.name}.`);
+      report("error", nameOnly, `${c.name} is an action from a plugin, so it goes after →, like Button("Go") → ${c.name}. To show what it answers, keep it in a value first, like → answer is ${c.name}, then show answer.`);
       return;
     }
     if (!COMPONENTS.has(c.name)) {
@@ -618,6 +618,22 @@ export function validate(program: A.Program): CheckReport {
             : `I can't change "${head}" because it was never set up. Add ${head} is 0 near the top.`);
         }
         if (a.value.kind === "Call" && a.value.name === "Ask") return askFn(a.value, scope);
+        // → code is ScanQR, → place is Location("Lagos"): a plugin's answer
+        const from = a.value.kind === "Call" ? a.value.name : a.value.kind === "Ref" && a.value.path.length === 1 && !scope.has(a.value.path[0]!) ? a.value.path[0]! : "";
+        if (plugged.has(from)) {
+          if (a.value.kind === "Call") {
+            for (const x of a.value.args) value((x.kind === "NamedArg" ? x.value : x) as A.Expr, scope);
+            if (a.value.styles) report("warning", a.value.styles[0]!, `{ } does nothing on an action. Put it on the part that's tapped.`);
+          }
+          return;
+        }
+        // A capital word on its own is a label (tab is Work); with ( ) it can only be a plugin
+        if (a.value.kind === "Call" && /^[A-Z][A-Za-z0-9]*$/.test(from) && !COMPONENTS.has(from) && !["Random", "Find", "Data"].includes(from)) {
+          const close = suggest(from, plugged);
+          report("error", a.value, close ? `I don't know "${from}". Did you mean ${close}?`
+            : `I don't know "${from}". If it comes from a plugin, add the plugin first: glide add ${from.toLowerCase()}. If it's words, put them in quotes.`);
+          return;
+        }
         if (a.value.kind === "Call" && a.value.name === "Random") { pick(a.value, scope); return; }
         return value(a.value, scope);
       }

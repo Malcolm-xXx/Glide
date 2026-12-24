@@ -71,6 +71,32 @@ describe("Plugin actions: Action(Name, from: \"….js\")", () => {
     await tick(); await tick();
     expect(document.body.textContent).toContain("It didn't work");
   });
+  it("→ mood is Cheer keeps the plugin's answer, and the rest of the chain can use it", async () => {
+    const fn = vi.fn(async (who?: unknown) => ({ words: `Go ${who ?? "team"}` }));
+    $.addAction("Cheer", fn);
+    const phone = run(ACTION + 'mood is ""\nText(mood.words)\nButton("Go") → mood is Cheer then: Toast(mood.words "!")\nButton("Ray") → mood is Cheer("Ray")');
+    const [go, ray] = [...phone.querySelectorAll<HTMLElement>(".g-button")];
+    go!.click(); await tick(); await tick();
+    expect(phone.querySelector(".g-text")!.textContent).toBe("Go team");
+    expect(document.body.textContent).toContain("Go team!");
+    ray!.click(); await tick(); await tick();
+    expect(phone.querySelector(".g-text")!.textContent).toBe("Go Ray");
+  });
+  it("closed without an answer: the value stays, and nothing after it runs", async () => {
+    $.addAction("Cheer", async () => undefined);
+    const phone = run(ACTION + 'mood is "calm"\nText(mood)\nButton("Go") → mood is Cheer then: Toast("Never said") catch: Toast("Nor this")');
+    phone.querySelector<HTMLElement>(".g-button")!.click();
+    await tick(); await tick();
+    expect(phone.querySelector(".g-text")!.textContent).toBe("calm");
+    expect(document.body.textContent).not.toMatch(/Never said|Nor this/);
+  });
+  it("a label is still a label, and a plugin that isn't there says how to add it", () => {
+    const phone = run('tab is Home\nText(tab)\nButton("Go") → tab is Work');
+    phone.querySelector<HTMLElement>(".g-button")!.click();
+    expect(phone.querySelector(".g-text")!.textContent).toBe("Work");
+    expect(errors('code is ""\nButton("Go") → code is Scan("x")')[0]).toMatch(/add the plugin first: glide add scan/);
+    expect(errors(ACTION + 'Text(Cheer("x"))')[0]).toMatch(/keep it in a value first/);
+  });
   it("a module brings in the plugin's file", () => {
     const code = compile(ACTION + 'Button("Go") → Cheer', { format: "module" }).code!;
     expect(code).toContain('import $action0 from "glide-file:plugins/cheer/cheer.js";');
