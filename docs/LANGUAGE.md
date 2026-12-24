@@ -490,7 +490,7 @@ notes is Data("notes")
 Button("Send") → Add("notes", text: note)
 ```
 
-An app uses `supabase:` or `server:`, not both. While you're building, `server: "http://localhost:3000"` reaches a server on your own computer. There's a whole one to copy in [examples/own-server](../examples/own-server/server.mjs).
+An app uses `supabase:` or `server:`, not both. While you're building, `server: "http://localhost:3000"` reaches a server on your own computer. There's a whole one to copy in [examples/own-server](../examples/own-server/server.mjs), with a small [diary app](../examples/own-server/app/screens/Home.glide) that uses it: people sign in, and only see their own notes.
 
 This part is for whoever writes the server. Everything is JSON:
 

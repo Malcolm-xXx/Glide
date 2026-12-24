@@ -7,7 +7,8 @@ import { pathToFileURL } from "node:url";
 
 /** tell: where a sign-in code goes. Here it's printed; a real server emails it. */
 export function practiceServer({ app = "*", tell = (email, code) => console.log(`The code for ${email} is ${code}`) } = {}) {
-  const tables = { notes: [{ id: "1", text: "Buy milk", done: false }] }; // only the tables listed here exist
+  const tables = { notes: [{ id: "1", text: "Buy milk", done: false }], diary: [] }; // only the tables listed here exist
+  const onlyMine = new Set(["diary"]); // in these, people only ever get their own rows
   const codes = new Map(), people = new Map(); // email → its code, and token → who it is
 
   return createServer(async (req, res) => {
@@ -47,10 +48,13 @@ export function practiceServer({ app = "*", tell = (email, code) => console.log(
       }
       if (req.method === "POST" && name === "signOut") { people.delete(token); return answer(200, {}); }
 
-      // Rows: anyone can read, and only people who are signed in can change things. The server decides this, never the app.
+      // Someone whose sign-in has ended has to sign in again
+      if (token && !me) return answer(401, { error: "Sign in again to carry on." });
+
+      // Rows: anyone can read (but not the onlyMine tables), and only people who are signed in can change things. The server decides this, never the app.
       if (!Object.hasOwn(tables, name)) return answer(404, { error: `There's no ${name} here.` });
       const rows = tables[name];
-      if (req.method === "GET") return answer(200, rows);
+      if (req.method === "GET") return answer(200, onlyMine.has(name) ? rows.filter((r) => me && r.by === me.id) : rows);
       if (!me) return answer(401, { error: "Sign in first, then try again." });
       if (req.method === "POST") { rows.push({ ...sent, id: randomBytes(8).toString("hex"), by: me.id }); return answer(201, {}); }
       if (req.method === "PUT") { // Save: one row for each person

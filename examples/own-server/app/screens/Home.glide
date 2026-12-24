@@ -1,0 +1,26 @@
+-- A diary on a server of your own. Start the server first: node server.mjs
+diary is Data("diary")
+email is ""
+code is ""
+codeSent is false
+words is ""
+
+Screen(Home)
+  Title("My Diary")
+  Card if not signedIn
+    Text("Sign in to read and write your notes.")
+    Input(email, hint: "Your email")
+    Button("Email me a code") → sendCode[email] then: codeSent is true
+    Input(code, hint: "The code from the email") if codeSent
+    Button("Sign in") → signIn[code] then: codeSent is false if codeSent
+  Card if signedIn
+    Text("Signed in as " me.email) {gray}
+    Input(words, hint: "What happened today?")
+    Button("Add") → Add("diary", text: words, done: false) then: words is ""
+  List(each note in diary) if signedIn
+    Card
+      Title(note.text) {normal}
+      Text("Done") {small, gray} if note.done
+      Button("Done") → Change("diary", note.id, done: true) if not note.done
+      Button("Delete") {ghost} → Delete("diary", note.id) then: Toast("Deleted")
+  Button("Sign out") {ghost} → signOut if signedIn

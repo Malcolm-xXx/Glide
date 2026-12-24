@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 // server: "https://…": the app's data lives on a server of your own. These run against the example server in examples/own-server.
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { join } from "node:path";
 import { compile } from "@glide-dev/flash";
+import { buildProject } from "../../cli/src/project";
 import * as $ from "../src/index";
 // @ts-expect-error a plain JavaScript file, for people to copy
 import { practiceServer } from "../../../examples/own-server/server.mjs";
@@ -66,6 +68,26 @@ Screen(Home)
     await $.addRow("https://other.example", "", "notes", { text: "x" }).catch(() => {});
     expect(seen[0]).not.toContain("Bearer");
     expect($.signedIn()).toBe(false);
+  });
+  it("the example keeps a diary private, and a sign-in that has ended has to start again", async () => {
+    const send = async (method: string, path: string, body?: unknown, token = "") => { const r = await fetch(`${home}/${path}`, { method, headers: token ? { Authorization: `Bearer ${token}` } : {}, body: body ? JSON.stringify(body) : undefined }); return { status: r.status, said: await r.json() as any }; };
+    const enter = async (email: string) => { await send("POST", "sendCode", { email }); return (await send("POST", "signIn", { email, code })).said.token as string; };
+    const ada = await enter("ada@example.com"), ben = await enter("ben@example.com");
+    await send("POST", "diary", { text: "Ada's secret", by: "ben@example.com" }, ada);
+    const [note] = (await send("GET", "diary", undefined, ada)).said;
+    expect([note.text, note.by]).toEqual(["Ada's secret", "ada@example.com"]);
+    expect((await send("GET", "diary", undefined, ben)).said).toEqual([]);
+    expect((await send("GET", "diary")).said).toEqual([]);
+    expect((await send("PATCH", `diary/${note.id}`, { text: "x" }, ben)).status).toBe(403);
+    expect((await send("DELETE", `diary/${note.id}`, undefined, ben)).status).toBe(403);
+    await send("PATCH", `diary/${note.id}`, { by: "ben@example.com" }, ada);
+    expect((await send("GET", "diary", undefined, ben)).said).toEqual([]);
+    await send("POST", "signOut", {}, ada);
+    expect((await send("GET", "diary", undefined, ada)).status).toBe(401);
+  });
+  it("the example app has no mistakes in it", () => {
+    const at = join(__dirname, "../../../examples/own-server/app");
+    expect(buildProject(at).problems.map((p) => p.message)).toEqual([expect.stringContaining("your own computer")]);
   });
   it("a server that sends every row still gets them sorted and picked", async () => {
     $.setFetch(async () => [{ id: 1, n: 2, on: true }, { id: 2, n: 10, on: true }, { id: 3, n: 5, on: false }, { id: 4, on: true }]);
