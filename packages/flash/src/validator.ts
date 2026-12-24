@@ -36,7 +36,7 @@ export const ANIMATIONS = ["fade", "slide-up", "pop"];
 export const MOTIONS: Record<string, string[]> = { animate: ANIMATIONS, hover: ["lift", "glow", "none"], tap: ["press", "none"], on: ["scroll"] };
 /** Data("apps") names a table: one plain word. "data/apps.json" or "https://…" is a file or an address. */
 export const isTable = (s: string) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(s);
-export const SETTINGS = ["name", "about", "icon", "theme", "font", "headings", "install", "welcome", "supabase", "supabaseKey", "layout", "glow", "motion", "color"];
+export const SETTINGS = ["name", "about", "icon", "theme", "font", "headings", "install", "welcome", "supabase", "supabaseKey", "server", "layout", "glow", "motion", "color"];
 const LAYOUTS = ["app", "narrow", "site"];
 const GLOWS = ["bright", "soft", "none"];
 const MOTION_LEVELS = ["calm", "lively"];
@@ -85,6 +85,8 @@ export function suggest(word: string, known: Iterable<string>): string | undefin
   return bestD <= limit ? best : undefined;
 }
 
+/** Keys that open everything. An app's code can be read by anyone who opens it, so these never go in one. */
+const SECRET = /^(sk|rk)[-_]|^sb_secret_|^gh[pousr]_|^github_pat_|^xox[abp]-|^AKIA[0-9A-Z]{16}$|-----BEGIN|c2VydmljZV9yb2xl|service_role/;
 const isName = (s: string) => /^\p{Lu}/u.test(s); // Home, Error, Account: screen names and labels
 const list = (xs: string[]) => xs.length === 1 ? xs[0]! : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`;
 
@@ -464,8 +466,8 @@ export function validate(program: A.Program): CheckReport {
     scene = outerScene;
     if (c.name === "Data" && c.args[0]?.kind === "Text" && isTable(c.args[0].value)) {
       const has = (k: string) => program.body.some((b) => b.kind === "Setting" && b.name === k);
-      if (!has("supabase") || !has("supabaseKey"))
-        report("error", c.args[0], `Data("${c.args[0].value}") reads a table, so Glide needs to know where it lives. Add supabase: "https://….supabase.co" and supabaseKey: "sb_publishable_…" to app.glide, or give a file like Data("data/${c.args[0].value}.json").`);
+      if (!has("server") && (!has("supabase") || !has("supabaseKey")))
+        report("error", c.args[0], `Data("${c.args[0].value}") reads a table, so Glide needs to know where it lives. Add supabase: "https://….supabase.co" and supabaseKey: "sb_publishable_…" to app.glide, or server: "https://…" for a server of your own, or give a file like Data("data/${c.args[0].value}.json").`);
     }
     if (c.name === "Slides") {
       const cards = c.args.filter((a) => a.kind === "Call" && a.name === "Card").length;
@@ -505,6 +507,7 @@ export function validate(program: A.Program): CheckReport {
       if (!to) report("error", nameOnly, `Upload needs to know which Supabase Storage bucket the files go in, like Upload(logo, to: "pictures").`);
       else if (!(to.value.kind === "Text" && /^[a-z0-9][a-z0-9._-]*$/.test(to.value.value)))
         report("error", to.value, `to: takes a bucket's name in quotes, in small letters, like to: "pictures".`);
+      else if (program.body.some((b) => b.kind === "Setting" && b.name === "server")) report("error", nameOnly, `Upload works with Supabase for now, not with server:. Leave it out, or keep this app's data in Supabase.`);
       else needsSupabase(to.value, `Upload sends files to Supabase Storage`);
     }
     if (c.name === "Image" && !described)
@@ -517,8 +520,8 @@ export function validate(program: A.Program): CheckReport {
 
   const needsSupabase = (at: A.Pos, what: string) => {
     const has = (k: string) => program.body.some((b) => b.kind === "Setting" && b.name === k);
-    if (!has("supabase") || !has("supabaseKey"))
-      report("error", at, `${what}, so Glide needs to know where it lives. Add supabase: "https://….supabase.co" and supabaseKey: "sb_publishable_…" to app.glide.`);
+    if (!has("server") && (!has("supabase") || !has("supabaseKey")))
+      report("error", at, `${what}, so Glide needs to know where it lives. Add supabase: "https://….supabase.co" and supabaseKey: "sb_publishable_…" to app.glide, or server: "https://…" for a server of your own.`);
   };
   // Add(notes, text: note), Change(notes, note.id, done: true), Delete(notes, note.id): no quotes, so notes is a list in a value.
   /** What goes in a row: a value, or one Random picks. */
@@ -610,7 +613,7 @@ export function validate(program: A.Program): CheckReport {
       if (x.kind !== "NamedArg") { report("error", x, `Each part after the function's name is a name: value, like link: link.`); continue; }
       value(x.value, scope);
     }
-    needsSupabase(fn, `Ask("${fn.value}") asks a Supabase function`);
+    needsSupabase(fn, `Ask("${fn.value}") asks a function on a server`);
   };
   const action = (a: A.Action, scope: Map<string, Decl>): void => {
     switch (a.kind) {
@@ -652,7 +655,7 @@ export function validate(program: A.Program): CheckReport {
         if (ACCOUNT.includes(a.name)) {
           if (a.name === "signOut" && a.with) report("warning", a.with, `signOut doesn't need anything in [ ]. Write → signOut.`);
           if (a.name !== "signOut" && !a.with) report("error", a, a.name === "sendCode" ? `sendCode needs the email to send to, like → sendCode[email].` : `signIn needs the code they typed, like → signIn[code].`);
-          needsSupabase(a, `${a.name} signs people in through Supabase`);
+          needsSupabase(a, `${a.name} signs people in`);
         } else if (DOINGS.includes(a.name)) { if (!a.with) report("error", a, `${a.name} needs to know what, like → ${a.name}[app].`); }
         else {
           const close = suggest(a.name, ["back", ...DOINGS, ...ACCOUNT]);
@@ -711,10 +714,16 @@ export function validate(program: A.Program): CheckReport {
     }
   };
 
+  for (const a of program.actions ?? []) for (const n of a.needs ?? [])
+    if (!program.body.some((b) => b.kind === "Setting" && b.name === n)) report("error", { line: a.line, col: 1, start: 0, end: 0 }, `The ${a.name} plugin needs ${n}:. Add it to app.glide, like ${n}: "…". The plugin's own notes say what to put.`);
   for (const s of program.body) {
     switch (s.kind) {
       case "Setting": {
-        if (!SETTINGS.includes(s.name)) {
+        const from = program.actions?.find((a) => a.needs?.includes(s.name));
+        if (from && !SETTINGS.includes(s.name)) {
+          if (s.value.kind !== "Text") report("error", s.value, `${s.name}: needs text in quotes, like ${s.name}: "…". The ${from.name} plugin uses it.`);
+          else if (SECRET.test(s.value.value.trim())) report("error", s.value, `This looks like a secret key. Never put one in an app: anyone who opens the app could read it. Ask the service for a public or publishable key instead.`);
+        } else if (!SETTINGS.includes(s.name)) {
           const close = suggest(s.name, SETTINGS);
           report("error", s, `I don't know the setting "${s.name}:".${close ? ` Did you mean ${close}:?` : ""} App settings are ${list(SETTINGS.map((x) => x + ":"))}.`);
         } else if (s.name === "theme") {
@@ -738,6 +747,11 @@ export function validate(program: A.Program): CheckReport {
         } else if (s.name === "supabase") {
           if (s.value.kind !== "Text" || !/^https:\/\/\S+$/.test(s.value.value))
             report("error", s.value, `supabase: needs your project's address in quotes, like supabase: "https://abcd.supabase.co". It's under Project Settings → Data API.`);
+          else if (program.body.some((b) => b.kind === "Setting" && b.name === "server")) report("error", s, `An app keeps its data in one place. Use supabase: or server:, not both.`);
+        } else if (s.name === "server") {
+          if (s.value.kind !== "Text" || !/^(https:\/\/[^\s/?#@]+|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?)(\/[^\s?#@]*)?$/.test(s.value.value))
+            report("error", s.value, `server: needs your server's address in quotes, starting with https://, like server: "https://api.example.com". While you're building, server: "http://localhost:3000" works too.`);
+          else if (s.value.value.startsWith("http:")) report("warning", s.value, `This server is on your own computer, so only you can use the app. Put its https:// address here before you share it.`);
         } else if (s.name === "supabaseKey") {
           const v = s.value.kind === "Text" ? s.value.value : "";
           if (!v) report("error", s.value, `supabaseKey: needs your publishable key in quotes, like supabaseKey: "sb_publishable_…". It's under Project Settings → API Keys.`);

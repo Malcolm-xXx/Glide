@@ -13,7 +13,7 @@ export interface Pos {
 export interface Program extends Pos {
   kind: "Program"; body: Statement[];
   /** `Action(Confetti, from: "plugins/confetti/confetti.js")`: actions whose code is in a JavaScript file. */
-  actions?: { name: string; from: string; line: number }[];
+  actions?: { name: string; from: string; line: number; needs?: string[] }[]; // needs: settings it takes from app.glide
 }
 
 /** `name: "Pulse Notes"` */

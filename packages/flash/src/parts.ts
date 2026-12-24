@@ -50,8 +50,13 @@ export function expandParts(program: A.Program, builtIn: Set<string>): Problem[]
         report(nameOnly(s), `Action(${name}, …) needs the JavaScript file that does it, like Action(${name}, from: "plugins/${name.toLowerCase()}/${name.toLowerCase()}.js").`);
         continue;
       }
-      if (s.args.length > 2 || s.styles || s.action || s.condition) { report(nameOnly(s), `Action(${name}, from: "…") is all an Action line holds. What it does is in the JavaScript file.`); continue; }
-      actions.push({ name, from: from.value.value, line: s.line });
+      // needs: mapKey, mapStyle — settings the app gives it in app.glide
+      const asks = s.args.findIndex((a) => a.kind === "NamedArg" && a.name === "needs");
+      const wanted = asks < 0 ? [] : [(s.args[asks] as A.NamedArg).value, ...s.args.slice(asks + 1)];
+      const needs = wanted.flatMap((w) => w.kind === "Ref" && w.path.length === 1 && /^[a-z]\w*$/.test(w.path[0]!) ? [w.path[0]!] : []);
+      if (needs.length !== wanted.length) { report(s.args[asks]!, `needs: lists the settings ${name} takes from app.glide. Each is one word starting with a small letter, like needs: mapKey.`); continue; }
+      if (s.args.length > 2 + wanted.length || s.styles || s.action || s.condition) { report(nameOnly(s), `Action(${name}, from: "…") and needs: are all an Action line holds. What it does is in the JavaScript file.`); continue; }
+      actions.push({ name, from: from.value.value, line: s.line, ...(needs.length ? { needs } : {}) });
       continue;
     }
     const params: string[] = [];

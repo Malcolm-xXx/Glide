@@ -523,7 +523,7 @@ Screen(Home)
     const head = 'supabase: "https://a.supabase.co"\nsupabaseKey: "sb_publishable_x"\nsite is ""\n';
     expect(problems(head + 'Screen(Home)\n  Text(Ask("x"))')).toEqual([expect.stringContaining("so it goes after →")]);
     expect(problems(head + 'Screen(Home)\n  Button("a") → site is Ask(fn)')).toEqual([expect.stringContaining("Ask needs your function's name first")]);
-    expect(problems('site is ""\nScreen(Home)\n  Button("a") → site is Ask("x", link: "y")')).toEqual([expect.stringContaining("asks a Supabase function")]);
+    expect(problems('site is ""\nScreen(Home)\n  Button("a") → site is Ask("x", link: "y")')).toEqual([expect.stringContaining("asks a function on a server")]);
   });
   it("Change(…) and Delete(…) touch the one row with that id, say so when it isn't yours, and a button in a Sheet closes it", async () => {
     const tick = () => new Promise((r) => setTimeout(r, 0));
@@ -679,7 +679,7 @@ Screen(Home)
     expect(problems(head + 'Screen(Home)\n  Text("a") {whole}')).toEqual([expect.stringContaining("whole shows a whole picture")]);
   });
   it("Add and sign-in are checked: they need supabase:, a table name and column: values, and only go after →", () => {
-    expect(problems('Screen(Home)\n  Button("a") → sendCode[email]')).toEqual(expect.arrayContaining([expect.stringContaining("signs people in through Supabase")]));
+    expect(problems('Screen(Home)\n  Button("a") → sendCode[email]')).toEqual(expect.arrayContaining([expect.stringContaining("signs people in")]));
     const head = 'supabase: "https://a.supabase.co"\nsupabaseKey: "sb_publishable_x"\n';
     expect(problems(head + 'Screen(Home)\n  Button("a") → signIn')).toEqual([expect.stringContaining("signIn needs the code")]);
     expect(problems(head + 'Screen(Home)\n  Button("a") → Add("notes")')).toEqual([expect.stringContaining("at least one column")]);

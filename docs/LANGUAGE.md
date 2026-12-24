@@ -481,6 +481,37 @@ Image(logo | "placeholder.png", about: "Your logo") {icon}
 
 `many` picks several pictures and keeps a list of them. `video` takes a video instead of a picture. Each file goes into a folder named after whoever is signed in, so the bucket's rules in Supabase can let people add only to their own folder. Whatever has been added shows under the button, each with a × to take it off.
 
+**A server of your own.** Glide doesn't need Supabase. If you have a server, or a friend who builds them, give its address in `app.glide` instead, and every word above works the same (all but `Upload`, for now):
+
+```
+server: "https://api.example.com"
+
+notes is Data("notes")
+Button("Send") → Add("notes", text: note)
+```
+
+An app uses `supabase:` or `server:`, not both. While you're building, `server: "http://localhost:3000"` reaches a server on your own computer. There's a whole one to copy in [examples/own-server](../examples/own-server/server.mjs).
+
+This part is for whoever writes the server. Everything is JSON:
+
+| In Glide | What the server is sent | What it answers |
+|---|---|---|
+| `Data("notes")` | `GET /notes` | a list of rows, each with an `id` |
+| `Data("notes", where: done, sort: date, newest, first: 5)` | `GET /notes?done=true&sort=date&order=desc&first=5` | the same (it may ignore the extra words: Glide sorts and picks again) |
+| `Add("notes", text: note)` | `POST /notes` with `{ "text": … }` | anything |
+| `Save("profiles", name: n)` | `PUT /profiles` with `{ "name": … }` | anything; it adds this person's row, or changes the one they have |
+| `Change("notes", note.id, done: true)` | `PATCH /notes/7` with `{ "done": true }` | anything |
+| `Delete("notes", note.id)` | `DELETE /notes/7` | anything |
+| `site is Ask("read-manifest", link: link)` | `POST /read-manifest` with `{ "link": … }` | the answer |
+| `sendCode[email]` | `POST /sendCode` with `{ "email": … }` | anything; it emails a code |
+| `signIn[code]` | `POST /signIn` with `{ "email": …, "code": … }` | `{ "token": "…", "user": { "id": "…", "email": "…" } }` |
+| `signOut` | `POST /signOut` | anything |
+
+- Once someone is signed in, every request carries `Authorization: Bearer` and their token. It's only ever sent to this address.
+- To say no in your own words, answer with an error status and `{ "error": "That name is taken." }`. The words show in a Toast. A `401` signs the person out.
+- The server has to let your app's address in (its CORS settings), or the browser blocks it.
+- The server decides who may read and change what. Never trust the app for that: anyone can send requests without it.
+
 ---
 
 ## 7. Lists
@@ -614,7 +645,16 @@ Action(Confetti, from: "plugins/confetti/confetti.js")
 Button("I did it") → Confetti then: Toast("Well done!")
 ```
 
-The file's default export is a function. It's given what's in `( )` (and `{ name: value }` for named values). If it gives back a promise, the chain waits and `catch:` runs if it fails; if it gives back words, they show in a Toast. Used as `→ code is Scan`, whatever it gives back is the answer that's kept, and giving back nothing means they closed it. To say what went wrong, throw an `Error` with plain words. The file must be inside your app's folder. JavaScript actions work in `glide run` and `glide build`, not in the Sandbox. A plugin's JavaScript runs inside your app, so only add plugins you trust, and read the file first.
+The file's default export is a function. It's given what's in `( )` (and `{ name: value }` for named values). If it gives back a promise, the chain waits and `catch:` runs if it fails; if it gives back words, they show in a Toast. Used as `→ code is Scan`, whatever it gives back is the answer that's kept, and giving back nothing means they closed it. To say what went wrong, throw an `Error` with plain words. The file must be inside your app's folder.
+
+**A plugin with settings.** If a plugin needs something from the app, like a map service's public key, name it with `needs:`. The app sets it in `app.glide`, and the function finds it with the named values, last:
+
+```
+Action(Map, from: "plugins/map/map.js", needs: mapKey)      -- in the plugin
+mapKey: "pk_123"                                            -- in app.glide
+```
+
+If it isn't there, Glide says which setting to add. A secret key is refused, because anyone who opens the app could read it. JavaScript actions work in `glide run` and `glide build`, not in the Sandbox. A plugin's JavaScript runs inside your app, so only add plugins you trust, and read the file first.
 
 ---
 

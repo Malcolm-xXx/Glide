@@ -253,7 +253,7 @@ Run `npx glide add <name>` in the app's folder first, or the word won't work. On
 | `print` | `→ Print` prints the screen or saves a PDF |
 | `calendar` | `→ Calendar("Party", on: "31 December", at: "9pm", place: "Lagos")` |
 
-Set up the value first, like `place is empty` or `note is ""`.
+Set up the value first, like `place is empty` or `note is ""`. If Glide says a plugin needs a setting, add it to app.glide, like `mapKey: "pk_123"`.
 
 ## Mistakes to avoid
 

@@ -212,6 +212,7 @@ export function table<T = unknown>(base: string, key: string, name: string, ask:
   if (ask.one) q.set("limit", "1");
   else if (ask.first) q.set("limit", ask.first); // first: 3, the first three rows
   const url = `${rest(base)}/rest/v1/${encodeURIComponent(name)}?${q}`;
+  const mineQ = new URLSearchParams({ ...(ask.where ? { [ask.where]: "true" } : {}), ...(ask.sort ? { sort: ask.sort, order: ask.desc ? "desc" : "asc" } : {}), ...(ask.one || ask.first ? { first: ask.first ?? "1" } : {}) }).toString();
   const value = signal<T | undefined>(undefined), loading = signal(true), failed = signal<string | null>(null);
   let asked = 0, who: string | undefined;
   // Read again when someone signs in or out (the table's rules may show them different rows), and after Add(…).
@@ -223,7 +224,7 @@ export function table<T = unknown>(base: string, key: string, name: string, ask:
       loading.set(true);
       const attempt = (tries: number) => {
         let token: string | undefined;
-        ticket(base, key).then((t) => { token = t; return fetcher(url, { headers: { apikey: key, Accept: "application/json", ...(t ? { Authorization: `Bearer ${t}` } : {}) } }); }).then(
+        ticket(base, key).then((t) => { token = t; if (!key) return toServer(base, "GET", `${encodeURIComponent(name)}${mineQ ? `?${mineQ}` : ""}`, undefined, t).then((v) => fromServer(v, name, ask)); return fetcher(url, { headers: { apikey: key, Accept: "application/json", ...(t ? { Authorization: `Bearer ${t}` } : {}) } }); }).then(
           (v) => { if (mine !== asked) return; value.set(shaped(v, ask) as T); failed.set(null); loading.set(false); freshRows(v); },
           (e) => {
             if (mine !== asked) return;
@@ -231,7 +232,7 @@ export function table<T = unknown>(base: string, key: string, name: string, ask:
             if (token && e instanceof Refused && e.status === 401) return holdSession(null);
             // The connection dropped for a moment (not the server saying no): try again shortly, so one blip doesn't stick.
             if (!(e instanceof Refused) && tries < retryWaits.length) { setTimeout(() => { if (mine === asked) attempt(tries + 1); }, retryWaits[tries]); return; }
-            failed.set(`I couldn't load the ${name} table. Check that it exists, that people are allowed to read it, or your connection.`); loading.set(false); });
+            failed.set(!key ? itsWords(e) || `I couldn't load ${name}. Check that your server is on and lets this app in, or your connection.` : `I couldn't load the ${name} table. Check that it exists, that people are allowed to read it, or your connection.`); loading.set(false); });
       };
       attempt(0);
     });
@@ -239,6 +240,49 @@ export function table<T = unknown>(base: string, key: string, name: string, ask:
   return Object.assign(reader(value, loading), { loading: () => loading(), failed: () => failed() });
 }
 const changes = signal(0);
+
+// ── A server of your own: server: "https://api.example.com" ──
+// The same words, sent as plain requests. Everything below takes an address and a key; with no key, the address is your own server.
+//   Data("notes") GET /notes · Add POST /notes · Save PUT /notes · Change PATCH /notes/7 · Delete DELETE /notes/7 · Ask("tidy") POST /tidy
+//   sendCode POST /sendCode · signIn POST /signIn, which answers { token, user } · signOut POST /signOut
+const toServer = (base: string, method: string, path: string, body?: unknown, token?: string) => fetcher(`${rest(base)}/${path}`, {
+  method, credentials: "omit",
+  headers: { Accept: "application/json", ...(body === undefined ? {} : { "Content-Type": "application/json" }), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+  ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+});
+/** Your server's list, put in order here too, so a server that just sends every row works. */
+const fromServer = (v: unknown, name: string, ask: TableAsk): unknown => {
+  if (ask.one && v && typeof v === "object" && !Array.isArray(v)) return [v];
+  if (!Array.isArray(v)) throw new Refused(200, { error: `Your server didn't send a list for ${name}. It should answer with rows, like [{ "id": 1 }].` });
+  let rows = v as Record<string, unknown>[];
+  if (ask.where) rows = rows.filter((r) => r[ask.where!] === true || r[ask.where!] === 1);
+  if (ask.sort) {
+    const none = (x: unknown) => x === null || x === undefined, by = ask.sort, way = ask.desc ? -1 : 1;
+    rows = [...rows].sort((a, b) => none(a[by]) || none(b[by]) ? Number(none(a[by])) - Number(none(b[by]))
+      : way * (typeof a[by] === "number" && typeof b[by] === "number" ? a[by] - b[by] : String(a[by]) < String(b[by]) ? -1 : String(a[by]) > String(b[by]) ? 1 : 0));
+  }
+  return ask.first ? rows.slice(0, Number(ask.first)) : rows;
+};
+const itsWords = (e: unknown) => { const w = e instanceof Refused && e.body && typeof e.body === "object" ? (e.body as { error?: unknown }).error : undefined; return typeof w === "string" ? w : ""; };
+/** Send something to your server, and say why in plain words if it doesn't work. */
+async function tellServer(base: string, method: string, path: string, body: unknown, doing: string): Promise<unknown> {
+  const t = await ticket(base, "");
+  try {
+    const back = await toServer(base, method, path, body, t);
+    changes.set(changes.peek() + 1);
+    return back;
+  } catch (e) {
+    const { status } = said(e), words = itsWords(e);
+    if (status === 401 && t) { holdSession(null); throw new Error("You've been signed out. Sign in, then try again."); }
+    if (words) throw new Error(words);
+    if (status === 0) throw new Error(`I couldn't ${doing}. Check your connection and try again.`);
+    if (status === 401) throw new Error("Sign in first, then try again.");
+    if (status === 403) throw new Error(`You're not allowed to ${doing}.`);
+    if (status === 404) throw new Error(method === "PATCH" || method === "DELETE" ? "That isn't there any more." : `Your server has nothing at /${path}.`);
+    throw new Error(`I couldn't ${doing}. Try again in a moment.`);
+  }
+}
+const idFor = (id: unknown, doing: string) => { if (id === undefined || id === null || id === "") throw new Error(`I don't know which row to ${doing}. Check the id you gave.`); return encodeURIComponent(String(id)); };
 /** How long to wait before reading a table again after the connection dropped: a few tries, further apart each time. */
 export const retryWaits = [500, 2000, 6000];
 // Back online: read every table again, in case something failed while the connection was down.
@@ -248,7 +292,7 @@ const rest = (base: string) => base.replace(/\/+$/, "");
 // ── Sign-in by email code (Supabase Auth) ────────────────────
 // → sendCode[email] emails a 6-digit code; → signIn[code] checks it. The first time, that makes the account.
 // The session is kept on the phone, so people stay signed in. Glide never sees or stores a password.
-interface Session { access_token: string; refresh_token: string; expires_at: number; user: { id: string; email?: string } }
+interface Session { access_token: string; refresh_token: string; expires_at: number; user: { id: string; email?: string }; at?: string } // at: your own server's address, so a sign-in only ever goes back where it came from
 const SESSION = "glide-session";
 const keptSession = (): Session | null => {
   try { const v = JSON.parse(keep?.getItem(SESSION) ?? "null"); return v && typeof v.access_token === "string" ? v : null; } catch { return null; }
@@ -282,6 +326,7 @@ export async function sendCode(base: string, key: string, email: unknown) {
   if (!looksLikeEmail(to)) throw new Error("That doesn't look like an email address. Check it and try again.");
   // The email's link (if it has one) brings people back to this page, signed in.
   const back = typeof location === "object" && /^https?:/.test(location.protocol) ? `?redirect_to=${encodeURIComponent(location.origin + location.pathname)}` : "";
+  if (!key) { await tellServer(base, "POST", "sendCode", { email: to }, "send a code"); codeFor = to; return; }
   try { await auth(base, key, `otp${back}`, { email: to, create_user: true }); }
   catch (e) {
     const { status, code } = said(e);
@@ -295,8 +340,18 @@ export async function sendCode(base: string, key: string, email: unknown) {
 export async function signIn(base: string, key: string, code: unknown) {
   const token = str(code).replace(/\s+/g, "");
   if (!codeFor) throw new Error("Ask for a code first: type your email and tap to get one.");
-  if (!/^\d{6,10}$/.test(token)) throw new Error("The code is the number in the email. Type it as it is.");
+  if (!(key ? /^\d{6,10}$/ : /^\w{4,12}$/).test(token)) throw new Error("The code is the number in the email. Type it as it is.");
   let s: Session;
+  if (!key) {
+    let got: { token?: unknown; user?: { id?: unknown; email?: unknown } } | null;
+    try { got = await toServer(base, "POST", "signIn", { email: codeFor, code: token }) as typeof got; }
+    catch (e) {
+      if (itsWords(e)) throw new Error(itsWords(e));
+      throw new Error(said(e).status === 0 ? "I couldn't check the code. Check your connection and try again." : "That code didn't work. It may have expired. Ask for a new one.");
+    }
+    if (typeof got?.token !== "string" || !got.token) throw new Error("Your server didn't send a token, so nobody is signed in. signIn should answer { \"token\": \"…\" }.");
+    return holdSession({ access_token: got.token, refresh_token: "", expires_at: 1e11, at: rest(base), user: { id: str(got.user?.id ?? codeFor), email: str(got.user?.email ?? codeFor) } });
+  }
   try { s = await auth(base, key, "verify", { type: "email", email: codeFor, token }) as Session; }
   catch (e) {
     const { status } = said(e);
@@ -326,6 +381,7 @@ function arrived(base: string, key: string) {
 export async function signOut(base: string, key: string) {
   const s = session.peek();
   holdSession(null);
+  if (!key) { if (s && s.at === rest(base)) toServer(base, "POST", "signOut", {}, s.access_token).catch(() => { /* signed out here either way */ }); return; }
   if (s) auth(base, key, "logout", {}, s.access_token).catch(() => { /* signed out here either way */ });
 }
 
@@ -335,6 +391,7 @@ let renewing: Promise<string | undefined> | null = null;
 async function ticket(base: string, key: string): Promise<string | undefined> {
   const s = session.peek();
   if (!s) return undefined;
+  if (s.at !== (key ? undefined : rest(base))) { holdSession(null); return undefined; } // the app's data moved: a sign-in from the old place never goes to the new one
   if (s.expires_at - 60 > Date.now() / 1000) return s.access_token;
   renewing ??= (async () => {
     try {
@@ -349,6 +406,7 @@ async function ticket(base: string, key: string): Promise<string | undefined> {
 
 // ── → Add("table", column: value): a new row. → Save(…): the same, or changes the row already there with that key ──
 export async function addRow(base: string, key: string, name: string, row: Record<string, unknown>, save = false) {
+  if (!key) { await tellServer(base, save ? "PUT" : "POST", encodeURIComponent(name), row, "send that"); return; }
   const t = await ticket(base, key);
   try {
     await fetcher(`${rest(base)}/rest/v1/${encodeURIComponent(name)}`, {
@@ -370,9 +428,11 @@ export async function addRow(base: string, key: string, name: string, row: Recor
 }
 // ── → Change("table", row.id, column: value) and → Delete("table", row.id): the one row with that id ──
 export async function changeRow(base: string, key: string, name: string, id: unknown, row: Record<string, unknown>) {
+  if (!key) { await tellServer(base, "PATCH", `${encodeURIComponent(name)}/${idFor(id, "change")}`, row, "change that"); return; }
   await oneRow(base, key, name, id, "PATCH", row);
 }
 export async function deleteRow(base: string, key: string, name: string, id: unknown) {
+  if (!key) { await tellServer(base, "DELETE", `${encodeURIComponent(name)}/${idFor(id, "delete")}`, undefined, "delete that"); return; }
   await oneRow(base, key, name, id, "DELETE");
 }
 async function oneRow(base: string, key: string, name: string, id: unknown, method: "PATCH" | "DELETE", row?: Record<string, unknown>) {
@@ -404,6 +464,7 @@ async function oneRow(base: string, key: string, name: string, id: unknown, meth
 /** Sends the named values to the function and gives back its answer. A function can explain a failure
  *  by answering { "error": "plain words" }, which becomes the Toast. */
 export async function ask(base: string, key: string, name: string, body: Record<string, unknown>): Promise<unknown> {
+  if (!key) return tellServer(base, "POST", encodeURIComponent(name), body, "do that");
   const t = await ticket(base, key);
   try {
     const back = await fetcher(`${rest(base)}/functions/v1/${encodeURIComponent(name)}`, {

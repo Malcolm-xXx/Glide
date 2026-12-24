@@ -32,6 +32,8 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
   // supabase: and supabaseKey: — where Data("table") reads from
   const conf: Record<string, string> = {};
   for (const s of program.body) if (s.kind === "Setting" && s.value.kind === "Text") conf[s.name] = s.value.value;
+  // server: "https://…" is the other place data can live. It has no key, and that's how the runtime tells them apart.
+  const home = conf.server ? `${q(conf.server)}, ""` : `${q(conf.supabase ?? "")}, ${q(conf.supabaseKey ?? "")}`;
 
   // Names a List or a Screen gives (each today in …), which win over Glide's own words.
   const given = new Set<string>();
@@ -79,7 +81,7 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
             else if (a.kind === "Ref" && a.path.length === 1 && a.path[0] === "one") ask.one = true;
             else if (a.kind === "NamedArg" && a.name === "first" && a.value.kind === "Number") ask.first = String(a.value.value);
           }
-          return `$.table(${q(conf.supabase ?? "")}, ${q(conf.supabaseKey ?? "")}, ${q(src.value)}, ${JSON.stringify(ask)})`;
+          return `$.table(${home}, ${q(src.value)}, ${JSON.stringify(ask)})`;
         }
         return `$.data(${value(src)})`;
       }
@@ -104,7 +106,7 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
 
   // ── Actions (after →) ─────────────────────────────────────
   // Sending a code, signing in and Add(…) wait for the internet, so their whole chain waits too.
-  const where = () => `${q(conf.supabase ?? "")}, ${q(conf.supabaseKey ?? "")}`;
+  const where = () => `${home}`;
   const asks = (a: A.SingleAction): a is A.SetValue & { value: A.Call } => a.kind === "Set" && a.value.kind === "Call" && a.value.name === "Ask";
   const plugged = new Set((program.actions ?? []).map((a) => a.name));
   /** → code is ScanQR, → place is Location("Lagos"): a plugin's answer, kept in a value. */
@@ -118,6 +120,8 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
   const givenTo = (c: A.Call) => {
     const plain = c.args.filter((x) => x.kind !== "NamedArg").map((x) => value(x as A.Expr));
     const named = c.args.filter((x): x is A.NamedArg => x.kind === "NamedArg").map((x) => `${q(x.name)}: ${value(x.value)}`);
+    const needs = program.actions?.find((x) => x.name === c.name)?.needs ?? [];
+    named.unshift(...needs.map((n) => `${q(n)}: ${q(conf[n] ?? "")}`)); // its settings from app.glide, unless the line gives its own
     if (named.length) plain.push(`{ ${named.join(", ")} }`);
     return plain.join(", ");
   };
