@@ -1,15 +1,15 @@
 {
   "name": "@glide-dev/cli",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "type": "module",
   "license": "MIT",
   "bin": {
     "glide": "bin/glide.mjs"
   },
   "dependencies": {
-    "@glide-dev/3d": "^0.1.1",
-    "@glide-dev/flash": "^0.1.1",
-    "@glide-dev/runtime": "^0.1.1",
+    "@glide-dev/3d": "^0.1.2",
+    "@glide-dev/flash": "^0.1.2",
+    "@glide-dev/runtime": "^0.1.2",
     "esbuild": "^0.25.0",
     "vite": "^6.4.6"
   },
