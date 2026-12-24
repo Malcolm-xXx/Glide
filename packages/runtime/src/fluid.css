@@ -704,6 +704,12 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
 #app .g-card.g-side > :first-child .g-list .g-card { padding: 8px 12px; min-height: 0; border-radius: 12px 3px 12px 12px; }
 #app .g-card.g-side > :first-child .g-list .g-card .g-text { font-size: 14px; }
 #app .g-card.g-side > :first-child > .g-text:not(:first-child) { margin-top: 10px; }
+/* A group's name in a side menu, tapped to open it: room for a finger, and a quiet arrow at the end. */
+#app .g-card.g-side > :first-child .g-card.g-across.g-tappable:not(.g-list *) { padding: 7px 0; min-height: 0; }
+#app .g-card.g-side > :first-child :is(.g-card, .g-list, .g-input):not(.g-list *) { flex-shrink: 0; } /* a long menu scrolls; its lines never squash */
+#app .g-card.g-side > :first-child .g-card.g-across.g-tappable:not(.g-list *) .g-text { font-size: 14px; }
+#app .g-card.g-side > :first-child .g-card.g-across.g-tappable:not(.g-list *) > .g-badge { background: none; color: var(--g-muted, inherit); padding: 0 4px; font-size: 16px; line-height: 1; }
+@media (max-width: 899px) { #app .g-card.g-side > :first-child .g-card.g-across.g-tappable:not(.g-list *) { padding: 11px 0; } }
 @media (min-width: 900px) {
   .g-card.g-side { grid-template-columns: 240px minmax(0, 1fr); column-gap: var(--g-space-6); }
   .g-card.g-side > :first-child { position: sticky; top: 84px; max-height: calc(100vh - 110px); overflow-y: auto; overscroll-behavior: contain; }
@@ -1128,7 +1134,7 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
   [data-layout="site"] #app .g-card.g-side { grid-template-columns: 220px minmax(0, 760px); column-gap: 28px; margin-left: -8px; }
   /* a menu beside a List of Cards (search results) uses the whole width */
   [data-layout="site"] #app .g-card.g-side:has(> .g-list) { grid-template-columns: 220px minmax(0, 1fr); }
-  [data-layout="site"] #app .g-card.g-side > :first-child { top: 96px; max-height: calc(78vh - 100px); padding: 0 6px 0 0; border-right: 1px solid rgba(255, 255, 255, .09); border-radius: 0; }
+  [data-layout="site"] #app .g-card.g-side > :first-child { top: 96px; max-height: calc(100vh - 128px); padding: 0 6px 0 0; border-right: 1px solid rgba(255, 255, 255, .09); border-radius: 0; }
 }
 [data-layout="site"] #app .g-card.g-side > :first-child { gap: 2px; }
 [data-layout="site"] #app .g-card.g-side > :first-child > * { flex-shrink: 0; }
