@@ -1174,6 +1174,7 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
   [data-layout="site"] #app > .g-nav.g-nav-top > .g-nav-links { display: flex; justify-content: space-between; order: 1; flex: 0 0 calc(100% + 16px); margin-inline: -8px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
   [data-layout="site"] #app > .g-nav.g-nav-top > .g-nav-links::-webkit-scrollbar { display: none; }
   [data-layout="site"] #app > .g-nav.g-nav-top > .g-nav-links a:not(.g-nav-brand) { flex: none; padding: 0 9px; }
+  [data-layout="site"] #app > .g-nav.g-nav-top > .g-nav-links:has(> a:nth-child(6)) a:not(.g-nav-brand) { padding: 0 4px; } /* six words still fit a phone */
   [data-layout="site"] #app:has(> .g-nav.g-nav-top > .g-nav-end) > div > .g-screen { padding-top: 138px; }
   [data-layout="site"] #app .g-across > .g-card.g-phone { max-width: 100%; }
 }
