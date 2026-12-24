@@ -1,4 +1,4 @@
-// ◈ glide: five commands. create · run · build · add · publish.
+// ◈ glide: six commands. create · run · build · add · ai · publish.
 
 import { existsSync, mkdirSync, writeFileSync, cpSync, readdirSync, readFileSync, renameSync, realpathSync } from "node:fs";
 import { join, resolve, dirname, basename } from "node:path";
@@ -31,6 +31,7 @@ export const HELP = `${teal("◈ glide")}: if you can describe it, you can build
   glide run             open your app, and update it every time you save
   glide build           make the finished app in dist/: installable, works offline
   glide add confetti    add a plugin to your app (glide add on its own lists them)
+  glide ai              teach AI coding tools to write Glide in your app
   glide publish         how to put your app in Drop
 `;
 
@@ -42,6 +43,7 @@ export function create(name: string | undefined, cwd: string): number {
   cpSync(join(CLI, "templates", "starter"), dir, { recursive: true });
   mkdirSync(join(dir, "public"), { recursive: true }); // pictures and fonts go here
   renameSync(join(dir, "gitignore"), join(dir, ".gitignore")); // npm drops files named .gitignore, so the template stores it without the dot
+  writeAiGuide(dir);
   // A package.json, so anyone who gets the folder can npm install, then npm run dev.
   const version = JSON.parse(readFileSync(join(CLI, "package.json"), "utf8")).version;
   writeFileSync(join(dir, "package.json"), JSON.stringify({
@@ -55,6 +57,7 @@ export function create(name: string | undefined, cwd: string): number {
   say(`  screens/Home.glide   the first screen`);
   say(`  screens/Settings.glide`);
   say(`  public/              pictures and fonts: Image("cover.png") reads public/cover.png`);
+  say(`  AGENTS.md            a guide that AI coding tools read, so they can write Glide`);
   say();
   say(`Next: cd ${name}, then ${teal("npm install")} and ${teal("npm run dev")}`);
   return 0;
@@ -244,6 +247,27 @@ export function add(name: string | undefined, dir: string): number {
   return 0;
 }
 
+// ── ai: a guide to Glide where AI coding tools look for one ──
+const GUIDE = /<!-- glide guide: start[^>]*-->[\s\S]*?<!-- glide guide: end -->/;
+/** Puts the guide in AGENTS.md, and points CLAUDE.md to it. Anything else already in those files stays. */
+export function writeAiGuide(dir: string): void {
+  const read = (f: string) => (existsSync(join(dir, f)) ? readFileSync(join(dir, f), "utf8") : "");
+  const guide = `<!-- glide guide: start. glide ai updates this part; write your own notes outside it -->\n${readFileSync(join(CLI, "templates", "AI.md"), "utf8").trim()}\n<!-- glide guide: end -->`;
+  const agents = read("AGENTS.md");
+  writeFileSync(join(dir, "AGENTS.md"), GUIDE.test(agents) ? agents.replace(GUIDE, () => guide) : `${agents.trim() ? `${agents.trimEnd()}\n\n` : ""}${guide}\n`);
+  const claude = read("CLAUDE.md");
+  if (!claude.includes("@AGENTS.md")) writeFileSync(join(dir, "CLAUDE.md"), `${claude.trim() ? `${claude.trimEnd()}\n\n` : ""}@AGENTS.md\n`);
+}
+export function ai(dir: string): number {
+  if (!existsSync(join(dir, "app.glide")) && !existsSync(join(dir, "screens"))) { say(red("This folder isn't a Glide app. Go into your app's folder first, then glide ai.")); return 1; }
+  const had = existsSync(join(dir, "AGENTS.md"));
+  writeAiGuide(dir);
+  say(`${teal("◈")} ${had ? "Updated the Glide guide in" : "Made"} ${teal("AGENTS.md")}. AI coding tools that read it can now write Glide in this app.`);
+  say(`  Your own notes in AGENTS.md and CLAUDE.md are kept. Run glide ai again after you update Glide.`);
+  say(`  Using an AI chat instead? Give it the words in AGENTS.md first.`);
+  return 0;
+}
+
 // ── publish ──────────────────────────────────────────────────
 export function publish(): number {
   say(`${teal("◈")} Three steps put your app in Drop, the store for Glide apps:`);
@@ -262,6 +286,7 @@ export async function main(args: string[], cwd: string): Promise<number> {
     case "build": return build(resolve(cwd, arg && !arg.startsWith("--") ? arg : "."));
     case "preview": return preview(resolve(cwd, arg && !arg.startsWith("--") ? arg : "."), port);
     case "add": return add(arg, cwd);
+    case "ai": return ai(cwd);
     case "publish": return publish();
     case undefined: case "help": case "--help": case "-h": say(HELP); return 0;
     default: say(red(`I don't know "glide ${cmd}".`)); say(HELP); return 1;

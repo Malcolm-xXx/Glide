@@ -13,6 +13,8 @@ npm run preview          # glide preview
 npx glide add confetti
 ```
 
+`glide ai` adds a guide that teaches AI coding tools to write Glide. New apps already have it, and your own notes stay.
+
 `glide publish` tells you how to put your app in Drop. It does not send anything.
 
 Needs Node 20 or newer. [Read more](https://github.com/Malcolm-xXx/Glide#readme). MIT license.

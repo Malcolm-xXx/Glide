@@ -84,6 +84,7 @@ These are real apps, written in Glide. Try them in [Drop](https://drop.glidelang
 | `glide build` | Makes the finished app in `dist/`. It can be installed and works offline |
 | `glide preview` | Opens the finished app, so you can try installing it. Build first |
 | `glide add confetti` | Adds a plugin to your app. `glide add` on its own lists them |
+| `glide ai` | Adds a guide that teaches AI coding tools to write Glide. New apps already have it |
 | `glide publish` | Tells you how to put your app in Drop |
 
 Inside your app's folder, run them like this:
@@ -93,6 +94,7 @@ npm run dev         # glide run
 npm run build       # glide build
 npm run preview     # glide preview
 npx glide add confetti
+npx glide ai
 npx glide publish
 ```
 

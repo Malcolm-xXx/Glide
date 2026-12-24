@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, existsSync, writeFileSync, mkdirSync, readdi
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { inflateSync } from "node:zlib";
-import { create, build, main, ownColor, statusBar, HELP } from "../src/cli";
+import { create, ai, build, main, ownColor, statusBar, HELP } from "../src/cli";
 import { buildProject, glideFiles } from "../src/project";
 import { icon, manifest, serviceWorker, pictureSize, TRY_AGAIN } from "../src/pwa";
 
@@ -390,6 +390,35 @@ describe("glide add: plugins", () => {
     const log = console.log; console.log = (s: string) => said.push(s);
     try { expect(await main(["add", "rockets"], tmp())).toBe(1); } finally { console.log = log; }
     expect(said.join("\n")).toContain("cards, confetti, share");
+  });
+});
+
+describe("glide ai", () => {
+  it("a new app comes with the guide, and CLAUDE.md points to it", async () => {
+    const dir = tmp();
+    await quiet(() => create("a", dir));
+    expect(readFileSync(join(dir, "a", "AGENTS.md"), "utf8")).toContain("# Writing Glide");
+    expect(readFileSync(join(dir, "a", "CLAUDE.md"), "utf8")).toBe("@AGENTS.md\n");
+  });
+  it("adds the guide to an older app and keeps what people wrote, however often it runs", async () => {
+    const dir = tmp();
+    writeFileSync(join(dir, "app.glide"), 'name: "Old"\n');
+    writeFileSync(join(dir, "AGENTS.md"), "My own rules\n");
+    writeFileSync(join(dir, "CLAUDE.md"), "My own notes\n");
+    expect(await quiet(() => ai(dir))).toBe(0);
+    writeFileSync(join(dir, "AGENTS.md"), readFileSync(join(dir, "AGENTS.md"), "utf8").replace("# Writing Glide", "# An older guide") + "\nMore of mine\n");
+    await quiet(() => ai(dir));
+    const agents = readFileSync(join(dir, "AGENTS.md"), "utf8");
+    expect(agents).toMatch(/^My own rules\n/);
+    expect(agents).toMatch(/More of mine\n$/);
+    expect(agents.split("# Writing Glide").length).toBe(2);
+    expect(agents).not.toContain("An older guide");
+    expect(readFileSync(join(dir, "CLAUDE.md"), "utf8")).toBe("My own notes\n\n@AGENTS.md\n");
+  });
+  it("does nothing in a folder that isn't a Glide app", async () => {
+    const dir = tmp();
+    expect(await quiet(() => ai(dir))).toBe(1);
+    expect(readdirSync(dir)).toEqual([]);
   });
 });
 
