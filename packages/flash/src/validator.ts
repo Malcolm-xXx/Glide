@@ -29,7 +29,7 @@ export const MODEL_WORDS = ["spin"];
  *  {live} puts a small glowing dot in the accent color before a Text, for a line that is about right now (today's date),
  *  {initials} makes a Badge of a name a round badge with its first letters, like "TA" for Tola Ade,
  *  {stay} keeps a Sheet open when a Button in it is tapped, for a step before the last ("Email me a code"). */
-export const LAYOUT_WORDS = ["icon", "row", "sticky", "clear", "round", "tiles", "whole", "code", "phone", "drop", "outline", "receipt", "popup", "columns", "orb", "story", "wide", "initials", "stay", "backdrop", "side", "live", "sign"];
+export const LAYOUT_WORDS = ["icon", "row", "sticky", "clear", "round", "tiles", "whole", "code", "phone", "drop", "outline", "receipt", "popup", "columns", "orb", "story", "wide", "initials", "stay", "backdrop", "side", "live", "sign", "copy"];
 export const STYLE_WORDS = [...SIZES, ...COLORS, "bold", "ghost", "private", "money", "clock", "number", "tall", "ring", ...MOTION_WORDS, ...MODEL_WORDS, ...LAYOUT_WORDS];
 export const ANIMATIONS = ["fade", "slide-up", "pop"];
 /** The word: settings inside { }, and the words each one takes. */
@@ -239,6 +239,7 @@ export function validate(program: A.Program): CheckReport {
           if (word === "drop" && !["Card", "Button", "Input", "Badge", "Sheet"].includes(c.name)) report("warning", s, `drop gives a Card, Button, Input, Badge or Sheet a pointed corner, so it does nothing on ${c.name}.`);
           if (word === "outline" && c.name !== "Title") report("warning", s, `outline draws a Title's letters as outlines, so it does nothing on ${c.name}. Put it on a Title.`);
           if (word === "sign" && c.name !== "Badge") report("warning", s, `sign makes a Badge look like a hand-held sign, so it does nothing on ${c.name}. Put it on a Badge.`);
+          if (word === "copy" && c.name !== "Card") report("warning", s, `copy puts a copy icon on a Card, so it does nothing on ${c.name}. Put it on the Card around it.`);
           if (word === "receipt" && c.name !== "Card") report("warning", s, `receipt makes a Card look like a receipt, so it does nothing on ${c.name}. Put it on a Card.`);
           if (word === "popup" && c.name !== "Sheet") report("warning", s, `popup opens a Sheet in the middle of the screen, so it does nothing on ${c.name}. Write → Sheet {popup}.`);
           if ((word === "orb" || word === "story") && c.name !== "Card") report("warning", s, `${word} is a look for a Card, so it does nothing on ${c.name}. Put it on a Card.`);

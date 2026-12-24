@@ -244,6 +244,11 @@ function aboutPlugin(name: string): string[] {
   for (const l of readFileSync(join(folder, file), "utf8").split("\n")) { if (!l.startsWith("--")) break; lines.push(l.replace(/^--\s?/, "")); }
   return lines;
 }
+/** The version written in a plugin's .glide file: -- Version 1.0 */
+function versionIn(folder: string): string {
+  const file = readdirSync(folder).find((f) => f.endsWith(".glide"));
+  return (file && /^--\s*Version (\d+(?:\.\d+)*)/m.exec(readFileSync(join(folder, file), "utf8"))?.[1]) || "";
+}
 export function add(name: string | undefined, dir: string): number {
   const all = existsSync(GALLERY) ? readdirSync(GALLERY).filter((f) => !f.startsWith(".")).sort() : [];
   if (!name) {
@@ -259,7 +264,12 @@ export function add(name: string | undefined, dir: string): number {
   }
   if (!existsSync(join(dir, "app.glide")) && !existsSync(join(dir, "screens"))) { say(red(`This folder isn't a Glide app. Go into your app's folder first, then glide add ${name}.`)); return 1; }
   const into = join(dir, "plugins", name);
-  if (existsSync(into)) { say(`${teal("◈")} ${name} is already in your app, in plugins/${name}.`); return 0; }
+  if (existsSync(into)) {
+    say(`${teal("◈")} ${name} is already in your app, in plugins/${name}.`);
+    const yours = versionIn(into), newest = versionIn(join(GALLERY, name));
+    if (newest && yours !== newest) say(`  Yours is ${yours ? `version ${yours}` : "from before versions"}, and version ${newest} is out. To get it, delete plugins/${name} and add it again. Changes you made in that folder go too, so keep a copy of them.`);
+    return 0;
+  }
   cpSync(join(GALLERY, name), into, { recursive: true });
   say(`${teal("◈")} Added ${teal(name)} to plugins/${name}.`);
   for (const l of aboutPlugin(name)) say(`  ${l}`);

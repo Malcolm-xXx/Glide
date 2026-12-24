@@ -4,4 +4,5 @@
 --   Link("See it on a map", to: place.map)
 -- place.lat and place.lng are the numbers; place.map is a web page with the spot marked.
 -- The place stays in your app. It only goes anywhere if you send it.
+-- Version 1.0
 Action(Location, from: "plugins/location/location.js")

@@ -3,4 +3,5 @@
 --   Button("Save the date") → Calendar(event.name, on: event.date, at: event.time, place: event.place)
 -- on: is a day, like "tomorrow", "31 December" or "2026-12-31". Leave it out for today.
 -- at: is a time, like "9pm" or "21:30". Leave it out for the whole day. An event lasts an hour.
+-- Version 1.0
 Action(Calendar, from: "plugins/calendar/calendar.js")

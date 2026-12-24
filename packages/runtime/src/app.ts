@@ -653,6 +653,7 @@ function sideMenu(side: HTMLElement) {
 }
 export function Card(o: Opts, kids: Node[]) {
   const e = el("div", "g-card", o);
+  if (e.classList.contains("g-copy")) queueMicrotask(() => e.append(copyButton(e)));
   if (e.classList.contains("g-code")) {
     // Card {code}: each Text is a line of Glide, numbered and colored. Text("") is a blank line.
     e.setAttribute("role", "figure");
@@ -686,6 +687,21 @@ export function Card(o: Opts, kids: Node[]) {
     col.append(k);
   });
   return e;
+}
+/** Card {copy}: a copy icon in the corner. It copies the words on the Card, one line for each Title and Text, and shows a tick. */
+function copyButton(card: HTMLElement): HTMLElement {
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "g-copy-button"; b.innerHTML = icons.copy!; b.setAttribute("aria-label", "Copy");
+  b.addEventListener("keydown", (ev) => ev.stopPropagation()); // Enter copies; it doesn't also open a Card you can tap
+  b.addEventListener("click", async (ev) => {
+    ev.stopPropagation();
+    const words = [...card.querySelectorAll<HTMLElement>(".g-text, .g-title")].map((t) => t.textContent ?? "").join("\n");
+    try { await navigator.clipboard.writeText(words); }
+    catch { toast("This browser didn't let the app copy. Select the words and copy them yourself."); return; }
+    b.innerHTML = icons.tick!; b.setAttribute("aria-label", "Copied");
+    setTimeout(() => { b.innerHTML = icons.copy!; b.setAttribute("aria-label", "Copy"); }, 1600);
+  });
+  return b;
 }
 /** A line of Glide, colored: "text", Components(, {styles}, → and the words that read as a sentence. */
 const GLIDE_WORDS = new Set(["is", "if", "not", "and", "or", "has", "then", "catch", "each", "in", "of"]);

@@ -538,8 +538,16 @@
 .g-card.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace; font-size: 14px; line-height: 1.75; gap: 0; counter-reset: g-line; overflow-x: auto; padding: var(--g-space-4) var(--g-space-4) var(--g-space-4) 0; }
 .g-card.g-code > .g-badge { margin: 0 0 var(--g-space-3) var(--g-space-4); align-self: flex-start; font-family: inherit; }
 .g-card.g-code > .g-text, .g-card.g-code > [data-when] > .g-text { counter-increment: g-line; display: grid; grid-template-columns: 3.2em 1fr; min-height: 1.75em; margin: 0; color: var(--g-text); font-size: inherit; line-height: inherit; }
+/* Card {copy}: a copy icon in the corner, with room kept for it */
+#app .g-card.g-copy { position: relative; }
+#app .g-card.g-copy.g-copy.g-copy.g-copy.g-copy { padding-right: 52px; }
+.g-copy-button { position: absolute; top: 6px; right: 6px; width: 40px; height: 40px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--g-muted); cursor: pointer; }
+.g-copy-button svg { width: 18px; height: 18px; }
+.g-copy-button:hover { color: var(--g-text); background: var(--g-line); }
+.g-copy-button:focus-visible { outline: none; color: var(--g-text); box-shadow: var(--g-focus); }
 /* lines of code from a List sit together, with no lines ruled between them */
 #app .g-card.g-code .g-list.g-list li { border-top: 0; padding: 0; }
+#app .g-card.g-code .g-list .g-text { min-height: 1.75em; }
 .g-code-line { white-space: pre-wrap; overflow-wrap: anywhere; padding-left: 2.5em; text-indent: -2.5em; }
 .g-card.g-code > .g-text::before, .g-card.g-code > [data-when] > .g-text::before { content: counter(g-line); padding-right: 1.2em; text-align: right; color: var(--g-muted); opacity: .55; user-select: none; }
 .g-code-text { color: #f5c26b; }

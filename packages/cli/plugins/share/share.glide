@@ -2,4 +2,5 @@
 --   Button("Share") → Share("Water keeps count of your glasses", "https://water.example")
 --   Button("Tell a friend") → Share(app.name, app.link)
 -- Where there's no share sheet (most computers), it copies the link and says so.
+-- Version 1.0
 Action(Share, from: "plugins/share/share.js")

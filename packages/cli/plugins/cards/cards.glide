@@ -2,6 +2,7 @@
 --   Stat(8, "glasses today")
 --   Quote("Mantas don't flap. They glide.", "Ray")
 --   Tip("Drink a glass when you wake up.")
+-- Version 1.0
 
 Part(Stat, number, label)
   Card {clear}

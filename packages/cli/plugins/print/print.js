@@ -4,7 +4,7 @@ const PAPER = `@media print {
   :root, body, #app, #app * { color: #111 !important; text-shadow: none !important; }
   html, body, #app, .g-screen { background: #fff !important; min-height: 0 !important; }
   body::before, body::after, #app::before, #app::after, .g-screen::before, .g-screen::after { display: none !important; }
-  .g-nav, .g-button, .g-toast, .g-install { display: none !important; }
+  .g-nav, .g-button, .g-copy-button, .g-toast, .g-install { display: none !important; }
   .g-screen { padding: 0 !important; }
   .g-card { background: #fff !important; border: 1px solid #ccc !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; break-inside: avoid; }
   .g-card.g-clear { border: 0 !important; }

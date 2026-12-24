@@ -2,4 +2,5 @@
 --   Button("I did it") → Confetti
 --   Button("Done") → Confetti then: Toast("All done!")
 -- Phones set to reduce motion skip the burst.
+-- Version 1.0
 Action(Confetti, from: "plugins/confetti/confetti.js")

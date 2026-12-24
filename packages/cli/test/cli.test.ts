@@ -416,6 +416,22 @@ describe("glide add: plugins", () => {
     writeFileSync(join(app, "screens", "Home.glide"), 'Screen(Home)\n  Hello\n');
     expect(buildProject(app).problems[0]!.message).toBe("screens/Home.glide, line 2: Hello needs a who, like Hello(who).");
   });
+  it("glide add says when a newer version of a plugin is out", async () => {
+    const app = tmp();
+    mkdirSync(join(app, "screens"));
+    const said: string[] = [], log = console.log;
+    console.log = (...a: unknown[]) => { said.push(a.join(" ")); };
+    try {
+      expect(await main(["add", "listen"], app)).toBe(0);
+      said.length = 0;
+      expect(await main(["add", "listen"], app)).toBe(0);
+      expect(said.join("\n")).not.toContain("is out");
+      const file = join(app, "plugins", "listen", "listen.glide");
+      writeFileSync(file, readFileSync(file, "utf8").replace(/Version \d+(\.\d+)*/, "Version 0.9"));
+      expect(await main(["add", "listen"], app)).toBe(0);
+      expect(said.join("\n")).toMatch(/Yours is version 0\.9, and version \d+\.\d+ is out/);
+    } finally { console.log = log; }
+  });
   it("an unknown plugin lists the ones there are", async () => {
     const said: string[] = [];
     const log = console.log; console.log = (s: string) => said.push(s);

@@ -72,6 +72,19 @@ List(each x in things)
     expect([...card.children].map((c) => c.className.split(" ")[0] || (c as HTMLElement).dataset.part)).toEqual(["g-badge", "g-col", "g-button", "Badge"]);
     expect(card.querySelector(".g-col")!.querySelectorAll(".g-title, .g-text, .g-badge, .g-stars").length).toBe(4);
   });
+  it("Card {copy} copies the words on it, and doesn't open a Card around it", async () => {
+    const { phone } = run('Screen(Home)\n  Card → /more\n    Card {code, copy}\n      Text("npm install")\n      Text("npm run dev")\nScreen(More)\n  Title("More")');
+    let copied = "";
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (t: string) => { copied = t; } } });
+    await Promise.resolve();
+    const b = phone.querySelector<HTMLButtonElement>(".g-copy .g-copy-button")!;
+    expect(b.getAttribute("aria-label")).toBe("Copy");
+    b.click();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(copied).toBe("npm install\nnpm run dev");
+    expect(b.getAttribute("aria-label")).toBe("Copied");
+    expect(phone.textContent).not.toContain("More");
+  });
   it("Card {code} numbers and colors lines of Glide; {phone} and Cards side by side", () => {
     const { phone } = run('Card {row, clear}\n  Card {code}\n    Text("Title(\\"Water\\") {huge}")\n    Text("")\n    Text("  Card if glasses is 8")\n  Card {phone}\n    Title("Water")');
     const code = phone.querySelector(".g-card.g-code")!;

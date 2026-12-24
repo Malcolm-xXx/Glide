@@ -2,4 +2,5 @@
 --   Button("Read it to me") → Speak("Time for a glass of water")
 --   Button("Stop") → Speak("")
 -- What comes after then: waits until it has finished talking.
+-- Version 1.0
 Action(Speak, from: "plugins/speak/speak.js")

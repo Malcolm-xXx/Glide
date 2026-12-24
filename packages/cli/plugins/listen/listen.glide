@@ -4,4 +4,5 @@
 --   Text(note)
 -- It stops by itself when they stop talking. It works in Chrome, Edge and Safari; other browsers say they can't.
 -- To turn speech into words, some browsers send the sound to the company that makes them.
+-- Version 1.0
 Action(Listen, from: "plugins/listen/listen.js")
