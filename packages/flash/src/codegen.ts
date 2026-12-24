@@ -29,9 +29,10 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
   const dev = options.dev ?? false;
   const out: string[] = [];
   const signals = new Map<string, string>(); // name → initial code
-  // supabase: and supabaseKey: — where Data("table") reads from
+  // supabase: and supabaseKey: — where Data("table") reads from. Supabase's own Copy button adds /rest/v1/ to the address, so that comes off.
   const conf: Record<string, string> = {};
   for (const s of program.body) if (s.kind === "Setting" && s.value.kind === "Text") conf[s.name] = s.value.value;
+  if (conf.supabase) conf.supabase = conf.supabase.replace(/(\/rest\/v1)?\/*$/, "");
   // server: "https://…" is the other place data can live. It has no key, and that's how the runtime tells them apart.
   const home = conf.server ? `${q(conf.server)}, ""` : `${q(conf.supabase ?? "")}, ${q(conf.supabaseKey ?? "")}`;
 
@@ -442,7 +443,7 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
   const within: Record<string, string> = {};
   let open: { name: string; parts: string[] } | null = null;
   for (const s of program.body) {
-    if (s.kind === "Setting") { if (s.value.kind === "Text") settings[s.name] = s.value.value; else if (s.value.kind === "Ref") settings[s.name] = s.value.path.join("."); continue; }
+    if (s.kind === "Setting") { if (s.value.kind === "Text") settings[s.name] = conf[s.name] ?? s.value.value; else if (s.value.kind === "Ref") settings[s.name] = s.value.path.join("."); continue; }
     if (s.kind === "State" || s.kind === "Rule") continue;
     if (s.kind === "Call" && s.name === "Screen") {
       const first = s.args[0];

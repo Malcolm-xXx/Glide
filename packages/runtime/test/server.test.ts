@@ -99,6 +99,13 @@ Screen(Home)
     await until(() => !bad.loading());
     expect(bad.failed()).toContain("didn't send a list for things");
   });
+  it("a Supabase address works just as Supabase's Copy button gives it", () => {
+    for (const end of ["", "/", "/rest/v1", "/rest/v1/"]) {
+      const { code } = compile(`supabase: "https://abcd.supabase.co${end}"\nsupabaseKey: "sb_publishable_x"\nnotes is Data("notes")\nScreen(Home)\n  Text(notes.count)`);
+      expect(code).toContain('"https://abcd.supabase.co", "sb_publishable_x"');
+      expect(code).toContain('"supabase":"https://abcd.supabase.co"'); // where an email's sign-in link is finished
+    }
+  });
   it("the settings are checked in plain words", () => {
     const page = '\nScreen(Home)\n  Text("a")';
     expect(problems(`server: "https://api.example.com/v1"${page}`)).toEqual([]);
