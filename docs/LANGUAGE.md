@@ -586,9 +586,25 @@ Screen(Home)
 glide add confetti      → Confetti: a burst of colored paper
 glide add share         → Share("words", "link"): the phone's share sheet (or copies the link)
 glide add cards         Stat(8, "glasses today"), Quote("words", "who"), Tip("words")
+glide add location      → place is Location: where the person is, as place.lat, place.lng and place.map
+glide add listen        → note is Listen: turns what someone says into words (Chrome, Edge and Safari)
+glide add speak         → Speak("words"): reads the words out loud; Speak("") stops
+glide add print         → Print: prints the screen, or saves it as a PDF
+glide add calendar      → Calendar("Party", on: "31 December", at: "9pm", place: "Lagos"): an event for their calendar
 ```
 
 `glide add` on its own lists them. A plugin is just a folder: open its `.glide` file to see how it's made, and change it if you like.
+
+**Plugins that answer.** Some plugins find something out. Keep the answer in a value, and use it like any other:
+
+```
+place is empty
+
+Button("Where am I?") → place is Location then: Toast("Found you")
+Link("See it on a map", to: place.map)
+```
+
+If the person closes it without answering, the value stays as it was and nothing after `then:` runs. If it can't work (they said no to the microphone, say), a Toast says why, or `catch:` runs. A plugin's name on its own after `is` means its answer, so if you only want the word, put it in quotes: `tab is "Location"`.
 
 **Actions in JavaScript.** For things plain Glide can't do yet, a plugin can bring an action written in JavaScript:
 
@@ -597,7 +613,7 @@ Action(Confetti, from: "plugins/confetti/confetti.js")
 Button("I did it") → Confetti then: Toast("Well done!")
 ```
 
-The file's default export is a function. It's given what's in `( )` (and `{ name: value }` for named values). If it gives back a promise, the chain waits and `catch:` runs if it fails; if it gives back words, they show in a Toast. The file must be inside your app's folder. JavaScript actions work in `glide run` and `glide build`, not in the Sandbox. A plugin's JavaScript runs inside your app, so only add plugins you trust, and read the file first.
+The file's default export is a function. It's given what's in `( )` (and `{ name: value }` for named values). If it gives back a promise, the chain waits and `catch:` runs if it fails; if it gives back words, they show in a Toast. Used as `→ code is Scan`, whatever it gives back is the answer that's kept, and giving back nothing means they closed it. To say what went wrong, throw an `Error` with plain words. The file must be inside your app's folder. JavaScript actions work in `glide run` and `glide build`, not in the Sandbox. A plugin's JavaScript runs inside your app, so only add plugins you trust, and read the file first.
 
 ---
 

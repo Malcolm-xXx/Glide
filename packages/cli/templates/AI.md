@@ -238,6 +238,23 @@ Screen(Home)
   Weather(city: "Oslo", sky: "Rain")
 ```
 
+## Plugins
+
+Run `npx glide add <name>` in the app's folder first, or the word won't work. Only these exist: don't make up others.
+
+| Add | What you can write |
+|---|---|
+| `confetti` | `→ Confetti` |
+| `share` | `→ Share("words", "link")` |
+| `cards` | `Stat(8, "glasses today")`, `Quote("words", "who")`, `Tip("words")` |
+| `location` | `→ place is Location`, then `place.lat`, `place.lng`, and `place.map` for a Link |
+| `listen` | `→ note is Listen`, what they said as words |
+| `speak` | `→ Speak("words")` reads out loud, `→ Speak("")` stops |
+| `print` | `→ Print` prints the screen or saves a PDF |
+| `calendar` | `→ Calendar("Party", on: "31 December", at: "9pm", place: "Lagos")` |
+
+Set up the value first, like `place is empty` or `note is ""`.
+
 ## Mistakes to avoid
 
 | Not this | This |

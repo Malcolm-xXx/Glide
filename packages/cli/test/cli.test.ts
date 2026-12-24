@@ -420,7 +420,54 @@ describe("glide add: plugins", () => {
     const said: string[] = [];
     const log = console.log; console.log = (s: string) => said.push(s);
     try { expect(await main(["add", "rockets"], tmp())).toBe(1); } finally { console.log = log; }
-    expect(said.join("\n")).toContain("cards, confetti, share");
+    expect(said.join("\n")).toContain("calendar, cards, confetti, listen, location, print, share, speak");
+  });
+  it("every plugin says what it does, and the lines it shows work", async () => {
+    const dir = tmp();
+    await quiet(() => create("a", dir));
+    const app = join(dir, "a");
+    const all = ["calendar", "listen", "location", "print", "speak"];
+    for (const p of all) {
+      expect(await quiet(() => main(["add", p], app))).toBe(0);
+      expect(readFileSync(join(app, "plugins", p, `${p}.glide`), "utf8")).toMatch(new RegExp(`^-- ${p}: `, "i"));
+    }
+    writeFileSync(join(app, "screens", "Home.glide"), `place is empty
+note is ""
+Screen(Home)
+  Button("Where am I?") → place is Location
+  Link("See it on a map", to: place.map)
+  Button("Speak a note") → note is Listen then: Speak(note)
+  Button("Stop") → Speak("")
+  Button("Print") → Print
+  Button("Add to my calendar") → Calendar("Party", on: "31 December", at: "9pm", place: "Lagos")
+`);
+    expect(buildProject(app).problems.filter((p) => p.level === "error")).toEqual([]);
+  });
+});
+
+describe("The Calendar plugin", () => {
+  const now = new Date(2026, 11, 24, 15, 0);
+  const event = async (name: string, details: object) => (await import("../plugins/calendar/calendar.js" as string)).eventFile(name, details, now) as string;
+  it("reads days and times the way people write them", async () => {
+    const starts = async (d: object) => /DTSTART[^:]*:(\S+)/.exec(await event("Party", d))![1];
+    expect(await starts({ on: "31 December", at: "9pm" })).toBe("20261231T210000");
+    expect(await starts({ on: "December 31st, 2027", at: "21:30" })).toBe("20271231T213000");
+    expect(await starts({ on: "2026-12-31", at: "12am" })).toBe("20261231T000000");
+    expect(await starts({ on: "tomorrow" })).toBe("20261225");
+    expect(await starts({ on: "3 Jan" })).toBe("20270103"); // already gone this year: the next one
+    expect(await starts({})).toBe("20261224");
+  });
+  it("an event late at night ends the next day", async () => {
+    expect(await event("Party", { on: "31 December", at: "11:30pm" })).toContain("DTEND:20270101T003000");
+  });
+  it("keeps names whole and can't be tricked into adding lines", async () => {
+    const e = await event("Tea, cake; fun\nBEGIN:VALARM", { place: "Lagos, Yaba" });
+    expect(e).toContain("SUMMARY:Tea\\, cake\\; fun\\nBEGIN:VALARM\r\n");
+    expect(e).toContain("LOCATION:Lagos\\, Yaba\r\n");
+  });
+  it("says which day or time it can't read", async () => {
+    await expect(event("Party", { on: "31 February" })).rejects.toThrow(`I can't read the day "31 February"`);
+    await expect(event("Party", { at: "late" })).rejects.toThrow(`I can't read the time "late"`);
   });
 });
 

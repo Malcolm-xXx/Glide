@@ -1,0 +1,5 @@
+-- Speak: reads words out loud, in the phone's own voice.
+--   Button("Read it to me") → Speak("Time for a glass of water")
+--   Button("Stop") → Speak("")
+-- What comes after then: waits until it has finished talking.
+Action(Speak, from: "plugins/speak/speak.js")

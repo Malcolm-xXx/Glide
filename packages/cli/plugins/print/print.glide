@@ -1,0 +1,4 @@
+-- Print: prints the screen that's showing, or saves it as a PDF.
+--   Button("Print") → Print
+-- The paper is white with dark words, and leaves out the Nav and the buttons.
+Action(Print, from: "plugins/print/print.js")

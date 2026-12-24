@@ -90,6 +90,11 @@ describe("Plugin actions: Action(Name, from: \"….js\")", () => {
     expect(phone.querySelector(".g-text")!.textContent).toBe("calm");
     expect(document.body.textContent).not.toMatch(/Never said|Nor this/);
   });
+  it("asking an empty value for a part that JavaScript also has a word for gives nothing", () => {
+    const phone = run('place is empty\nspot is ""\nLink("Map", to: place.map)\nLink("Open", to: spot.link)\nText(place.filter "none")');
+    expect([...phone.querySelectorAll<HTMLElement>(".g-link")].map((l) => l.hidden)).toEqual([true, true]);
+    expect(phone.querySelector(".g-text")!.textContent).toBe("none");
+  });
   it("a label is still a label, and a plugin that isn't there says how to add it", () => {
     const phone = run('tab is Home\nText(tab)\nButton("Go") → tab is Work');
     phone.querySelector<HTMLElement>(".g-button")!.click();

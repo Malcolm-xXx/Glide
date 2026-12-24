@@ -13,7 +13,12 @@ export interface Opts { line?: number; cls?: string[]; style?: Record<string, st
 const empty = (v: unknown) => v === undefined || v === null || v === "";
 /** app.name, safely: missing parts give undefined, never a crash. A list's .count is how many it holds. */
 export const at = (v: unknown, path: string[]) =>
-  path.reduce<unknown>((o, k) => (o === null || o === undefined ? undefined : Array.isArray(o) && k === "count" ? o.length : (o as Record<string, unknown>)[k]), v);
+  path.reduce<unknown>((o, k) => {
+    if (o === null || o === undefined) return undefined;
+    if (Array.isArray(o) && k === "count") return o.length;
+    const part = (o as Record<string, unknown>)[k];
+    return typeof part === "function" ? undefined : part; // place.map on an empty list is JavaScript's own map, not yours
+  }, v);
 /** Turn a value into text for the screen. Missing values show as nothing. */
 export const str = (v: unknown): string => (empty(v) ? "" : Array.isArray(v) ? `${v.length}` : String(v));
 /** `a | b`: use b when a is missing (an empty list counts as missing). */
