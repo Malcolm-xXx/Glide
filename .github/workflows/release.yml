@@ -1,7 +1,7 @@
 name: Release
 
 # Puts a new version of Glide on npm. It only does something when the version number in packages/ is new,
-# and only after every test passes. npm trusts this file by name, so no password or token is kept here.
+# and only after the tests pass on Linux and Windows. npm trusts this file by name, so no password or token is kept here.
 on:
   push:
     branches: [master]
@@ -32,6 +32,9 @@ jobs:
     needs: check
     if: needs.check.outputs.new == 'true'
     uses: ./.github/workflows/test.yml
+    # A Mac can take a long time to come free, so a release doesn't wait for one. The Test workflow still tests on Mac.
+    with:
+      systems: '["ubuntu-latest", "windows-latest"]'
 
   publish:
     needs: [check, test]
