@@ -7,7 +7,6 @@ import { compile, COMPONENTS } from "@glide-dev/flash";
 
 /** Where shared plugins live: a public list, and the files of each plugin. Every one was read and let in by Glide's own people. */
 const SHARED = "https://raw.githubusercontent.com/Malcolm-xXx/glide-plugins";
-export const SHARE_AT = "https://github.com/Malcolm-xXx/glide-plugins";
 const NAME = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/, FILE = /^[a-z0-9][a-z0-9-]*\.(glide|js|md)$/;
 const BIG = 100_000;
 /** good-morning → GoodMorning */

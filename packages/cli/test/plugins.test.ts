@@ -29,6 +29,12 @@ describe("glide plugin new", () => {
     const made = await import(`data:text/javascript,${encodeURIComponent(readFileSync(join(dir, "plugins/good-morning/good-morning.js"), "utf8"))}`);
     expect(made.default("Ada")).toBe("Hello, Ada!");
   });
+  it("a plugin file that's been emptied gets a plain explanation", async () => {
+    const dir = app();
+    await heard(() => main(["plugin", "new", "wave"], dir));
+    writeFileSync(join(dir, "plugins/wave/wave.js"), "function wave() {}\n");
+    expect(buildProject(dir).problems.map((p) => p.message)).toEqual([expect.stringContaining("plugins/wave/wave.js: this file doesn't say what Wave does. Start its function with export default")]);
+  });
   it("says what's wrong with a name, and never writes over a plugin", async () => {
     const dir = app();
     for (const [name, says] of [["card", "already one of Glide's own words"], ["../up", "small letters"], ["listen", "already has a plugin"], [undefined, "Give your plugin a name"]] as const) {

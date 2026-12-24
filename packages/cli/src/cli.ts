@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 import { glide } from "./plugin";
 import { buildProject } from "./project";
-import { badName, checkPlugin, getShared, readPlugin, SHARE_AT, sharedPlugins, starterPlugin, takenOut } from "./plugins";
+import { badName, checkPlugin, getShared, readPlugin, sharedPlugins, starterPlugin, takenOut } from "./plugins";
 import { addPwa, COLORS, TRY_AGAIN } from "./pwa";
 
 /** The CLI's own folder (its code runs from src/, .cache/ or dist/, one level down). */
@@ -327,8 +327,7 @@ export function plugin(what: string | undefined, name: string | undefined, dir: 
   if (wrong.length) { say(red(`${name} isn't ready to share yet:`)); for (const w of wrong) say(`  ${w}`); return 1; }
   say(`${teal("◈")} ${name} is ready to share.`);
   for (const k of know) say(`  ${k}`);
-  say(`  To put it in Glide's list, send the plugins/${name} folder as a pull request to ${SHARE_AT}`);
-  say(`  Someone reads the code before it goes in.`);
+  say(`  To share it, give someone the plugins/${name} folder. They put it in their own app's plugins folder.`);
   return 0;
 }
 

@@ -16,7 +16,7 @@ Screen(Home)
   Card if signedIn
     Text("Signed in as " me.email) {gray}
     Input(words, hint: "What happened today?")
-    Button("Add") → Add("diary", text: words, done: false) then: words is ""
+    Button("Add") → Add("diary", text: words, done: false) then: words is "" if words is not ""
   List(each note in diary) if signedIn
     Card
       Title(note.text) {normal}

@@ -73,6 +73,11 @@ export function buildProject(dir: string, dev = false): Built {
     else if (s.width !== s.height) problems.push({ level: "warning", message: `app.glide: your logo is ${s.width} by ${s.height}. Logos need to be square, like 512 by 512, or phones squash them.` });
     else if (s.width < 512) problems.push({ level: "warning", message: `app.glide: your logo is ${s.width} by ${s.height}. Make it at least 512 by 512 so it stays sharp on big screens.` });
   }
+  for (const a of r.program?.actions ?? []) {
+    const file = join(dir, a.from);
+    if (existsSync(file) && !/\bexport\s+default\b|\bexport\s*\{[^}]*\bdefault\b/.test(readFileSync(file, "utf8")))
+      problems.push({ level: "error", message: `${a.from}: this file doesn't say what ${a.name} does. Start its function with export default, like export default function ${a.name[0]!.toLowerCase()}${a.name.slice(1)}() {` });
+  }
   for (const m of models(r.program)) {
     const at = `${where(m.line)}:`;
     const file = join(dir, "public", m.src.split("?")[0]!);
