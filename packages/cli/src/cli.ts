@@ -45,12 +45,11 @@ export function create(name: string | undefined, cwd: string): number {
   renameSync(join(dir, "gitignore"), join(dir, ".gitignore")); // npm drops files named .gitignore, so the template stores it without the dot
   writeAiGuide(dir);
   // A package.json, so anyone who gets the folder can npm install, then npm run dev.
-  const version = JSON.parse(readFileSync(join(CLI, "package.json"), "utf8")).version;
   writeFileSync(join(dir, "package.json"), JSON.stringify({
     name: basename(dir).toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "") || "my-glide-app",
     private: true,
     scripts: { dev: "glide run", build: "glide build", preview: "glide preview" },
-    devDependencies: { "@glide-dev/cli": `^${version}` },
+    devDependencies: { "@glide-dev/cli": `^${version()}` },
   }, null, 2) + "\n");
   say(`${teal("◈")} Made ${teal(basename(dir))}.`);
   say(`  app.glide            your app's name, theme and Nav`);
@@ -176,6 +175,7 @@ function report(problems: { level: string; message: string }[]) {
 // ── run ──────────────────────────────────────────────────────
 export async function run(dir: string, port = 5180): Promise<number> {
   if (!existsSync(dir)) { say(red(`There's no folder ${dir}.`)); return 1; }
+  refreshAiGuide(dir);
   const { createServer } = await import("vite");
   const { config, problems, settings } = viteConfig(dir, true);
   report(problems);
@@ -190,6 +190,7 @@ export async function run(dir: string, port = 5180): Promise<number> {
 export async function build(dir: string): Promise<number> {
   if (!existsSync(dir)) { say(red(`There's no folder ${dir}.`)); return 1; }
   dir = realpathSync.native(dir);
+  refreshAiGuide(dir);
   const { config, problems, settings } = viteConfig(dir, false);
   report(problems);
   if (problems.some((p) => p.level === "error")) { say(red("Fix the mistakes above, then build again.")); return 1; }
@@ -248,22 +249,34 @@ export function add(name: string | undefined, dir: string): number {
 }
 
 // ── ai: a guide to Glide where AI coding tools look for one ──
-const GUIDE = /<!-- glide guide: start[^>]*-->[\s\S]*?<!-- glide guide: end -->/;
+const GUIDE = /<!-- glide guide: start(?: (\d+\.\d+\.\d+))?[^>]*-->[\s\S]*?<!-- glide guide: end -->/;
+const version = (): string => JSON.parse(readFileSync(join(CLI, "package.json"), "utf8")).version;
 /** Puts the guide in AGENTS.md, and points CLAUDE.md to it. Anything else already in those files stays. */
 export function writeAiGuide(dir: string): void {
   const read = (f: string) => (existsSync(join(dir, f)) ? readFileSync(join(dir, f), "utf8") : "");
-  const guide = `<!-- glide guide: start. glide ai updates this part; write your own notes outside it -->\n${readFileSync(join(CLI, "templates", "AI.md"), "utf8").trim()}\n<!-- glide guide: end -->`;
+  const guide = `<!-- glide guide: start ${version()}. Glide updates this part; write your own notes outside it -->\n${readFileSync(join(CLI, "templates", "AI.md"), "utf8").trim()}\n<!-- glide guide: end -->`;
   const agents = read("AGENTS.md");
   writeFileSync(join(dir, "AGENTS.md"), GUIDE.test(agents) ? agents.replace(GUIDE, () => guide) : `${agents.trim() ? `${agents.trimEnd()}\n\n` : ""}${guide}\n`);
   const claude = read("CLAUDE.md");
   if (!claude.includes("@AGENTS.md")) writeFileSync(join(dir, "CLAUDE.md"), `${claude.trim() ? `${claude.trimEnd()}\n\n` : ""}@AGENTS.md\n`);
+}
+/** After Glide is updated, run and build bring the app's guide up to date too. An app with no guide,
+ *  or with one from a newer Glide (someone else's on the team), is left alone. */
+export function refreshAiGuide(dir: string): void {
+  const file = join(dir, "AGENTS.md");
+  try {
+    const had = existsSync(file) && GUIDE.exec(readFileSync(file, "utf8"));
+    if (!had || (had[1] && had[1].localeCompare(version(), "en", { numeric: true }) >= 0)) return;
+    writeAiGuide(dir);
+    say(`${teal("◈")} Updated the Glide guide in ${teal("AGENTS.md")} to match your Glide.`);
+  } catch { /* a guide that can't be written never stops the app */ }
 }
 export function ai(dir: string): number {
   if (!existsSync(join(dir, "app.glide")) && !existsSync(join(dir, "screens"))) { say(red("This folder isn't a Glide app. Go into your app's folder first, then glide ai.")); return 1; }
   const had = existsSync(join(dir, "AGENTS.md"));
   writeAiGuide(dir);
   say(`${teal("◈")} ${had ? "Updated the Glide guide in" : "Made"} ${teal("AGENTS.md")}. AI coding tools that read it can now write Glide in this app.`);
-  say(`  Your own notes in AGENTS.md and CLAUDE.md are kept. Run glide ai again after you update Glide.`);
+  say(`  Your own notes in AGENTS.md and CLAUDE.md are kept. After you update Glide, npm run dev and npm run build update the guide too.`);
   say(`  Using an AI chat instead? Give it the words in AGENTS.md first.`);
   return 0;
 }

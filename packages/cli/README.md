@@ -13,7 +13,7 @@ npm run preview          # glide preview
 npx glide add confetti
 ```
 
-`glide ai` adds a guide that teaches AI coding tools to write Glide. New apps already have it, and your own notes stay.
+`glide ai` adds a guide that teaches AI coding tools to write Glide. New apps already have it, and your own notes stay. After you update Glide, `npm run dev` and `npm run build` update the guide too.
 
 `glide publish` tells you how to put your app in Drop. It does not send anything.
 

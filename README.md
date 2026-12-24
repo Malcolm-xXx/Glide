@@ -98,6 +98,8 @@ npx glide ai
 npx glide publish
 ```
 
+The guide for AI tools stays up to date: after you update Glide, `npm run dev` and `npm run build` update the guide too.
+
 `glide publish` shows the steps. It does not send anything. To put your app online, copy the files in `dist/` to any web host.
 
 ## What is in this repo

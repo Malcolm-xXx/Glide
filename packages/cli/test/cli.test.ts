@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, existsSync, writeFileSync, mkdirSync, readdi
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { inflateSync } from "node:zlib";
-import { create, ai, build, main, ownColor, statusBar, HELP } from "../src/cli";
+import { refreshAiGuide, writeAiGuide, create, ai, build, main, ownColor, statusBar, HELP } from "../src/cli";
 import { buildProject, glideFiles } from "../src/project";
 import { icon, manifest, serviceWorker, pictureSize, TRY_AGAIN } from "../src/pwa";
 
@@ -414,6 +414,32 @@ describe("glide ai", () => {
     expect(agents.split("# Writing Glide").length).toBe(2);
     expect(agents).not.toContain("An older guide");
     expect(readFileSync(join(dir, "CLAUDE.md"), "utf8")).toBe("My own notes\n\n@AGENTS.md\n");
+  });
+  it("building after a Glide update brings the guide up to date, even when the app has a mistake, and keeps people's notes", async () => {
+    const dir = tmp(), app = join(dir, "a"), file = join(app, "AGENTS.md");
+    await quiet(() => create("a", dir));
+    const now = readFileSync(file, "utf8");
+    writeFileSync(file, "Mine\n\n" + now.replace(/start \d+\.\d+\.\d+/, "start 0.0.9").replace("# Writing Glide", "# An older guide"));
+    writeFileSync(join(app, "CLAUDE.md"), "My notes\n\n@AGENTS.md\n");
+    writeFileSync(join(app, "screens", "Home.glide"), "Screen(Home)\n  Text(nothingHere)\n");
+    expect(await quiet(() => build(app))).toBe(1);
+    expect(readFileSync(file, "utf8")).toBe("Mine\n\n" + now);
+    expect(readFileSync(join(app, "CLAUDE.md"), "utf8")).toBe("My notes\n\n@AGENTS.md\n");
+  });
+  it("leaves the guide alone when it is current, from a newer Glide, or was never there", async () => {
+    const dir = tmp(), file = join(dir, "AGENTS.md");
+    await quiet(async () => refreshAiGuide(dir));
+    expect(readdirSync(dir)).toEqual([]);
+    writeFileSync(file, "Only my own rules\n");
+    await quiet(async () => refreshAiGuide(dir));
+    expect(readFileSync(file, "utf8")).toBe("Only my own rules\n");
+    await quiet(async () => writeAiGuide(dir));
+    const now = readFileSync(file, "utf8").replace("# Writing Glide", "# Edited");
+    for (const guide of [now, now.replace(/start \d+\.\d+\.\d+/, "start 99.10.0")]) {
+      writeFileSync(file, guide);
+      await quiet(async () => refreshAiGuide(dir));
+      expect(readFileSync(file, "utf8")).toBe(guide);
+    }
   });
   it("does nothing in a folder that isn't a Glide app", async () => {
     const dir = tmp();
