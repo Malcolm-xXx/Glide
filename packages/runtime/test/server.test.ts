@@ -26,7 +26,7 @@ why is ""
 Screen(Home)
   Input(email)
   Input(pin)
-  Button("Send") → sendCode[email]
+  Button("Send") → sendCode[email] then: why is "Code sent"
   Button("In") → signIn[pin]
   Button("Out") → signOut
   Button("Add") → Add("notes", text: "Water the plants") catch: why is "no"
@@ -48,7 +48,7 @@ Screen(Home)
     tap("Add");
     await until(() => phone.textContent!.includes("no"));
     type(0, "ada@example.com"); tap("Send");
-    await until(() => code !== "");
+    await until(() => phone.textContent!.includes("Code sent")); // the reply is in, so the app knows whose code it is
     type(1, code); tap("In");
     await until(() => phone.textContent!.includes("Hello ada@example.com"));
     tap("Add");
