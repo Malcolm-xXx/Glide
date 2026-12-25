@@ -689,6 +689,7 @@ Red mistakes stop the build. Amber notes don't, but are worth reading:
 
 - **Values must be set up** before they're used: `count is 0`, `each app in apps`, or by an `Input(name)` / `Toggle("Dark mode", darkMode)`, which set up their own value.
 - **Pictures need a description** for people who can't see them: `Image(app.cover, about: "The app's cover")`.
+- **A picture for the light look**: `Image("home.jpg", light: "home-light.jpg", about: "The Home screen")`. The second picture shows while the app looks light, and it changes by itself when the device does. Leave `light:` out and one picture is used for both.
 - **More than 2 animations** on one screen gets a gentle note.
 - Each component only understands its own `word:` settings: `Screen(fallback:)`, `Input(hint:)`, `Image(about:, fallback:)`.
 

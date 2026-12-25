@@ -48,6 +48,11 @@ describe("Code generator: Glide becomes plain JavaScript", () => {
     expect(r.problems.filter((p) => p.level === "error")).toEqual([]);
     expect(r.code ?? "").toContain('"g-wide"');
   });
+  it("light: gives an Image another picture for the light look", () => {
+    const r = compile('Screen(Home)\n  Image("home.jpg", light: "home-light.jpg", about: "Home")');
+    expect(r.problems).toEqual([]);
+    expect(r.code ?? "").toContain("home-light.jpg");
+  });
   it("{backdrop} is an Image look, for a picture that fills a story Card", () => {
     expect(compile('Screen(Home)\n  Card {story}\n    Image("shots/a.svg") {backdrop}\n    Title("Hi")').code ?? "").toContain('"g-backdrop"');
     expect(compile('Text("a") {backdrop}').problems.map((p) => p.message).join()).toContain("backdrop fills a story Card");

@@ -332,7 +332,7 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
       }
       case "Image": {
         const src = pos.find((a) => !isOption(a, ["lazy"]));
-        return `$.Image(${getter(src)}, ${getter(named(c, "about"))}, ${pos.some((a) => isOption(a, ["lazy"]))}, ${opts(c)})`;
+        return `$.Image(${getter(src)}, ${getter(named(c, "about"))}, ${pos.some((a) => isOption(a, ["lazy"]))}, ${opts(c)}${named(c, "light") ? `, ${getter(named(c, "light"))}` : ""})`;
       }
       case "Scene": {
         const word = (x: A.Call) => (x.styles ?? []).filter((st): st is A.Ref => st.kind === "Ref").map((st) => st.path.join("."));

@@ -35,7 +35,7 @@ export const COMPONENT_HELP: Record<string, string> = {
   Title: "big heading text",
   Text: "normal text",
   Button: "something to tap. Say what happens with →",
-  Image: "a picture. Add about: \"…\" to describe it for people who can't see it",
+  Image: "a picture. Add about: \"…\" to describe it for people who can't see it, and light: \"…\" for another picture when the app looks light",
   Every: "does something again and again while it is on the screen: Every(\"1 second\") → left is left - 1",
   Find: "the first one in a list that fits: chosen is Find(each note in notes if note.id is openNote)",
   Swipe: "a finger across the screen, or an arrow key: Swipe(left) → lane is lane - 1",
