@@ -443,7 +443,7 @@
     padding-bottom: var(--g-space-8);
   }
   /* a page with {columns} has two columns side by side, so it gets more room: 1024 wide, like the design's desktop pages */
-  #app:has(> .g-nav:not(.g-nav-top)) .g-screen:has(> .g-card.g-columns, > [data-when] > .g-card.g-columns) { --g-page: 1024px; }
+  #app:has(> .g-nav:not(.g-nav-top)) .g-screen:has(> .g-card.g-columns, > [data-when] > .g-card.g-columns, > .g-list > li > .g-card > .g-card.g-columns, > .g-list > [data-each] > li > .g-card > .g-card.g-columns) { --g-page: 1024px; }
   #app .g-sticky { bottom: 24px; }
   #app .g-button.g-sticky { align-self: center; min-width: 320px; }
   /* slides: two side by side instead of one big one */
@@ -716,6 +716,8 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
   .g-card.g-side > :not(:first-child) { grid-column: 2; }
 }
 .g-card.g-columns { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; }
+/* a List whose rows hold a two-column Card: each row needs the whole width */
+#app .g-list.g-list.g-list.g-list:not(.g-swipe):has(> li > .g-card > .g-card.g-columns, > [data-each] > li > .g-card > .g-card.g-columns) { display: flex; flex-direction: column; }
 @media (min-width: 900px) { .g-card.g-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--g-space-6); } }
 /* in an app, the left column (the app itself) is a little wider than the right (what people say), 1.4 to 1, like the design */
 @media (min-width: 900px) { [data-layout="app"] .g-card.g-columns { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); column-gap: 22px; } }
