@@ -218,6 +218,7 @@ A Sheet closes by itself after a Button in it is tapped.
 | Pictures | `Image("cat.jpg", about: "A sleeping cat")`: always say what the picture shows |
 | Numbers | `Meter(done, of: 10)`, `Steps(2, "Sign in", "Pay", Done)` |
 | Lists | `List(each app in apps)` with the row's parts indented under it, then `Otherwise` |
+| Found on Google | `address: "https://example.com"` in `app.glide`, then `Screen(Learn, title: "Learn to cook", about: "Ten short lessons.")`: plain words only |
 
 **Looks, inside `{ }`:** `small normal large huge giant`, `bold`, `teal amber red blue purple coral green pink gray white black`, a color like `#7C5CFF`, `ghost` for an outlined button, `money`, `clock`, `animate: fade`. A number is a size. There is no CSS: spacing, light and dark themes, and wide screens are done for you.
 

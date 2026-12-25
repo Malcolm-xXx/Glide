@@ -2,6 +2,7 @@
 // the runtime (@glide-dev/runtime). One signal per value that changes, direct DOM,
 // no Virtual DOM. In dev mode every element remembers its line, for code ↔ screen links.
 
+import { pages } from "./pages";
 import type * as A from "./ast";
 import { COMPONENTS } from "./parser";
 import { SIZES, MOTION_WORDS, LAYOUT_WORDS, BUILT_IN, DOINGS, ACCOUNT, isTable } from "./validator";
@@ -484,7 +485,11 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
   out.push("};");
   // given: screens that only make sense with a value (Screen(App[app])), so a bare link to one opens the first screen instead
   const needs = screens.filter((s) => (s as { given?: string }).given).map((s) => s.name);
-  const app = `{ screens, shared: () => ${block(shared, 1)}, settings: ${JSON.stringify(settings)}${needs.length ? `, given: ${JSON.stringify(needs)}` : ""}${Object.keys(within).length ? `, within: ${JSON.stringify(within)}` : ""} }`;
+  // titles: what the browser's tab says on each screen, once the app has an address: or a Screen has a title:
+  const titled = !!settings.address || screens.length > 0 && program.body.some((s) => s.kind === "Call" && s.name === "Screen" && s.args.some((a) => a.kind === "NamedArg" && a.name === "title"));
+  // The welcome opens at the first screen's address, to anyone new (search engines too), so it carries that title.
+  const tabTitles = () => { const all = pages(program), to = Object.fromEntries(all.map((p) => [p.name, p.title])), home = all.find((p) => p.path === "/"); return settings.welcome && home ? { ...to, [settings.welcome]: home.title } : to; };
+  const app = `{ screens, shared: () => ${block(shared, 1)}, settings: ${JSON.stringify(settings)}${needs.length ? `, given: ${JSON.stringify(needs)}` : ""}${Object.keys(within).length ? `, within: ${JSON.stringify(within)}` : ""}${titled ? `, titles: ${JSON.stringify(tabTitles())}` : ""} }`;
   out.push(options.format === "module" ? `export default ${app};` : `return ${app};`);
   return out.join("\n") + "\n";
 }

@@ -532,7 +532,7 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, o: Opts 
     const tap = o.tap;
     // typing in a box, or using a switch, inside a tappable part never counts as tapping the part
     const ownControl = (ev: Event) => ev.target !== e && ev.target instanceof Element && !!ev.target.closest("input, textarea, select, label, [contenteditable]");
-    e.addEventListener("click", (ev) => { if (ownControl(ev)) return; ev.stopPropagation(); if (tag === "a") ev.preventDefault(); tapped = e; tap(); });
+    e.addEventListener("click", (ev) => { if (ownControl(ev)) return; ev.stopPropagation(); if (tag === "a") { if (elsewhere(ev, e)) return; ev.preventDefault(); } tapped = e; tap(); });
     if (tag !== "button" && tag !== "a") {
       e.tabIndex = 0;
       e.setAttribute("role", "button");
@@ -841,13 +841,13 @@ export function Link(text: Get<unknown> | undefined, to: Get<unknown> | undefine
     const where = safeAddress(String(to?.() ?? "").trim());
     a.hidden = !where;
     if (!where) a.removeAttribute("href");
-    else if (where.startsWith("/")) { a.href = "#"; a.removeAttribute("target"); a.removeAttribute("rel"); }
+    else if (where.startsWith("/")) { a.href = inApp(where, me); a.removeAttribute("target"); a.removeAttribute("rel"); }
     else { a.href = where; a.target = "_blank"; a.rel = "noopener noreferrer"; }
   });
   a.addEventListener("click", (e) => {
     const where = String(to?.() ?? "").trim();
     e.stopPropagation(); // a Link in a tappable Card opens the link, not the Card
-    if (where.startsWith("/")) { e.preventDefault(); go(where, undefined, me); }
+    if (where.startsWith("/") && !elsewhere(e, a)) { e.preventDefault(); go(where, undefined, me); }
   });
   return a;
 }
@@ -1366,7 +1366,7 @@ export function each(source: unknown, items: Get<unknown>, build: (item: Get<unk
 // (Sandbox's gallery). go() and back() act on the app you last touched.
 interface Route { name: string; value?: unknown; path?: string }
 /** url: this is the app's own page (#app), so the address bar follows the screens (Sandbox's previews leave it alone). */
-interface Run { host: HTMLElement; route: Signal<Route>; history: Route[]; screens: Record<string, () => Node>; url?: boolean; within?: Record<string, string> }
+interface Run { host: HTMLElement; route: Signal<Route>; history: Route[]; screens: Record<string, () => Node>; url?: boolean; within?: Record<string, string>; name?: string; titles?: Record<string, string> }
 const none: Run = { host: null as unknown as HTMLElement, route: signal<Route>({ name: "" }), history: [], screens: {} };
 let active: Run = none;
 
@@ -1386,7 +1386,7 @@ export function go(path: string, value?: unknown, app: Run = active) {
   if (next.name === now.name && next.value === now.value) return; // already there (another app's page is a new visit)
   app.history.push(app.route.peek());
   app.route.set(next);
-  if (app.url) { putInBar(next, "push"); if (scrollY) scrollTo({ top: 0 }); } // a new screen starts at its top
+  if (app.url) { putInBar(next, "push", app); if (scrollY) scrollTo({ top: 0 }); } // a new screen starts at its top
 }
 export function back(app: Run = active) {
   closeSheets();
@@ -1396,11 +1396,23 @@ export function back(app: Run = active) {
   else if (app.route.peek().name !== screenFor("/", app)) go("/", undefined, app); // opened straight from a link: Back goes to the first screen
 }
 /** Put a screen in the address bar, with its value, so refresh and the browser's Back find it again. */
-function putInBar(r: Route, how: "push" | "replace") {
+function putInBar(r: Route, how: "push" | "replace", app: Run) {
   const path = r.path ?? "/" + r.name.replace(/([a-z])([A-Z])/g, "$1-$2").toLowerCase();
   const put = (state: Route) => how === "push" ? history.pushState(state, "", path) : history.replaceState(state, "", path);
   try { put(r); } catch { put({ name: r.name, path }); } // a value the browser can't keep: the screen alone
+  nameTab(app);
 }
+/** The tab's title, and the address the browser shares, follow the screen that's open. */
+function nameTab(app: Run) {
+  if (!app.titles) return;
+  document.title = app.titles[app.route.peek().name] ?? app.name ?? document.title;
+  const link = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+  if (link) link.href = new URL(location.pathname, link.href).href;
+}
+/** Where a link inside the app points, so it can open in a new tab and search engines can follow it. A preview's links stay put. */
+const inApp = (path: string, app: Run) => app.url ? path : "#";
+/** Ctrl, Cmd or Shift with a click: the person wants a new tab or window, so the browser does it. */
+const elsewhere = (e: MouseEvent, a: Element) => (e.ctrlKey || e.metaKey || e.shiftKey) && a.getAttribute("href") !== "#";
 // A screen keeps the row it was opened with (→ /detail[app]). When that row's table is read again (after
 // Change, Add or someone acting on it), the screen shows the new copy: the same id, from the same kind of rows.
 const fresh = new Map<string, unknown>();
@@ -1430,18 +1442,18 @@ export function Nav(position: string, items: { label: string; path: string; show
   // layout: site: the bar across the top starts with the app's name, which goes home
   if (position === "top" && document.documentElement.dataset.layout === "site") {
     const brand = el("a", "g-nav-brand", { tap: () => go(items[0]?.path ?? "/", undefined, me) });
-    brand.href = "#";
+    brand.href = inApp(items[0]?.path ?? "/", me);
     // its logo (icon: in app.glide, or the ◈ every app gets) sits before its name
     const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]')?.href;
     if (icon) { const logo = document.createElement("img"); logo.className = "g-nav-logo"; logo.src = icon; logo.alt = ""; logo.onerror = () => logo.remove(); brand.append(logo); }
-    brand.append(document.title);
+    brand.append(me.name || document.title);
     nav.append(brand);
   }
   // with a Button in the bar, the links keep together, so a phone can give them a row of their own
   const links = extra.length ? nav.appendChild(el("div", "g-nav-links", {})) : nav;
   for (const it of items) {
     const a = el("a", "", { line: it.line, tap: () => go(it.path, undefined, me) });
-    a.href = "#";
+    a.href = inApp(it.path, me);
     a.setAttribute("aria-label", it.label);
     a.dataset.label = it.label.toLowerCase();
     a.innerHTML = iconFor(it.label).html;
@@ -1496,9 +1508,9 @@ function missing(name: string, me: Run) {
 
 export interface App { stop(): void; go(path: string): void; screen(): string }
 /** Start an app inside `target`: show the first screen, and switch when → goes somewhere. */
-export function start(target: HTMLElement, app: { screens: Record<string, () => Node>; shared?: () => Node[]; first?: string; given?: string[]; settings?: Record<string, string>; within?: Record<string, string> }): App {
+export function start(target: HTMLElement, app: { screens: Record<string, () => Node>; shared?: () => Node[]; first?: string; given?: string[]; settings?: Record<string, string>; within?: Record<string, string>; titles?: Record<string, string> }): App {
   const url = target.id === "app" && typeof history !== "undefined" && typeof location !== "undefined";
-  const me: Run = { host: target, route: signal<Route>({ name: "" }), history: [], screens: app.screens, url, within: app.within };
+  const me: Run = { host: target, route: signal<Route>({ name: "" }), history: [], screens: app.screens, url, within: app.within, name: app.settings?.name, titles: app.titles };
   resumeReminders();
   if (url && app.settings?.supabase && app.settings.supabaseKey) arrived(app.settings.supabase, app.settings.supabaseKey);
   // welcome: Welcome — shown instead of the first screen until someone leaves it once; the phone remembers.
@@ -1513,7 +1525,7 @@ export function start(target: HTMLElement, app: { screens: Record<string, () => 
     const name = screenFor(location.pathname, me);
     return me.screens[name] && !app.given?.includes(name) ? { name, path: location.pathname } : { name: home, path: "/" };
   };
-  const popped = () => { closeSheets(); me.history.pop(); me.route.set(fromUrl(app.first ?? screenFor("/", me))); };
+  const popped = () => { closeSheets(); me.history.pop(); me.route.set(fromUrl(app.first ?? screenFor("/", me))); nameTab(me); };
   const touch = () => { active = me; };
   target.addEventListener("pointerdown", touch, true);
   target.addEventListener("focusin", touch, true);
@@ -1525,7 +1537,7 @@ export function start(target: HTMLElement, app: { screens: Record<string, () => 
     const home = app.first ?? screenFor("/", me);
     const opening = url ? fromUrl(home) : { name: home };
     me.route.set(greeting && opening.name === home ? { name: welcome!, path: "/" } : opening);
-    if (url) { putInBar(me.route.peek(), "replace"); addEventListener("popstate", popped); }
+    if (url) { putInBar(me.route.peek(), "replace", me); addEventListener("popstate", popped); }
     let stopScreen = () => {};
     effect(() => {
       const name = me.route().name;

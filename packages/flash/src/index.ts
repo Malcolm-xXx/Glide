@@ -16,6 +16,8 @@ export { validate, suggest, SIZES, COLORS, STYLE_WORDS, ANIMATIONS, MOTION_WORDS
 export type { Problem, Use, Decl, CheckReport } from "./validator";
 export { explainToken, SYMBOL_HELP, KEYWORD_HELP, COMPONENT_HELP, WORD_HELP } from "./help";
 export { generate, ident } from "./codegen";
+export { pages } from "./pages";
+export type { Page } from "./pages";
 export type { CodegenOptions } from "./codegen";
 export { outline, printOutline } from "./outline";
 export type { Outline } from "./outline";

@@ -4,7 +4,7 @@
 import { readFileSync, readdirSync, existsSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { pictureSize } from "./pwa";
-import { compile, type Problem } from "@glide-dev/flash";
+import { compile, pages, type Page, type Problem } from "@glide-dev/flash";
 
 export interface Part { file: string; first: number; lines: number }
 export interface Built {
@@ -14,6 +14,8 @@ export interface Built {
   problems: { level: Problem["level"]; message: string }[];
   settings: Record<string, string>;
   files: string[];
+  /** Every screen, for the pages address: makes. */
+  pages?: Page[];
 }
 
 /** The .glide files of a project: plugins and your own parts first (each folder in plugins/, then parts/), then app.glide, then the screens (Home first). */
@@ -85,7 +87,7 @@ export function buildProject(dir: string, dev = false): Built {
     else if (statSync(file).size > BIG_MODEL)
       problems.push({ level: "warning", message: `${at} public/${m.src} is ${(statSync(file).size / 1e6).toFixed(1)} MB. Big models load slowly on phones; try to keep them under 2 MB (most 3D apps can shrink a .glb when they save it).` });
   }
-  return { code: r.code, problems, settings, files };
+  return { code: r.code, problems, settings, files, pages: r.program ? pages(r.program) : [] };
 }
 
 const BIG_MODEL = 2_000_000;

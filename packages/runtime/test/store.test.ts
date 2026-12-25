@@ -473,6 +473,26 @@ Screen(Home)
     expect(reads.filter((a) => a.url.includes("/rest/v1/notes")).length).toBe(1);
     $.signOut("https://abc.supabase.co", "sb_publishable_x");
   });
+  it("the tab's title, the shared address and the Nav's links follow the screen", () => {
+    const host = document.createElement("div"); host.id = "app";
+    document.body.replaceChildren(host);
+    document.head.insertAdjacentHTML("beforeend", '<link rel="canonical" href="https://snacks.test/">');
+    history.replaceState(null, "", "/");
+    const app = $.start(host, new Function("$", compile('name: "Snacks"\nNav(top, Home → /, Learn → /learn)\nScreen(Home)\n  Link("Go", to: "/learn")\nScreen(Learn, title: "Learn to snack")\n  Title("Hi")').code!)($));
+    const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')!;
+    expect(document.title).toBe("Snacks");
+    expect(host.querySelector(".g-link")!.getAttribute("href")).toBe("/learn");
+    const learn = host.querySelector<HTMLElement>('.g-nav a[href="/learn"]')!;
+    const held = new MouseEvent("click", { bubbles: true, cancelable: true, metaKey: true });
+    learn.dispatchEvent(held); // a new tab, please: the browser's job
+    expect(held.defaultPrevented).toBe(false);
+    expect(app.screen()).toBe("Home");
+    learn.click();
+    expect(app.screen()).toBe("Learn");
+    expect(document.title).toBe("Learn to snack");
+    expect(canonical.href).toBe("https://snacks.test/learn");
+    app.stop(); canonical.remove(); history.replaceState(null, "", "/");
+  });
   it("opening the email's sign-in link signs in, tidies the address, and a rejected sign-in signs out quietly", async () => {
     $.setFetch(async (url) => (url.endsWith("/auth/v1/user") ? { id: "u2", email: "kim@example.com" } : []));
     const host = document.createElement("div"); host.id = "app";

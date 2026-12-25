@@ -5,6 +5,7 @@ import { join, resolve, dirname, basename } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 import { glide } from "./plugin";
+import { addPages } from "./pages";
 import { buildProject } from "./project";
 import { badName, checkPlugin, getShared, readPlugin, sharedPlugins, starterPlugin, takenOut } from "./plugins";
 import { addPwa, COLORS, TRY_AGAIN } from "./pwa";
@@ -149,12 +150,12 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").ca
 
 function viteConfig(dir: string, dev: boolean) {
   dir = realpathSync.native(dir); // Vite works with real paths; a folder reached through a link (like /var on a Mac) or a short Windows name (RUNNER~1) would confuse it
-  const { settings, problems } = buildProject(dir);
+  const { settings, problems, pages = [] } = buildProject(dir);
   const root = scaffold(dir, settings, dev);
   const runtime = findPackage("@glide-dev/runtime"), flash = findPackage("@glide-dev/flash"), d3 = findPackage("@glide-dev/3d");
   const three = findPackage("three", d3); // Vite may serve it, so it goes on the allow list
   return {
-    settings, problems,
+    settings, problems, pages,
     config: {
       root, base: "./", configFile: false as const, logLevel: "warn" as const, clearScreen: false,
       publicDir: join(dir, "public"),
@@ -212,7 +213,7 @@ export async function build(dir: string): Promise<number> {
   if (!existsSync(dir)) { say(red(`There's no folder ${dir}.`)); return 1; }
   dir = realpathSync.native(dir);
   refreshAiGuide(dir);
-  const { config, problems, settings } = viteConfig(dir, false);
+  const { config, problems, settings, pages } = viteConfig(dir, false);
   report(problems);
   if (problems.some((p) => p.level === "error")) { say(red("Fix the mistakes above, then build again.")); return 1; }
   const { build: viteBuild } = await import("vite");
@@ -223,6 +224,7 @@ export async function build(dir: string): Promise<number> {
     rollupOptions: { output: { manualChunks: (id: string) => /[\\/](three|3d)[\\/]/.test(id) ? "glide-3d" : undefined } },
   } });
   addPwa(dist, settings);
+  addPages(dist, pages, settings); // after the offline list, which only needs the first page
   say(`${teal("◈")} Built ${settings.name || "your app"} in dist/. It can be installed, and it works offline.`);
   return 0;
 }

@@ -36,14 +36,14 @@ export const ANIMATIONS = ["fade", "slide-up", "pop"];
 export const MOTIONS: Record<string, string[]> = { animate: ANIMATIONS, hover: ["lift", "glow", "none"], tap: ["press", "none"], on: ["scroll"] };
 /** Data("apps") names a table: one plain word. "data/apps.json" or "https://…" is a file or an address. */
 export const isTable = (s: string) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(s);
-export const SETTINGS = ["name", "about", "icon", "theme", "font", "headings", "install", "welcome", "supabase", "supabaseKey", "server", "layout", "glow", "motion", "color"];
+export const SETTINGS = ["name", "about", "icon", "theme", "font", "headings", "install", "welcome", "supabase", "supabaseKey", "server", "layout", "glow", "motion", "color", "address"];
 const LAYOUTS = ["app", "narrow", "site"];
 const GLOWS = ["bright", "soft", "none"];
 const MOTION_LEVELS = ["calm", "lively"];
 const THEMES = ["dark", "light", "auto"];
 const INSTALLS = ["auto", "off"];
 /** The word: settings each component understands inside ( ). */
-export const NAMED: Record<string, string[]> = { Screen: ["fallback", "in"], Input: ["hint"], Image: ["about", "fallback", "x", "y", "size"], Model: ["about"], Video: ["about"], Upload: ["to", "hint"], Scene: ["about"], Data: ["where", "sort", "by", "first"], Meter: ["of"], Link: ["to"], Slides: ["every", "at"] };
+export const NAMED: Record<string, string[]> = { Screen: ["fallback", "in", "title", "about"], Input: ["hint"], Image: ["about", "fallback", "x", "y", "size"], Model: ["about"], Video: ["about"], Upload: ["to", "hint"], Scene: ["about"], Data: ["where", "sort", "by", "first"], Meter: ["of"], Link: ["to"], Slides: ["every", "at"] };
 /** Plain words a component takes as an option, not a value. */
 const OPTIONS: Record<string, string[]> = { Nav: ["bottom", "top"], Image: ["lazy"], List: ["swipe", "tiles"], Light: ["sun", "soft"], Camera: ["orbit", "still"], Data: ["newest", "highest", "one"], Upload: ["many", "video"], Stars: ["pick"] };
 /** Components whose plain name argument is the value they change by themselves. */
@@ -386,6 +386,9 @@ export function validate(program: A.Program): CheckReport {
         declare(scope, { name: passed.path[0]!, line: passed.line, start: passed.start, end: passed.end, how: "passed" });
       } else report("error", passed, `Inside [ ] goes one plain name for what this screen is given, like Screen(App[app]).`);
     }
+    // Screen(Learn, title: "…", about: "…"): search engines read these before the app starts, so they're fixed words.
+    if (c.name === "Screen") for (const a of c.args) if (a.kind === "NamedArg" && (a.name === "title" || a.name === "about") && a.value.kind !== "Text")
+      report("error", a.value, `A Screen's ${a.name}: needs plain words in quotes, like Screen(Learn, ${a.name}: "${a.name === "title" ? "Learn to cook" : "Ten short lessons for your first meal."}").`);
     if (c.name === "Choice") {
       const opts = c.args.filter((a) => a.kind !== "NamedArg").slice(1);
       if (!(c.args[0]?.kind === "Ref" && (c.args[0] as A.Ref).path.length === 1 && !isName((c.args[0] as A.Ref).path[0]!)))
@@ -744,6 +747,9 @@ export function validate(program: A.Program): CheckReport {
         } else if (s.name === "install") {
           const v = s.value.kind === "Ref" ? s.value.path.join(".") : "";
           if (!INSTALLS.includes(v)) report("error", s.value, `install: can be auto (offer to install the app) or off.${v ? mean(v, INSTALLS) : ""}`);
+        } else if (s.name === "address") {
+          if (s.value.kind !== "Text" || !/^https:\/\/[^\s/?#@]+\/?$/.test(s.value.value))
+            report("error", s.value, `address: needs where your finished app lives, in quotes, like address: "https://example.com". Start it with https:// and leave out anything after the name.`);
         } else if (s.name === "supabase") {
           if (s.value.kind !== "Text" || !/^https:\/\/\S+$/.test(s.value.value))
             report("error", s.value, `supabase: needs your project's address in quotes, like supabase: "https://abcd.supabase.co". It's under Project Settings → Data API.`);
