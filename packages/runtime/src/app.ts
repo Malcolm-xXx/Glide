@@ -914,13 +914,25 @@ export function Loader(text: Get<unknown> | undefined, o: Opts) {
   else e.setAttribute("aria-label", "Loading");
   return e;
 }
-export function Image(src: Get<unknown>, about: Get<unknown> | undefined, lazy: boolean, o: Opts) {
+/** Is the app showing its light look right now? theme: auto follows the device, and changes when it does. */
+let byDay: ReturnType<typeof signal<boolean>> | undefined;
+function isLight(): boolean {
+  if (!byDay) {
+    const theme = document.documentElement.dataset.theme;
+    const device = typeof matchMedia === "function" ? matchMedia("(prefers-color-scheme: light)") : undefined;
+    byDay = signal(theme === "light" || (theme === "auto" && !!device?.matches));
+    if (theme === "auto") device?.addEventListener?.("change", (x) => byDay!.set(x.matches));
+  }
+  return byDay();
+}
+/** Image("home.jpg", light: "home-light.jpg"): the second picture shows while the app looks light. */
+export function Image(src: Get<unknown>, about: Get<unknown> | undefined, lazy: boolean, o: Opts, light?: Get<unknown>) {
   const e = el("img", "g-image", o);
   if (lazy) e.loading = "lazy";
   // No picture, or one that won't load: an empty tile, not the browser's broken-picture mark.
   e.addEventListener("error", () => e.classList.add("g-empty"));
   e.addEventListener("load", () => e.classList.remove("g-empty"));
-  effect(() => { const s = str(src()); e.classList.toggle("g-empty", !s); if (s) e.src = s; else e.removeAttribute("src"); });
+  effect(() => { const s = (light && isLight() && str(light())) || str(src()); e.classList.toggle("g-empty", !s); if (s) e.src = s; else e.removeAttribute("src"); });
   effect(() => { e.alt = str(about?.()); });
   // An app icon lends its colors to the Card around it, for the soft glow in a tile's corner.
   if (e.classList.contains("g-icon")) queueMicrotask(() => {

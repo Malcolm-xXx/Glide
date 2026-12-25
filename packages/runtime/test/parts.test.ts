@@ -53,6 +53,25 @@ describe("Your own parts: Part(Name, …)", () => {
   });
 });
 
+describe("Image light:", () => {
+  it("shows the light picture by day, and follows the device when it changes", async () => {
+    const before = window.matchMedia;
+    let tell: (x: { matches: boolean }) => void = () => {};
+    window.matchMedia = ((q: string) => ({ matches: q.includes("light"), addEventListener: (_: string, f: typeof tell) => { tell = f; } })) as unknown as typeof window.matchMedia;
+    document.documentElement.dataset.theme = "auto";
+    vi.resetModules();
+    const { Image } = await import("../src/app");
+    const pic = Image(() => "home.jpg", () => "Home", false, {}, () => "home-light.jpg") as HTMLImageElement;
+    const plain = Image(() => "home.jpg", () => "Home", false, {}) as HTMLImageElement;
+    expect(pic.getAttribute("src")).toBe("home-light.jpg");
+    expect(plain.getAttribute("src")).toBe("home.jpg");
+    tell({ matches: false });
+    expect(pic.getAttribute("src")).toBe("home.jpg");
+    window.matchMedia = before;
+    delete document.documentElement.dataset.theme;
+  });
+});
+
 describe("Plugin actions: Action(Name, from: \"….js\")", () => {
   const ACTION = 'Action(Cheer, from: "plugins/cheer/cheer.js")\n';
   it("→ Cheer calls the plugin's function with what was given, and its words show in a Toast", async () => {
