@@ -15,7 +15,7 @@
     "url": "git+https://github.com/Malcolm-xXx/Glide.git",
     "directory": "packages/create-glide"
   },
-  "homepage": "https://github.com/Malcolm-xXx/Glide#readme",
+  "homepage": "https://glidelang.dev",
   "keywords": [
     "glide",
     "pwa",
