@@ -1,6 +1,6 @@
 {
   "name": "@glide-dev/runtime",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "type": "module",
   "license": "MIT",
   "main": "src/index.ts",
@@ -24,7 +24,7 @@
     "src"
   ],
   "dependencies": {
-    "@glide-dev/3d": "^0.1.4",
-    "@glide-dev/flash": "^0.1.4"
+    "@glide-dev/3d": "^0.1.5",
+    "@glide-dev/flash": "^0.1.5"
   }
 }
