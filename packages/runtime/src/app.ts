@@ -191,7 +191,49 @@ function load<T>(url: string, init: RequestInit | undefined, problem: string, pi
     () => { failed.set(problem); loading.set(false); });
   return Object.assign(reader(value, loading), { loading: () => loading(), failed: () => failed() });
 }
+
+// The page first: a list is asked for when something on the page uses it. Once the page has what it needs, the other
+// lists follow (so the next screen is quick, and works offline), and then anything given to whenReady.
+const later = new Set<() => void>();
+let busy = 0, turn: ReturnType<typeof setTimeout> | undefined, since = 0;
+/** The longest the rest waits for a slow page, and how long the page must have been quiet. */
+export const patience = { most: 10_000, quiet: 500 };
+function theRest() {
+  if (turn || !later.size) return;
+  since ||= Date.now();
+  const look = () => {
+    turn = undefined;
+    const opening = typeof document === "object" && document.readyState !== "complete";
+    if ((busy || opening) && Date.now() - since < patience.most) { turn = setTimeout(look, patience.quiet); return; }
+    since = 0;
+    for (const go of [...later]) { later.delete(go); go(); }
+  };
+  turn = setTimeout(look, patience.quiet);
+}
+/** Do something once the page has everything it needs, like saving the app for offline use. */
+export function whenReady(fn: () => void) { later.add(fn); theRest(); }
+function whenUsed<T>(make: () => DataSignal<T>): DataSignal<T> {
+  let real: DataSignal<T> | undefined;
+  const go = () => {
+    if (real) return real;
+    later.delete(go);
+    // On its own, so it keeps going when the screen that asked first is closed.
+    return root(() => {
+      const mine = real = make();
+      let waiting = true;
+      busy++;
+      effect(() => { if (!mine.loading() && waiting) { waiting = false; busy--; } });
+      return mine;
+    });
+  };
+  later.add(go);
+  theRest();
+  return Object.assign(() => go()(), { loading: () => go().loading(), failed: () => go().failed() });
+}
 export function data<T = unknown>(url: string): DataSignal<T> {
+  return whenUsed(() => readData<T>(url));
+}
+function readData<T>(url: string): DataSignal<T> {
   return load<T>(url, undefined, `I couldn't load ${url}. Check the address, or your connection.`);
 }
 
@@ -206,6 +248,9 @@ const shaped = (v: unknown, ask: TableAsk) => {
 };
 /** Data("apps") with supabase: and supabaseKey: set: the rows of that Supabase table, through its Data API. */
 export function table<T = unknown>(base: string, key: string, name: string, ask: TableAsk = {}): DataSignal<T> {
+  return whenUsed(() => readTable<T>(base, key, name, ask));
+}
+function readTable<T>(base: string, key: string, name: string, ask: TableAsk): DataSignal<T> {
   const q = new URLSearchParams({ select: "*" });
   if (ask.where) q.set(ask.where, "is.true");
   if (ask.sort) q.set("order", `${ask.sort}.${ask.desc ? "desc" : "asc"}.nullslast`);

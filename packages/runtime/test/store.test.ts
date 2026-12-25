@@ -311,9 +311,10 @@ Text(unfinished)`);
     const head = 'supabase: "https://abc.supabase.co"\nsupabaseKey: "sb_publishable_x"\n';
     const { phone } = run(head + 'apps is Data("apps", sort: addedAt, newest)\nstar is Data("apps", where: featured, one)\nScreen(Home)\n  Title(star.name)\n  List(each app in apps)\n    Text(app.name)');
     await new Promise((r) => setTimeout(r, 0));
+    // In the order the screen uses them: star is in the Title, above the List.
     expect(asked.map((a) => a.url)).toEqual([
-      "https://abc.supabase.co/rest/v1/apps?select=*&order=addedAt.desc.nullslast",
       "https://abc.supabase.co/rest/v1/apps?select=*&featured=is.true&limit=1",
+      "https://abc.supabase.co/rest/v1/apps?select=*&order=addedAt.desc.nullslast",
     ]);
     expect(asked[0]!.key).toBe("sb_publishable_x");
     expect(phone.querySelector(".g-title")!.textContent).toBe("Orbit Run");
@@ -457,7 +458,13 @@ Screen(Home)
   Input(email, hint: "Email")
   Input(code, hint: "Code")
   Button("Code") → sendCode[email]
-  Button("In") → signIn[code]`);
+  Button("In") → signIn[code]
+  List(each n in notes)
+    Text(n.name)
+  List(each t in tasks)
+    Text(t.name)
+  List(each p in pins)
+    Text(p.name)`);
     const [emailIn, codeIn] = [...phone.querySelectorAll<HTMLInputElement>("input")];
     emailIn!.value = "lee@example.com"; emailIn!.dispatchEvent(new Event("input"));
     const [codeBtn, inBtn] = [...phone.querySelectorAll<HTMLElement>(".g-button")];

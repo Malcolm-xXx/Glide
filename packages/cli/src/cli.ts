@@ -143,7 +143,8 @@ import("virtual:glide-app").then((m) => $.start(document.getElementById("app"), 
 ` : `${head}import app from "virtual:glide-app";
 $.start(document.getElementById("app"), app);
 $.offerInstall(app.settings); // install: off in app.glide turns this off
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {}); // not ready yet: the next visit tries again
+// The offline copy is the whole app, so it waits until the page in front of the person has loaded.
+if ("serviceWorker" in navigator) $.whenReady(() => navigator.serviceWorker.register("./sw.js").catch(() => {})); // not ready yet: the next visit tries again
 `);
   return dot;
 }
