@@ -1,0 +1,190 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "Glide",
+  "scopeName": "source.glide",
+  "patterns": [
+    {
+      "include": "#code"
+    }
+  ],
+  "repository": {
+    "code": {
+      "patterns": [
+        {
+          "include": "#comment"
+        },
+        {
+          "include": "#string"
+        },
+        {
+          "include": "#looks"
+        },
+        {
+          "include": "#arrow"
+        },
+        {
+          "include": "#label"
+        },
+        {
+          "include": "#component"
+        },
+        {
+          "include": "#words"
+        },
+        {
+          "include": "#color"
+        },
+        {
+          "include": "#number"
+        },
+        {
+          "include": "#name"
+        },
+        {
+          "include": "#operator"
+        }
+      ]
+    },
+    "comment": {
+      "name": "comment.line.double-dash.glide",
+      "match": "--.*$"
+    },
+    "string": {
+      "patterns": [
+        {
+          "name": "string.quoted.double.glide",
+          "begin": "\"",
+          "end": "\"|$",
+          "patterns": [
+            {
+              "name": "constant.character.escape.glide",
+              "match": "\\\\[\"\\\\]"
+            }
+          ]
+        },
+        {
+          "name": "string.quoted.other.glide",
+          "begin": "“",
+          "end": "[”\"]|$",
+          "patterns": [
+            {
+              "name": "constant.character.escape.glide",
+              "match": "\\\\[”\\\\]"
+            }
+          ]
+        }
+      ]
+    },
+    "looks": {
+      "begin": "\\{",
+      "end": "\\}",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.section.braces.glide"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.braces.glide"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#comment"
+        },
+        {
+          "include": "#string"
+        },
+        {
+          "include": "#label"
+        },
+        {
+          "include": "#color"
+        },
+        {
+          "include": "#number"
+        },
+        {
+          "name": "constant.language.look.glide",
+          "match": "\\p{L}[\\p{L}\\p{N}_]*(?:[.\\-]\\p{L}[\\p{L}\\p{N}_]*)*"
+        }
+      ]
+    },
+    "arrow": {
+      "name": "keyword.control.arrow.glide",
+      "match": "→|->"
+    },
+    "label": {
+      "match": "(?<![\\p{L}\\p{N}_.\\-])(\\p{L}[\\p{L}\\p{N}_]*)(:)",
+      "captures": {
+        "1": {
+          "name": "variable.parameter.glide"
+        },
+        "2": {
+          "name": "punctuation.separator.glide"
+        }
+      }
+    },
+    "component": {
+      "name": "entity.name.type.class.glide",
+      "match": "(?<=^|→|->)\\s*\\p{Lu}[\\p{L}\\p{N}_]*(?![\\p{L}\\p{N}_.])|(?<![\\p{L}\\p{N}_.\\-])\\p{Lu}[\\p{L}\\p{N}_]*(?=\\(|\\s*\\{)"
+    },
+    "words": {
+      "patterns": [
+        {
+          "name": "keyword.control.glide",
+          "match": "(?<![\\p{L}\\p{N}_.\\-])(?:if|not|and|or|is|has)(?![\\p{L}\\p{N}_]|[.\\-]\\p{L})"
+        },
+        {
+          "name": "keyword.control.glide",
+          "match": "(?<![\\p{L}\\p{N}_.\\-])remember(?=\\s+\\p{L}[\\p{L}\\p{N}_]*\\s+is(?![\\p{L}\\p{N}_]))"
+        },
+        {
+          "match": "(?<![\\p{L}\\p{N}_.\\-])(each)\\s+(day)(?![\\p{L}\\p{N}_])",
+          "captures": {
+            "1": {
+              "name": "keyword.control.glide"
+            },
+            "2": {
+              "name": "keyword.control.glide"
+            }
+          }
+        },
+        {
+          "match": "(?<![\\p{L}\\p{N}_.\\-])(each)\\s+(\\p{L}[\\p{L}\\p{N}_]*)\\s+(in)(?![\\p{L}\\p{N}_])",
+          "captures": {
+            "1": {
+              "name": "keyword.control.glide"
+            },
+            "2": {
+              "name": "variable.other.glide"
+            },
+            "3": {
+              "name": "keyword.control.glide"
+            }
+          }
+        },
+        {
+          "name": "constant.language.glide",
+          "match": "(?<![\\p{L}\\p{N}_.\\-])(?:true|false|empty)(?![\\p{L}\\p{N}_]|[.\\-]\\p{L})"
+        }
+      ]
+    },
+    "color": {
+      "name": "constant.other.color.glide",
+      "match": "#[0-9A-Fa-f]+"
+    },
+    "number": {
+      "name": "constant.numeric.glide",
+      "match": "(?<![\\p{L}\\p{N}_])\\d+(?:\\.\\d+)?(?:[a-zA-Z%]+)?"
+    },
+    "name": {
+      "name": "variable.other.glide",
+      "match": "\\p{L}[\\p{L}\\p{N}_]*(?:[.\\-]\\p{L}[\\p{L}\\p{N}_]*)*"
+    },
+    "operator": {
+      "name": "keyword.operator.glide",
+      "match": "[+*/|\\-]"
+    }
+  }
+}
