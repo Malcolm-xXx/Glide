@@ -17,6 +17,12 @@ describe("Parse errors are plain English with the line number", () => {
     expect(err('Card(\n  Title("A")\n  Text("B")\n)')).toBe("Line 3: Put a comma before Text, or a ) to close the Card( from line 1."));
   it("→ with nothing after it", () =>
     expect(err('Button("Go") →')).toBe('Line 1: "→" needs something to do after it, like /apps, back, or Toast("Saved").'));
+  it("a component with a small letter", () => {
+    expect(err("screen(home)")).toBe("Line 1: The S should be a capital letter: Screen, not screen.");
+    expect(err('Button("Go") → toast("Hi")')).toBe("Line 1: The T should be a capital letter: Toast, not toast.");
+    expect(err('Screen(Home)\n  card\n    Text("Hi")')).toBe("Line 2: The C should be a capital letter: Card, not card.");
+    expect(err('titel("Hi")')).toContain('The T in "titel" should be a capital letter');
+  });
   it("if with nothing after it", () => expect(err('Badge("New") if')).toBe('Line 1: "if" needs a condition after it, like if signedIn.'));
   it("count is with no value", () => expect(err("count is\nTitle(\"A\")")).toBe('Line 1: "count is" needs a value after it, like count is 0.'));
   it("two components on one line", () =>

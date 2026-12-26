@@ -238,7 +238,9 @@ Screen(Try)
     Run(myApp)
 ```
 
-While what's typed has a mistake, the last app that worked stays, dimmed, and the mistake shows under it in plain English. The part of Glide that reads Glide only loads on a page with a Run.
+While what's typed has a mistake, the last app that worked stays, dimmed, and the mistake shows under it in plain English. The part of Glide that reads Glide only loads on a page with a Run or a box to type Glide in.
+
+The box colors the code, turns `->` into `→`, and marks a mistake in red with what's wrong under it. `Run(myApp, worked: goodApp)` keeps the last code that worked in `goodApp`, so a lesson can wait for `if goodApp has "Title("`. For a Run button, give Run a value of its own: `Button("Run") → ranApp is myApp`, then `Run(ranApp)`.
 
 `Meter(wallet.balance, of: wallet.lastTopUp)` shows a bar filled by how much there is, out of a whole: $12 of $20 fills it 60%. Without `of:` it's out of 100. Color it like anything else, `{green}`, and show a different color with `if` when the value runs low:
 

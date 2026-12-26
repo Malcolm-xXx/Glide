@@ -585,10 +585,26 @@
 
 /* Input {code}: a box to type Glide in */
 textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace; font-size: 14px; line-height: 1.75; min-height: 18em; resize: vertical; tab-size: 2; white-space: pre; overflow-x: auto; padding: var(--g-space-4); border-radius: var(--g-radius); caret-color: var(--g-accent); }
+/* The colors: a copy of the text behind the box, in the same letters and the same place, so it lines up. */
+.g-codebox { display: flex; flex-direction: column; gap: var(--g-space-2); width: 100%; min-width: 0; }
+.g-codebox-paper { position: relative; display: grid; border-radius: 12px 3px 12px 12px; background: #0d0d14; }
+.g-codebox .g-codebox-paper > textarea.g-input.g-code { position: relative; margin: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; color: transparent; -webkit-text-fill-color: transparent; caret-color: #5cf2d6; border-radius: inherit; letter-spacing: 0; }
+.g-codebox .g-codebox-paper > textarea.g-input.g-code::placeholder { color: #9a9cab; -webkit-text-fill-color: #9a9cab; }
+.g-codebox-paper > textarea::selection { background: rgba(92, 242, 214, .28); }
+.g-codebox-ink { position: absolute; inset: 0; margin: 0; overflow: hidden; pointer-events: none; border: 1px solid transparent; border-radius: inherit; color: #cfd3e6; font-family: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace; font-size: 14px; line-height: 1.75; tab-size: 2; letter-spacing: 0; }
+.g-codebox-ink > div { padding: var(--g-space-4) 0; width: max-content; min-width: 100%; }
+.g-codebox-row { padding: 0 var(--g-space-4); white-space: pre; }
+.g-codebox-row span { font-weight: 400; font-style: normal; } /* thick letters could be wider than the box's own */
+.g-codebox-row .g-code-note { color: #9a9cab; }
+.g-codebox-wrong { background: rgba(255, 92, 108, .16); box-shadow: inset 3px 0 0 #ff5c6c; }
+.g-codebox-slip, .g-codebox-slip > span { color: #ff8b96 !important; }
+.g-codebox-slip { text-decoration: underline wavy #ff5c6c; text-underline-offset: 4px; }
+.g-codebox-note { margin: 0; padding: var(--g-space-2) var(--g-space-3); font-size: 14px; line-height: 1.5; color: var(--g-text); background: color-mix(in srgb, var(--g-red) 14%, transparent); border-radius: 10px; }
+.g-codebox-note[hidden] { display: none; }
 
 /* Run(myApp): the typed app, running. Its own Nav and Toasts stay inside it. */
 .g-run { position: relative; display: flex; flex-direction: column; min-height: 0; }
-.g-run-screen { position: relative; flex: 1; min-height: 420px; overflow: auto; transform: translateZ(0); border-radius: inherit; transition: opacity .2s, filter .2s; }
+.g-run-screen { position: relative; flex: 1; display: grid; min-height: 420px; overflow: auto; transform: translateZ(0); border-radius: inherit; transition: opacity .2s, filter .2s; }
 .g-run-screen .g-screen { min-height: 100%; padding: var(--g-space-5) var(--g-space-4) 96px !important; --g-side: 0px; }
 #app .g-run .g-card:not(.g-across) > .g-button:not(.g-sticky) { align-self: stretch; min-width: 0; }
 .g-run .g-nav { position: absolute; }
