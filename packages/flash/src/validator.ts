@@ -43,7 +43,7 @@ const MOTION_LEVELS = ["calm", "lively"];
 const THEMES = ["dark", "light", "auto"];
 const INSTALLS = ["auto", "off"];
 /** The word: settings each component understands inside ( ). */
-export const NAMED: Record<string, string[]> = { Screen: ["fallback", "in", "title", "about"], Input: ["hint"], Image: ["about", "fallback", "light", "x", "y", "size"], Model: ["about"], Video: ["about"], Upload: ["to", "hint"], Scene: ["about"], Data: ["where", "sort", "by", "first"], Meter: ["of"], Link: ["to"], Slides: ["every", "at"] };
+export const NAMED: Record<string, string[]> = { Screen: ["fallback", "in", "title", "about"], Input: ["hint"], Image: ["about", "fallback", "light", "x", "y", "size"], Model: ["about"], Video: ["about"], Upload: ["to", "hint"], Scene: ["about"], Data: ["where", "sort", "by", "first"], Meter: ["of"], Link: ["to"], Slides: ["every", "at"], Run: ["worked"] };
 /** Plain words a component takes as an option, not a value. */
 const OPTIONS: Record<string, string[]> = { Nav: ["bottom", "top"], Image: ["lazy"], List: ["swipe", "tiles"], Light: ["sun", "soft"], Camera: ["orbit", "still"], Data: ["newest", "highest", "one"], Upload: ["many", "video"], Stars: ["pick"] };
 /** Components whose plain name argument is the value they change by themselves. */
@@ -134,6 +134,11 @@ export function validate(program: A.Program): CheckReport {
     if (node.kind === "Call" && node.name === "Slides")
       for (const a of node.args)
         if (a.kind === "NamedArg" && a.name === "at" && a.value.kind === "Ref" && a.value.path.length === 1 && !isName(a.value.path[0]!) && !global.has(a.value.path[0]!))
+          declare(global, { name: a.value.path[0]!, line: a.value.line, start: a.value.start, end: a.value.end, how: "input" });
+    // Run(myApp, worked: goodApp): Run keeps the last Glide that worked in goodApp.
+    if (node.kind === "Call" && node.name === "Run")
+      for (const a of node.args)
+        if (a.kind === "NamedArg" && a.name === "worked" && a.value.kind === "Ref" && a.value.path.length === 1 && !isName(a.value.path[0]!) && !global.has(a.value.path[0]!))
           declare(global, { name: a.value.path[0]!, line: a.value.line, start: a.value.start, end: a.value.end, how: "input" });
     for (const v of Object.values(node)) if (v && typeof v === "object") findSelfChanging(v);
   };
@@ -402,6 +407,8 @@ export function validate(program: A.Program): CheckReport {
     }
     if (c.name === "Run" && (!c.args[0] || c.args[0].kind === "NamedArg"))
       report("error", nameOnly, `Run needs the Glide to run, like Run(myApp), where myApp is what someone types in Input(myApp) {code}.`);
+    const worked = c.name === "Run" && c.args.find((a): a is A.NamedArg => a.kind === "NamedArg" && a.name === "worked");
+    if (worked && !(worked.value.kind === "Ref" && worked.value.path.length === 1)) report("error", worked, `worked: names a value that keeps the last code that worked, like Run(myApp, worked: goodApp).`);
     if (c.name === "Meter" && !c.styles?.some((s) => s.kind === "Ref" && s.path[0] === "ring")) {
       const inside = c.args.find((a) => a.kind === "Call" && COMPONENTS.has(a.name));
       if (inside) report("error", inside, `Only a round Meter has room inside. Add {ring} to it, like Meter(left, of: 60) {ring}, or put this on its own line beside the Meter.`);

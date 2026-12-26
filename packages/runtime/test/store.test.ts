@@ -104,7 +104,7 @@ List(each x in things)
     const note = () => phone.querySelector(".g-run-note")!.textContent;
     const wait = () => new Promise((r) => setTimeout(r, 400));
     await wait();
-    expect(note()).toContain("Type your first line");
+    expect(note()).toContain("Your app shows up here");
     box.value = 'Screen(Hi)\n  Title("Hello, Ada")';
     box.dispatchEvent(new Event("input"));
     await wait();
@@ -116,6 +116,23 @@ List(each x in things)
     expect(note()).toMatch(/\)/);
     expect(phone.querySelector(".g-run-screen .g-title")!.textContent).toBe("Hello, Ada");
     expect(problems("Run()")[0]).toContain("Run needs the Glide to run");
+  });
+  it("Input(myApp) {code} colors the code and marks the mistake, and worked: keeps only code that runs", async () => {
+    const { phone } = run('myApp is ""\nScreen(Home)\n  Input(myApp) {code}\n  Run(myApp, worked: goodApp)\n  Text("Good: " goodApp)');
+    const box = phone.querySelector<HTMLTextAreaElement>("textarea.g-code")!, ink = phone.querySelector(".g-codebox-ink")!;
+    const good = () => [...phone.querySelectorAll(".g-text")].at(-1)!.textContent;
+    const type = async (v: string) => { box.value = v; box.dispatchEvent(new Event("input")); box.dispatchEvent(new Event("blur")); await new Promise((r) => setTimeout(r, 400)); };
+    await type('Screen(Home)\n  Title("Hi") -- a note');
+    expect([...ink.querySelectorAll(".g-codebox-row")].map((r) => r.textContent).join("\n")).toBe(box.value);
+    expect(ink.querySelector(".g-code-part")!.textContent).toBe("Screen");
+    expect(phone.querySelector(".g-codebox-wrong")).toBeNull();
+    expect(good()).toContain('Title("Hi")');
+    await type('screen(home)\n  Title("Bye")');
+    expect(phone.querySelectorAll(".g-codebox-wrong").length).toBe(1);
+    expect(phone.querySelector(".g-codebox-slip")!.textContent).toBe("screen");
+    expect(phone.querySelector(".g-codebox-note")!.textContent).toContain("capital letter");
+    expect(good()).toContain('Title("Hi")');
+    expect(problems('myApp is ""\nScreen(Home)\n  Run(myApp, worked: "x")')[0]).toContain("keeps the last code that worked");
   });
   it("layout: site is a setting; anything else is explained", () => {
     expect(problems("layout: site\nScreen(Home)\n  Title(\"Hi\")").filter((p) => p.startsWith("error"))).toEqual([]);

@@ -826,10 +826,11 @@ function copyButton(card: HTMLElement, what: () => string = () => [...card.query
 }
 /** A line of Glide, colored: "text", Components(, {styles}, → and the words that read as a sentence. */
 const GLIDE_WORDS = new Set(["is", "if", "not", "and", "or", "has", "then", "catch", "each", "in", "of"]);
-function colorGlide(line: HTMLElement) {
-  const text = line.textContent ?? "";
-  const out: Node[] = [];
-  const bit = (s: string, kind = "") => { if (!kind) { out.push(document.createTextNode(s)); return; } const b = document.createElement("span"); b.className = `g-code-${kind}`; b.textContent = s; out.push(b); };
+type Bit = [text: string, kind: string];
+/** One line of Glide in colored pieces. Put back together they are the line, letter for letter. */
+function glideBits(text: string): Bit[] {
+  const out: Bit[] = [];
+  const bit = (s: string, kind = "") => { if (s) out.push([s, kind]); };
   const re = /(^\s*[A-Z][A-Za-z]*(?=\s|$))|(--.*$)|("[^"]*"?|“[^”]*”?)|(\{[^}]*\}?)|(→|->)|([A-Z][A-Za-z]*(?=\())|(\b\d+(?:\.\d+)?\b)|([a-z]+:)|([A-Za-z]+)/g;
   let at = 0;
   for (const m of text.matchAll(re)) {
@@ -839,7 +840,7 @@ function colorGlide(line: HTMLElement) {
     else if (note) bit(all, "note");
     else if (str) bit(all, "text");
     else if (style) bit(all, "style");
-    else if (arrow) bit("→", "go");
+    else if (arrow) bit(all, "go");
     else if (comp) bit(all, "part");
     else if (num) bit(all, "number");
     else if (key) bit(all, "key");
@@ -847,10 +848,19 @@ function colorGlide(line: HTMLElement) {
     else bit(all);
     at = m.index! + all.length;
   }
-  if (at < text.length) bit(text.slice(at));
+  bit(text.slice(at));
+  return out;
+}
+const bitNode = ([text, kind]: Bit): Node => {
+  if (!kind) return document.createTextNode(text);
+  const b = document.createElement("span");
+  b.className = `g-code-${kind}`; b.textContent = text;
+  return b;
+};
+function colorGlide(line: HTMLElement) {
   const body = document.createElement("span");
   body.className = "g-code-line";
-  body.append(...out);
+  body.append(...glideBits(line.textContent ?? "").map(([t, kind]) => bitNode([kind === "go" ? "→" : t, kind])));
   line.replaceChildren(body);
 }
 export const Title = (text: Get<unknown>, o: Opts) => {
@@ -1090,26 +1100,86 @@ export function Input(value: Signal<unknown>, hint: Get<unknown> | undefined, o:
   return e;
 }
 /** Input(myApp) {code}: a box to type Glide in. Tab adds two spaces; a new line starts where the last one did,
- *  and two spaces further in under a part that holds others (Screen, Card, List, Sheet). */
+ *  and two spaces further in under a part that holds others (Screen, Card, List, Sheet). -> becomes →.
+ *  The code is colored, and when the typing stops a mistake turns red, with what's wrong under the box.
+ *  The colors are a copy of the text painted behind the box, whose own letters are see-through. */
 function codeBox(value: Signal<unknown>, hint: Get<unknown> | undefined, o: Opts) {
+  const box = document.createElement("div");
+  box.className = "g-codebox";
+  const paper = document.createElement("div"), ink = document.createElement("pre"), note = document.createElement("p");
+  paper.className = "g-codebox-paper"; ink.className = "g-codebox-ink"; ink.setAttribute("aria-hidden", "true");
+  note.className = "g-codebox-note"; note.setAttribute("aria-live", "polite"); note.hidden = true;
   const e = el("textarea", "g-input", o);
   e.spellcheck = false; e.autocomplete = "off"; e.setAttribute("autocapitalize", "off"); e.setAttribute("autocorrect", "off");
   e.rows = 12;
-  const put = (text: string) => { e.setRangeText(text, e.selectionStart, e.selectionEnd, "end"); value.set(e.value); };
+  paper.append(ink, e); box.append(paper, note);
+  const page = document.createElement("div");
+  ink.append(page);
+  const follow = () => { page.style.transform = `translate(${-e.scrollLeft}px, ${-e.scrollTop}px)`; };
+  e.addEventListener("scroll", follow);
+  type Wrong = { line: number; start: number; end: number; message: string };
+  function paint(wrong: Wrong[] = []) {
+    let from = 0;
+    page.replaceChildren(...e.value.split("\n").map((text, i) => {
+      const row = document.createElement("div");
+      row.className = "g-codebox-row";
+      const w = wrong.find((x) => x.line === i + 1);
+      const start = w ? Math.max(0, w.start - from) : 0, end = w ? Math.min(text.length, w.end - from) : 0;
+      let at = 0;
+      for (const [t, kind] of glideBits(text)) {
+        const cuts = [0, start - at, end - at, t.length].filter((c, k) => k === 0 || k === 3 || (!!w && c > 0 && c < t.length));
+        for (let k = 0; k + 1 < cuts.length; k++) {
+          const n = bitNode([t.slice(cuts[k], cuts[k + 1]), kind]);
+          if (w && at + cuts[k]! >= start && at + cuts[k + 1]! <= end) { const u = document.createElement("span"); u.className = "g-codebox-slip"; u.append(n); row.append(u); }
+          else row.append(n);
+        }
+        at += t.length;
+      }
+      if (!text) row.append("\u200b"); // an empty line is as tall as the others
+      if (w) row.classList.add("g-codebox-wrong");
+      from += text.length + 1;
+      return row;
+    }));
+    note.textContent = wrong[0]?.message ?? ""; note.hidden = !wrong.length;
+    if (wrong.length) e.setAttribute("aria-invalid", "true"); else e.removeAttribute("aria-invalid");
+    follow();
+  }
+  let timer = 0, checked = "", gone = false;
+  async function look() {
+    clearTimeout(timer);
+    const text = e.value;
+    if (gone || text === checked) return;
+    checked = text;
+    if (!text.trim()) return;
+    const flash = await import("@glide-dev/flash").catch(() => null); // no signal: the colors stay, the check waits
+    if (!flash) { checked = ""; return; }
+    if (gone || e.value !== text) return;
+    const wrong = flash.check(text).problems.filter((p) => p.level === "error");
+    if (wrong.length) paint(wrong);
+  }
+  const changed = () => { checked = ""; paint(); clearTimeout(timer); timer = window.setTimeout(() => void look(), 900); };
+  const keep = () => { value.set(e.value); };
+  const put = (text: string) => { e.setRangeText(text, e.selectionStart, e.selectionEnd, "end"); changed(); keep(); };
   e.addEventListener("keydown", (ev) => {
     if (ev.key === "Tab" && !ev.shiftKey && !ev.metaKey && !ev.ctrlKey) { ev.preventDefault(); put("  "); }
     else if (ev.key === "Enter" && !ev.shiftKey && !ev.metaKey && !ev.ctrlKey) {
       ev.preventDefault();
       const line = e.value.slice(e.value.lastIndexOf("\n", e.selectionStart - 1) + 1, e.selectionStart);
       const lead = /^ */.exec(line)![0];
-      const holds = /^\s*(Screen|Card|List|Sheet|Scene)\b/.test(line);
+      const holds = /^\s*(Screen|Card|List|Sheet|Scene)\b/i.test(line);
       put("\n" + lead + (holds ? "  " : ""));
     }
   });
-  e.addEventListener("input", () => value.set(e.value));
-  effect(() => { const v = str(value()); if (e.value !== v) e.value = v; });
+  e.addEventListener("input", (ev) => {
+    const at = e.selectionStart;
+    if ((ev as InputEvent).data === ">" && e.value.slice(at - 2, at) === "->") e.setRangeText("→", at - 2, at, "end");
+    changed(); keep();
+  });
+  e.addEventListener("blur", () => void look()); // pressing Run says what's wrong straight away
+  effect(() => { const v = str(value()); if (e.value !== v || !page.firstChild) { e.value = v; changed(); } });
   effect(() => { e.placeholder = str(hint?.()); e.setAttribute("aria-label", str(hint?.()) || "Your Glide"); });
-  return e;
+  onCleanup(() => { gone = true; clearTimeout(timer); });
+  return box;
 }
 /** Upload(logo, to: "pictures"): a button that picks a picture (or a video, or many) and sends it to Supabase Storage.
  *  The value becomes its web address, or a list of them with many. What's added shows below, each with a way to take it off. */
@@ -1293,8 +1363,9 @@ export function List(o: Opts, kids: Node[], swipe: boolean | "tiles" = false) {
 
 /** Run(myApp): the Glide in myApp, running as a little app of its own, a moment after the typing stops.
  *  While it has a mistake, the last working app stays, dimmed, and the mistake shows in plain English below it.
- *  Flash, which reads Glide, only loads for a page that has a Run. */
-export function Run(source: Get<unknown>, o: Opts) {
+ *  worked: a value that keeps the last code that worked, so a lesson can tell when a step is done.
+ *  Flash, which reads Glide, only loads for a page that has a Run or a box to type Glide in. */
+export function Run(source: Get<unknown>, o: Opts, worked?: Signal<unknown>) {
   const e = el("div", "g-run", o);
   const screen = document.createElement("div");
   screen.className = "g-run-screen";
@@ -1308,7 +1379,7 @@ export function Run(source: Get<unknown>, o: Opts) {
   const say = (text: string, stale: boolean) => { note.textContent = text; note.hidden = !text; e.classList.toggle("g-run-stale", stale); };
   async function show(text: string) {
     if (gone) return;
-    if (!text.trim()) { app?.stop(); app = null; screen.replaceChildren(); say("Type your first line and your app shows up here.", false); return; }
+    if (!text.trim()) { app?.stop(); app = null; screen.replaceChildren(); say("Your app shows up here.", false); worked?.set(""); return; }
     const [flash, $] = await Promise.all([import("@glide-dev/flash"), import("./index")]);
     if (gone) return;
     const r = flash.compile(text);
@@ -1322,6 +1393,7 @@ export function Run(source: Get<unknown>, o: Opts) {
       const where = app?.screen();
       untrack(() => { app?.stop(); app = start(screen, made); if (where && made.screens[where]) app.go(`/${where}`); });
       say("", false);
+      worked?.set(text);
     } catch (err) {
       say(`Your app hit a problem: ${err instanceof Error ? err.message : String(err)}`, !!app);
     }

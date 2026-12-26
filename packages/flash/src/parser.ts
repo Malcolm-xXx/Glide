@@ -141,6 +141,8 @@ class Parser {
       if (nx && nx.newline && (nx.indent ?? 0) > indent) {
         const owner = this.childOwner(stmt);
         if (!owner) {
+          const meant = (stmt as A.Expr).kind === "Ref" && t.type === "word" ? this.meant(t.value) : undefined;
+          if (meant) this.fail(`The ${meant[0]} should be a capital letter: ${meant}, not ${t.value}.`, t);
           const what = stmt.kind === "State" || stmt.kind === "Rule" || stmt.kind === "Setting" ? `"${stmt.name}"` : `line ${t.line}`;
           this.fail(`Line ${nx.line} is indented, but ${what} isn't a component, so nothing can go inside it. Move line ${nx.line} back to line up with line ${t.line}.`, nx);
         }
@@ -324,9 +326,17 @@ class Parser {
     this.fail(`I expected a value here (like "text", a number or a name), but found ${show(t)}.`, t);
   }
 
+  /** The component a word would be with a capital letter: card is Card. */
+  private meant(word: string) { return [...this.known].find((n) => n.toLowerCase() === word.toLowerCase()); }
+
   /** `count`, `app.name`, `install[app]` */
   private ref(): A.Ref {
     const t = this.next();
+    // screen(Home), titel("Hi"): a small letter where a component goes
+    if (t.type === "word" && this.sym("(") && this.touching()) {
+      const meant = this.meant(t.value);
+      this.fail(meant ? `The ${meant[0]} should be a capital letter: ${meant}, not ${t.value}.` : `The ${t.value[0]!.toUpperCase()} in "${t.value}" should be a capital letter, like the T in Title("Hi").`, t);
+    }
     const node: A.Ref = { kind: "Ref", path: t.value.split("."), ...this.pos(t) };
     if (this.sym("[") && this.touching()) {
       const open = this.next();

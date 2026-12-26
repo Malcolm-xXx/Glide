@@ -389,7 +389,10 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
         const at = named(c, "at"); // Slides(every: 5, at: page): page keeps the slide showing, 1 for the first
         return `$.Slides(${every ? getter(every) : "() => 6"}, ${opts(c)}, ${block(kids(c.args, depth), depth)}${at?.kind === "Ref" ? `, ${ident(at.path[0]!)}` : ""})`;
       }
-      case "Run": return `$.Run(${getter(pos[0])}, ${opts(c)})`; // Run(myApp): the Glide in myApp, running
+      case "Run": { // Run(myApp): the Glide in myApp, running
+        const worked = named(c, "worked"); // Run(myApp, worked: goodApp): goodApp keeps the last code that worked
+        return `$.Run(${getter(pos[0])}, ${opts(c)}${worked?.kind === "Ref" ? `, ${ident(worked.path[0]!)}` : ""})`;
+      }
       case "Loader": return `$.Loader(${getter(pos[0])}, ${opts(c)})`;
       case "Divider": return `$.Divider(${opts(c)})`;
       case "Nav": {
@@ -424,6 +427,8 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
         signals.set(a.path[0]!, `$.signal(${c.name === "Toggle" ? "false" : c.name === "Upload" && c.args.some((x) => x.kind === "Ref" && isOption(x, ["many"])) ? "[]" : '""'})`);
     // Slides(every: 5, at: page): page starts on the first slide.
     if (c.kind === "Call" && c.name === "Slides") for (const a of c.args) if (a.kind === "NamedArg" && a.name === "at" && a.value.kind === "Ref" && a.value.path.length === 1 && !signals.has(a.value.path[0]!)) signals.set(a.value.path[0]!, "$.signal(1)");
+    // Run(myApp, worked: goodApp): nothing has worked yet.
+    if (c.kind === "Call" && c.name === "Run") for (const a of c.args) if (a.kind === "NamedArg" && a.name === "worked" && a.value.kind === "Ref" && a.value.path.length === 1 && !signals.has(a.value.path[0]!)) signals.set(a.value.path[0]!, '$.signal("")');
     // Stars(myStars, pick): no stars picked yet.
     if (c.kind === "Call" && c.name === "Stars" && c.args.some((a) => isOption(a, ["pick"])))
       for (const a of c.args) if (a.kind === "Ref" && a.path.length === 1 && !isOption(a, ["pick"]) && !isName(a.path[0]!) && !signals.has(a.path[0]!)) signals.set(a.path[0]!, "$.signal(0)");
