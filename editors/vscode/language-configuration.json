@@ -1,0 +1,16 @@
+{
+  "comments": { "lineComment": "--" },
+  "brackets": [["(", ")"], ["{", "}"], ["[", "]"]],
+  "autoClosingPairs": [
+    { "open": "(", "close": ")", "notIn": ["string", "comment"] },
+    { "open": "{", "close": "}", "notIn": ["string", "comment"] },
+    { "open": "[", "close": "]", "notIn": ["string", "comment"] },
+    { "open": "\"", "close": "\"", "notIn": ["string", "comment"] }
+  ],
+  "surroundingPairs": [["(", ")"], ["{", "}"], ["[", "]"], ["\"", "\""]],
+  "folding": { "offSide": true },
+  "onEnterRules": [
+    { "beforeText": "^\\s*(Screen|Card|List|Sheet|Scene|Slides|Part|Otherwise)\\b.*$", "action": { "indent": "indent" } },
+    { "beforeText": "^.*(→|->)\\s*Sheet\\s*(\\{[^}]*\\})?\\s*$", "action": { "indent": "indent" } }
+  ]
+}

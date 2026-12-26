@@ -1,0 +1,27 @@
+{
+  "name": "glidelang",
+  "displayName": "Glidelang",
+  "description": "Colors for Glide, the language for making apps in plain English.",
+  "version": "0.1.1",
+  "publisher": "glidelang",
+  "license": "MIT",
+  "icon": "icon.png",
+  "homepage": "https://glidelang.dev",
+  "repository": { "type": "git", "url": "https://github.com/Malcolm-xXx/Glide.git", "directory": "editors/vscode" },
+  "bugs": { "url": "https://github.com/Malcolm-xXx/Glide/issues" },
+  "engines": { "vscode": "^1.75.0" },
+  "categories": ["Programming Languages"],
+  "keywords": ["glide", "glidelang", "apps", "beginner", "plain english"],
+  "galleryBanner": { "color": "#07070b", "theme": "dark" },
+  "contributes": {
+    "languages": [
+      { "id": "glide", "aliases": ["Glide"], "extensions": [".glide"], "configuration": "./language-configuration.json", "icon": { "light": "./icon.png", "dark": "./icon.png" } }
+    ],
+    "grammars": [
+      { "language": "glide", "scopeName": "source.glide", "path": "./syntaxes/glide.tmLanguage.json", "unbalancedBracketScopes": ["string", "comment"] }
+    ],
+    "configurationDefaults": {
+      "[glide]": { "editor.tabSize": 2, "editor.insertSpaces": true, "editor.detectIndentation": false, "editor.unicodeHighlight.allowedCharacters": { "→": true, "‹": true, "›": true, "·": true } }
+    }
+  }
+}
