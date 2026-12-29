@@ -1,6 +1,7 @@
 // glide publish: puts the finished app online, on the web host the person picks, and gives back its address.
 // The first time, the browser opens to make a free account or sign in. After that the same line updates the same address.
 
+import { addPages } from "./pages";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { spawn } from "node:child_process";
@@ -125,7 +126,9 @@ export async function publish(dir: string, args: string[], build: (dir: string) 
 
   // 1. The finished app
   if (!domain && await build(dir)) return 1;
-  if (mine) return byHand(look);
+  // Cloudflare opens the app at any address by itself. Other hosts show "not found" unless a 404 page brings the app.
+  const anyAddress = () => { if (existsSync(join(dir, "dist", "index.html"))) addPages(join(dir, "dist"), [], {}, ""); };
+  if (mine) { anyAddress(); return byHand(look); }
   if (stays) return onGitHub();
   const next = to === "github" ? to : key;
   if (was && next !== was.host) {
@@ -151,7 +154,7 @@ export async function publish(dir: string, args: string[], build: (dir: string) 
       if (answer === null) { say(red("Nothing went online. Type npx glide publish in your own terminal, so you can answer.")); return 1; }
       const said = answer.trim().toLowerCase() || "1";
       if (said === "4" || said === "github") return onGitHub();
-      if (said === "5") return byHand(look);
+      if (said === "5") { anyAddress(); return byHand(look); }
       const pick = KEYS[Number(said) - 1] ?? KEYS.find((k) => k === said);
       if (!pick) { say(red("Nothing went online. Run it again and type a number from 1 to 5.")); return 1; }
       key = pick;
@@ -275,6 +278,7 @@ export async function publish(dir: string, args: string[], build: (dir: string) 
 
   // 4. Up it goes
   say(`${teal("◈")} Sending your app…`);
+  if (key !== "cloudflare") anyAddress();
   if (key === "netlify") ran = await tool(["deploy", "--dir=dist", "--no-build", "--prod", `--site=${was!.id}`, "--message=glide-publish", "--json"]);
   else if (key === "vercel") {
     // Vercel only finds about.html at /about when it's told to. The other two do it by themselves.
@@ -296,7 +300,7 @@ export async function publish(dir: string, args: string[], build: (dir: string) 
   if (key !== "cloudflare" && !await out.answers(was!.address)) {
     say();
     say(amber(`  One more thing: it doesn't open for other people yet.`));
-    if (key === "netlify") say(`  New apps on Netlify can start private. Open https://app.netlify.com/projects/${was!.name}, press the share button at the top, then Public.`);
+    if (key === "netlify") say(`  New apps on Netlify can start private. Open https://app.netlify.com/projects/${was!.name}, press the share button at the top, then Public. Then scroll down in that box and press Make public.`);
     else say(`  Open https://vercel.com/dashboard, press ${was!.name}, then Settings, then Deployment Protection, and turn off Vercel Authentication.`);
   } else if (first) say(`  It's brand new, so give it a minute to wake up.`);
   say();

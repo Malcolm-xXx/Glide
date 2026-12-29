@@ -167,7 +167,7 @@ describe("glide publish on another web host", () => {
     expect(await w.go("netlify")).toBe(0);
     expect(w.ran.map((r) => r.split(" ")[0])).toEqual(["api", "login", "api", "sites:list", "sites:create", "deploy"]);
     expect(kept(w.dir).address).toBe("my-water-9f2c.netlify.app");
-    expect(w.said()).toContain("app.netlify.com/projects/my-water-9f2c, press the share button at the top, then Public");
+    expect(w.said()).toContain("app.netlify.com/projects/my-water-9f2c, press the share button at the top, then Public. Then scroll down in that box and press Make public");
   });
   it("Netlify: more than one account is asked about once", async () => {
     const w = world({ accounts: ["Home", "Work"], answer: "2" });
@@ -182,11 +182,17 @@ describe("glide publish on another web host", () => {
     expect(kept(w.dir)).toMatchObject({ host: "vercel", name: "my-water-2", address: "my-water-2-ada.vercel.app" });
     expect(w.said()).not.toContain("One more thing");
   });
+  it("every address opens the app: adds the page for it where the host needs one, and keeps your own", async () => {
+    for (const [answer, has] of [["1", false], ["2", true], ["3", true], ["5", true]] as const) {
+      const w = world({ answer }), page = join(w.dir, "dist", "404.html"); mkdirSync(join(w.dir, "dist")); writeFileSync(join(w.dir, "dist", "index.html"), '<title>W</title><script src="./assets/a.js"></script>');
+      await w.go(); expect(existsSync(page)).toBe(has);
+      if (has) { expect(readFileSync(page, "utf8")).toContain('src="/assets/a.js"'); writeFileSync(page, "mine"); await w.go(); expect(readFileSync(page, "utf8")).toBe("mine"); }
+    }
+  });
   it("Vercel: is told how to find the app's other pages", async () => {
     const w = world(); mkdirSync(join(w.dir, "dist")); writeFileSync(join(w.dir, "dist", "index.html"), "");
-    await w.go("vercel"); expect(existsSync(join(w.dir, "dist", "vercel.json"))).toBe(false);
     writeFileSync(join(w.dir, "dist", "about.html"), "");
-    await w.go(); expect(JSON.parse(readFileSync(join(w.dir, "dist", "vercel.json"), "utf8"))).toEqual({ cleanUrls: true });
+    await w.go("vercel"); expect(JSON.parse(readFileSync(join(w.dir, "dist", "vercel.json"), "utf8"))).toEqual({ cleanUrls: true });
   });
   it("do it myself: builds, says what to do, and touches nothing online", async () => {
     for (const [w, a] of [[world({ answer: "5" }), []], [world({ node: "20.0.0" }), ["me"]]] as const) {
