@@ -86,7 +86,7 @@ These are real apps, written in Glide. Try them in [Drop](https://drop.glidelang
 | `glide add confetti` | Adds a plugin to your app. `glide add` on its own lists them |
 | `glide plugin new wave` | Starts a plugin of your own. `glide plugin check wave` says if it's ready to share |
 | `glide ai` | Adds a guide that teaches AI coding tools to write Glide. New apps already have it |
-| `glide publish` | Tells you how to put your app in Drop |
+| `glide publish` | Puts your app online and gives you its address |
 
 Inside your app's folder, run them like this:
 
@@ -103,7 +103,10 @@ npx glide publish
 
 The guide for AI tools stays up to date: after you update Glide, `npm run dev` and `npm run build` update the guide too.
 
-`glide publish` shows the steps. It does not send anything. To put your app online, copy the files in `dist/` to any web host.
+**Put it online.** `npx glide publish` builds your app and puts it on Cloudflare's free plan. The first time, your browser opens so you can make a free account or sign in. After that, the same line updates the same address. It needs Node 22.19 or newer, and it only runs when you type it: it sends the files in `dist/` to your own Cloudflare account, and nothing to us.
+
+- Your own domain: `npx glide publish --domain=www.mywater.com` says what to press and what to type, then checks it.
+- Another web host: run `npm run build`, then copy the files in `dist/` there.
 
 ## What is in this repo
 
