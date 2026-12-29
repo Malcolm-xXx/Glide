@@ -323,7 +323,7 @@ remember notes is empty
 note is ""
 
 Screen(Home)
-  Input("Write something", note)
+  Input(note, hint: "Write something")
   Button("Keep it") → Add(notes, text: note) then: note is "" if note is not ""
   List(each n in notes)
     Card {row}
