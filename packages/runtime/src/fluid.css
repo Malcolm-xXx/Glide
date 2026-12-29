@@ -1069,6 +1069,13 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
 [data-layout="site"] #app { --g-small: 13px; }
 [data-layout="site"] #app .g-card:not(.g-story) > .g-title[style*="--g-normal"] { line-height: 1.55; }
 [data-layout="site"] #app .g-card.g-across.g-clear:has(> .g-card:not(.g-clear)) { gap: 18px; align-items: center; }
+/* step cards with a Video or code in them start at the same height */
+[data-layout="site"] #app .g-card.g-across.g-clear:is(:has(> .g-card > .g-video-box), :has(> [data-when] > .g-card > .g-video-box), :has(> .g-card:not(.g-clear) > .g-code)) { align-items: flex-start; }
+[data-layout="site"] #app .g-card.g-across.g-clear:has(> .g-card:not(.g-clear) > .g-code) > .g-card.g-clear > .g-list:first-child > li:first-child, [data-layout="site"] #app .g-card.g-across.g-clear:has(> .g-card:not(.g-clear) > .g-code) > .g-card.g-clear > .g-list:first-child > li:first-child > li:first-child { padding-top: 0; }
+/* rows you can press in a Card {code} sit as close as lines of code */
+#app .g-card.g-code .g-card.g-across.g-clear { padding: 0 0 0 var(--g-space-4); min-height: 1.75em; border-radius: 0; font: inherit; }
+#app .g-card.g-code .g-card.g-across.g-clear { --g-teal-ink: #6fd6b7; --g-muted: #9a9caf; }
+#app .g-card.g-code .g-card.g-across.g-clear .g-text { font-size: inherit; line-height: inherit; }
 [data-layout="site"] #app .g-card:not(.g-clear, .g-phone, .g-story, .g-code, .g-across) { gap: 10px; }
 [data-layout="site"] #app .g-card.g-columns > .g-card.g-story:first-child > .g-title { font-size: 28px; max-width: none; }
 /* layout: site, measured part by part against Glide Studio's mockup:
