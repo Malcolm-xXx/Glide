@@ -45,6 +45,23 @@
 .g-card.g-across.g-holds-center { justify-content: center; }
 .g-card.g-across.g-holds-right { justify-content: flex-end; }
 
+/* {top right} and the other corners: pinned to a corner of its Card, or of the screen. Nothing makes room for it. */
+:where(.g-card, .g-sheet, .g-list > li):where(:has(> .g-corner, > [data-when] > .g-corner)) { position: relative; }
+.g-corner { position: absolute !important; z-index: 4; min-width: 0 !important; margin: 0; --g-edge-x: 12px; --g-edge-top: 12px; --g-edge-bottom: 12px; }
+.g-corner:not(.g-image) { width: max-content; max-width: calc(100% - 24px); }
+.g-image.g-corner:not(.g-icon, .g-round, .g-whole) { width: 96px; margin: 0; }
+.g-corner.g-at-top { top: var(--g-edge-top); }
+.g-corner.g-at-bottom { bottom: var(--g-edge-bottom); }
+.g-corner.g-at-left { left: var(--g-edge-x); }
+.g-corner.g-at-right { right: var(--g-edge-x); }
+.g-screen > .g-corner, .g-screen > [data-when] > .g-corner {
+  position: fixed !important; z-index: 9;
+  --g-edge-x: 16px; --g-edge-top: calc(16px + env(safe-area-inset-top)); --g-edge-bottom: calc(24px + env(safe-area-inset-bottom));
+}
+#app:has(> .g-nav:not(.g-nav-top)) .g-screen > .g-corner, #app:has(> .g-nav:not(.g-nav-top)) .g-screen > [data-when] > .g-corner { --g-edge-bottom: calc(100px + env(safe-area-inset-bottom)); }
+#app:has(> .g-nav.g-nav-top) .g-screen > .g-corner, #app:has(> .g-nav.g-nav-top) .g-screen > [data-when] > .g-corner { --g-edge-top: calc(92px + env(safe-area-inset-top)); }
+.g-run .g-screen > .g-corner, .g-run .g-screen > [data-when] > .g-corner { position: absolute !important; }
+
 /* Button: filled, ghost */
 .g-button {
   appearance: none; border: 0; cursor: pointer;
@@ -472,6 +489,8 @@
   /* a page with {columns} has two columns side by side, so it gets more room: 1024 wide, like the design's desktop pages */
   #app:has(> .g-nav:not(.g-nav-top)) .g-screen:has(> .g-card.g-columns, > [data-when] > .g-card.g-columns, > .g-list > li > .g-card > .g-card.g-columns, > .g-list > [data-each] > li > .g-card > .g-card.g-columns) { --g-page: 1024px; }
   #app .g-sticky { bottom: 24px; }
+  #app:has(> .g-nav:not(.g-nav-top)) .g-screen > .g-corner, #app:has(> .g-nav:not(.g-nav-top)) .g-screen > [data-when] > .g-corner { --g-edge-bottom: 24px; }
+  #app:has(> .g-nav:not(.g-nav-top)) .g-screen > .g-corner.g-at-left, #app:has(> .g-nav:not(.g-nav-top)) .g-screen > [data-when] > .g-corner.g-at-left { --g-edge-x: calc(var(--g-side) + 16px); }
   #app .g-button.g-sticky { align-self: center; min-width: 320px; }
   /* slides: two side by side instead of one big one */
   #app .g-list.g-swipe:not(.g-tiles) > li:not([data-each]), #app .g-list.g-swipe:not(.g-tiles) > [data-each] > li { flex-basis: calc(50% - var(--g-space-3)); scroll-snap-align: start; }

@@ -437,8 +437,11 @@ class Parser {
       if (this.sym(",")) this.fail(`There are two commas in a row here. Remove one.`, t);
       if (this.labelAhead()) out.push(this.named(false));
       else if (t.type === "word" && ANSWERED[t.value]) this.fail(`Put a colon after ${t.value} and say how much, like {${ANSWERED[t.value]}}.`, t);
+      else if (t.type === "word" && (t.value === "top" || t.value === "bottom")) out.push(this.corner());
       else if (t.type === "word" || t.type === "component") {
         const word = this.ref();
+        const next = this.peek();
+        if ((t.value === "left" || t.value === "right") && next?.type === "word" && (next.value === "top" || next.value === "bottom")) this.fail(`Say ${next.value} first: {${next.value} ${t.value}}.`, t);
         if (STRONG.has(word.path.join("."))) this.strength(word);
         out.push(word);
       }
@@ -452,6 +455,14 @@ class Parser {
     }
     this.next();
     return out;
+  }
+
+  /** `{top right}`: two words that name one corner. */
+  private corner(): A.Ref {
+    const t = this.next(), side = this.peek();
+    if (side?.type !== "word" || (side.value !== "left" && side.value !== "right")) this.fail(`Say which corner: {${t.value} left} or {${t.value} right}.`, t);
+    this.next();
+    return this.finish({ kind: "Ref", path: [`${t.value} ${side.value}`], ...this.pos(t) });
   }
 
   /** The 70% of `{teal 70%}`. */

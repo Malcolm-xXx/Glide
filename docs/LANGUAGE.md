@@ -145,6 +145,7 @@ The address bar follows the screens: `/today` opens Today, refresh keeps you whe
 | `teal 70%`, `#00C9A7 70%` | a softer color, from 1% to 100%. Works with every color, on words, Buttons, Badges, Meters and Cards |
 | `bold 40%` | a little thicker than normal; 100% is the same as `bold`. Some phones only have a few thicknesses, so close numbers can look the same there |
 | `left` `center` `right` | where a part stands: words, a Button, a Badge, a picture. On a Card, everything inside it stands there: `Card {center}` |
+| `top left` `top right` `bottom left` `bottom right` | pins a part to that corner: words, a Button, a Badge, a picture. Inside a Card, a corner of that Card, like `Badge("New") {top right}` over a picture. Straight on a Screen, a corner of the screen, and it stays there while the page scrolls, like a + button. Nothing makes room for it, so keep it small. `space: 20` moves it further from the edge |
 | `space: 20` | empty room around a part, on every side |
 | `move: left 20` | nudges a part from where it stands: `left`, `right`, `up` or `down`. Its neighbors don't move, so it can cover them or leave a small screen: use `left`, `center` or `right` first |
 | a color name: `teal amber red blue purple coral green pink gray white black` | text color (button color for Button, tinted glass for Card) |

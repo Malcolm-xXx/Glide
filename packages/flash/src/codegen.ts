@@ -5,7 +5,7 @@
 import { pages } from "./pages";
 import type * as A from "./ast";
 import { COMPONENTS } from "./parser";
-import { SIZES, SIDES, MOTION_WORDS, LAYOUT_WORDS, BUILT_IN, DOINGS, ACCOUNT, isTable } from "./validator";
+import { SIZES, SIDES, CORNERS, MOTION_WORDS, LAYOUT_WORDS, BUILT_IN, DOINGS, ACCOUNT, isTable } from "./validator";
 
 export interface CodegenOptions {
   /** "function": a function body taking the runtime as `$` (Sandbox runs this). "module": an ES module (the CLI writes this). */
@@ -220,6 +220,7 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
         if (w === "small" && c.name === "Button") cls.push("g-compact"); // a compact pill, sized by its own look
         else if (SIZES.includes(w)) style["font-size"] = `var(--g-${w})`;
         else if (SIDES.includes(w)) side = w;
+        else if (CORNERS.includes(w)) cls.push("g-corner", ...w.split(" ").map((x) => `g-at-${x}`));
         else if (w === "bold" && s.amount) style["font-weight"] = String(400 + Math.round(s.amount.value * 3)); // 0% is normal, 100% is bold
         else if (w === "bold") cls.push("g-bold");
         else if (w === "money" || w === "clock") cls.push("g-figures");

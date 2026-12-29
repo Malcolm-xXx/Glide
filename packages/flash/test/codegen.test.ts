@@ -32,6 +32,7 @@ describe("Code generator: Glide becomes plain JavaScript", () => {
     expect(look('Text("a") {bold 40%}')).toContain('"font-weight":"520"');
     expect(look('Text("a") {right, space: 8}')).toContain('"margin-left":"auto","margin-right":"8px"');
     expect(look('Text("a") {move: left 20, move: up 5}')).toContain('"translate":"-20px -5px"');
+    expect(look('Badge("New") {top right}')).toContain('cls: ["g-corner","g-at-top","g-at-right"]');
     expect(look('Card {center}\n  Text("a")')).toContain("g-holds-center");
   });
   it("{sign} makes a Badge a held-up sign, and warns on anything else", () => {

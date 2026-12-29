@@ -76,6 +76,8 @@ export const WORD_HELP: Record<string, string> = {
   size: "how big it is: a number, like {size: 30}, or a percent of normal words, like {size: 150%}. Normal is 16",
   space: "empty room around it, on every side: {space: 20}",
   move: "nudges it from where it stands: {move: left 20}. Also right, up and down",
+  top: "the top corner: {top left} or {top right} pins it to that corner of its Card, or of the screen",
+  bottom: "the bottom corner: {bottom left} or {bottom right} pins it to that corner of its Card, or of the screen",
   left: "puts it on the left. On a Card, everything inside it",
   center: "puts it in the middle. On a Card, everything inside it",
   right: "puts it on the right. On a Card, everything inside it",

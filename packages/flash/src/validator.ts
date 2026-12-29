@@ -18,6 +18,9 @@ export interface CheckReport { problems: Problem[]; uses: Use[]; decls: Decl[] }
 export const SIZES = ["small", "normal", "large", "huge", "giant"];
 /** Where a part stands: {left}, {center} or {right}. On a Card, where everything inside it stands. */
 export const SIDES = ["left", "center", "right"];
+/** Pinned to a corner of its Card, or of the screen: {top right}. */
+export const CORNERS = ["top left", "top right", "bottom left", "bottom right"];
+const CORNERED = ["Text", "Title", "Badge", "Button", "Link", "Image", "Card", "Stars"];
 const SIDED = ["Text", "Title", "Badge", "Button", "Link", "Image", "Card", "Stars", "Choice", "Input"];
 /** 3D-looking motion, CSS only: lean toward the finger, turn over, float while scrolling. */
 export const MOTION_WORDS = ["tilt", "flip", "depth"];
@@ -33,7 +36,7 @@ export const MODEL_WORDS = ["spin"];
  *  {initials} makes a Badge of a name a round badge with its first letters, like "TA" for Tola Ade,
  *  {stay} keeps a Sheet open when a Button in it is tapped, for a step before the last ("Email me a code"). */
 export const LAYOUT_WORDS = ["icon", "row", "sticky", "clear", "round", "tiles", "whole", "code", "phone", "drop", "outline", "receipt", "popup", "columns", "orb", "story", "wide", "initials", "stay", "backdrop", "side", "live", "sign", "copy"];
-export const STYLE_WORDS = [...SIZES, ...COLORS, ...SIDES, "bold", "ghost", "private", "money", "clock", "number", "tall", "ring", ...MOTION_WORDS, ...MODEL_WORDS, ...LAYOUT_WORDS];
+export const STYLE_WORDS = [...SIZES, ...COLORS, ...SIDES, ...CORNERS, "bold", "ghost", "private", "money", "clock", "number", "tall", "ring", ...MOTION_WORDS, ...MODEL_WORDS, ...LAYOUT_WORDS];
 export const ANIMATIONS = ["fade", "slide-up", "pop"];
 /** The word: settings inside { }, and the words each one takes. */
 export const MOTIONS: Record<string, string[]> = { animate: ANIMATIONS, hover: ["lift", "glow", "none"], tap: ["press", "none"], on: ["scroll"] };
@@ -269,6 +272,11 @@ export function validate(program: A.Program): CheckReport {
         const word = s.path.join(".");
         if (STYLE_WORDS.includes(word)) {
           amount(word, s.amount);
+          if (CORNERS.includes(word)) {
+            const other = c.styles?.find((o, i) => o.kind === "Ref" && (SIDES.includes(o.path.join(".")) || CORNERS.includes(o.path.join(".")) && i < c.styles!.indexOf(s)));
+            if (other?.kind === "Ref") report("error", s, `A part can only be in one place. Keep {${word}} or {${other.path.join(".")}}, not both.`);
+            else if (!CORNERED.includes(c.name)) report("warning", s, `${word} pins words, a Button or a picture to a corner, so it does nothing on ${c.name}.${COMPONENTS.has(c.name) ? ` Put it on a Card {${word}} around it.` : ""}`);
+          }
           if (SIDES.includes(word) && !SIDED.includes(c.name)) report("warning", s, `${word} puts words, a Button or a picture on one side, so it does nothing on ${c.name}.${COMPONENTS.has(c.name) ? ` Put it on a Card {${word}} around it.` : ""}`);
           if (word === "number" && c.name !== "Input") report("warning", s, `number gives an Input the number keys, so it does nothing on ${c.name}.`);
           if (word === "tall" && c.name !== "Input") report("warning", s, `tall gives an Input room for many lines, so it does nothing on ${c.name}.`);

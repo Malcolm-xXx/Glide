@@ -58,6 +58,15 @@ describe("Words with a number: size:, space:, move: and percent", () => {
     expect(says("bold 40")).toContain("Did you mean {bold 40%}?");
     expect(says("150%")).toContain("Say what the 150% is for, like {size: 150%}.");
   });
+  it("corners: two words, one place", () => {
+    for (const ok of ["top left", "top right", "bottom left", "bottom right, teal"]) expect([ok, says(ok)]).toEqual([ok, ""]);
+    expect(says("top")).toContain("Say which corner: {top left} or {top right}.");
+    expect(says("right top")).toContain("Say top first: {top right}.");
+    expect(says("top-right")).toContain("Did you mean top right?");
+    expect(says("top right, left")).toContain("Keep {top right} or {left}, not both.");
+    expect(all('Text("Hi") {top left, bottom right}')).toHaveLength(1);
+    expect(says("top left", "Meter(3, of: 5)")).toContain("Put it on a Card {top left} around it.");
+  });
   it("answers that don't fit", () => {
     expect(says("size: big")).toContain("size: needs a number");
     expect(says("size: large")).toContain("Write {large}.");
