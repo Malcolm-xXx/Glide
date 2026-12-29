@@ -78,6 +78,7 @@ export async function publish(dir: string, args: string[], build: (dir: string) 
   const domain = asked?.replace(/^--domain=?/, "").toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "");
   if (asked && !(domain && /^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z][a-z0-9-]*[a-z0-9]$/.test(domain))) { say(red("Write your domain after the equals sign, like this: npx glide publish --domain=mywater.com")); return 1; }
   let was = saved(dir);
+  const first = !was;
   if (domain && !was) { say(red("Put your app online first: npx glide publish. Then add your domain.")); return 1; }
 
   const [big = 0, small = 0] = out.node.split(".").map(Number);
@@ -117,7 +118,7 @@ export async function publish(dir: string, args: string[], build: (dir: string) 
   }
 
   // 2. Signed in?
-  say(`${teal("◈")} Getting ready. The first time can take a minute.`);
+  say(`${teal("◈")} Getting ready.${first ? " The first time can take a minute." : ""}`);
   type Who = { loggedIn: boolean; accounts?: { id: string; name: string }[] };
   let ran = await out.tool(["whoami", "--json"], dir);
   let who = json<Who>(ran.out);
@@ -173,7 +174,7 @@ export async function publish(dir: string, args: string[], build: (dir: string) 
   say();
   say(`${teal("◈")} Your app is online: ${teal(`https://${was!.address}`)}`);
   for (const d of own) say(`  and at ${teal(`https://${d}`)}`);
-  say(`  Brand new? Give the address a minute to wake up.`);
+  if (first) say(`  It's brand new, so give it a minute to wake up.`);
   say();
   say(`  On your phone: open that address, then install it.`);
   say(`    Android: tap Install.  iPhone: tap Share, then Add to Home Screen.`);

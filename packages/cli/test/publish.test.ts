@@ -50,6 +50,7 @@ describe("glide publish", () => {
     expect(w.ran.some((r) => r.includes("create"))).toBe(false);
     expect(w.ran.at(-1)).toContain("--project-name=my-water ");
     expect(w.said()).toContain("https://my-water-7ab.pages.dev");
+    expect(w.said()).not.toContain("brand new");
   });
   it("never goes on top of a website they already have", async () => {
     const w = world({ sites: { "my-water": "my-water.pages.dev", "my-water-2": "x.pages.dev" } });
