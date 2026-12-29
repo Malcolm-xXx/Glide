@@ -6,6 +6,7 @@ import { basename, join } from "node:path";
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline/promises";
 import { resolve4 } from "node:dns/promises";
+import { github } from "./github";
 
 type HostKey = "cloudflare" | "netlify" | "vercel";
 /** Each host's own tool, at the exact version we have read, so a new one can't change what these steps do. node: what that version needs. */
@@ -15,6 +16,8 @@ const HOSTS: Record<HostKey, { name: string; tool: string; node: [number, number
   vercel: { name: "Vercel", tool: "vercel@69.10.0", node: [22, 0], ends: ".vercel.app", free: "Free, for personal apps that don't make money." },
 };
 const KEYS = Object.keys(HOSTS) as HostKey[];
+/** GitHub has no tool to run here, so it goes its own way (github.ts). */
+const nameOf = (host: Saved["host"]) => host === "github" ? "GitHub" : HOSTS[host].name;
 const DROP = "https://drop.glidelang.dev";
 
 export type Ran = { code: number; out: string; err: string };
@@ -27,6 +30,7 @@ export interface Outside {
   /** Does this domain lead anywhere yet? And does the app answer there? */
   leads(domain: string): Promise<boolean>;
   answers(domain: string): Promise<boolean>;
+  wait(ms: number): Promise<void>;
   node: string;
 }
 export const outside: Outside = {
@@ -50,6 +54,7 @@ export const outside: Outside = {
   },
   leads: (domain) => resolve4(domain).then((a) => a.length > 0, () => false),
   answers: (domain) => fetch(`https://${domain}/`, { signal: AbortSignal.timeout(10_000) }).then((r) => r.ok && !SIGN_IN.test(new URL(r.url).hostname), () => false),
+  wait: (ms) => new Promise((done) => setTimeout(done, ms)),
   node: process.versions.node,
 };
 
@@ -57,7 +62,7 @@ export const outside: Outside = {
 const SIGN_IN = /(^|\.)(netlify|vercel)\.com$/;
 
 export interface Look { say(s?: string): void; teal(s: string): string; red(s: string): string; amber(s: string): string }
-type Saved = { host: HostKey; name: string; address: string; id?: string };
+type Saved = { host: HostKey | "github"; name: string; address: string; id?: string };
 type Project = { "Project Name": string; "Project Domains": string };
 
 const savedAt = (dir: string) => join(dir, "publish.json");
@@ -66,6 +71,7 @@ function saved(dir: string): Saved | null {
     const s = JSON.parse(readFileSync(savedAt(dir), "utf8"));
     const host = s.host ?? "cloudflare"; // the first apps were all there
     // Every word goes on a command line, so only plain ones are let in.
+    if (host === "github") return /^[A-Za-z0-9._-]+$/.test(s.name) && /^[a-z0-9-]+\.github\.io(\/[A-Za-z0-9._-]+)?$/.test(s.address) ? s : null;
     return KEYS.includes(host) && /^[a-z0-9][a-z0-9-]*$/.test(s.name) && /^[a-z0-9.-]+$/.test(s.address) && (s.id === undefined || /^[a-z0-9-]+$/i.test(s.id)) ? { ...s, host } : null;
   } catch { return null; }
 }
@@ -93,8 +99,8 @@ export async function publish(dir: string, args: string[], build: (dir: string) 
   if (words.length > 1) { say(red("One word at a time, like this: npx glide publish netlify. Then add your domain: npx glide publish mywater.com")); return 1; }
   const asked = words[0]?.includes(".") ? words[0] : undefined, to = asked ? undefined : words[0];
   const mine = to === "me" || to === "myself";
-  if (to !== undefined && !mine && !KEYS.includes(to as HostKey)) {
-    say(red(`I don't know "${to}". Write ${KEYS.join(", ")} or me, like this: npx glide publish netlify`));
+  if (to !== undefined && !mine && to !== "github" && !KEYS.includes(to as HostKey)) {
+    say(red(`I don't know "${to}". Write ${KEYS.join(", ")}, github or me, like this: npx glide publish netlify`));
     say(`  Your own domain? Write all of it: ${teal("npx glide publish mywater.com")}`);
     return 1;
   }
@@ -103,7 +109,9 @@ export async function publish(dir: string, args: string[], build: (dir: string) 
   let was = saved(dir);
   if (domain && !was) { say(red("Put your app online first: npx glide publish. Then add your domain.")); return 1; }
 
-  let key: HostKey = was?.host ?? "cloudflare";
+  const onGitHub = () => github(dir, look, out, (r) => writeFileSync(savedAt(dir), JSON.stringify({ host: "github", name: r.name, address: r.address }, null, 2) + "\n"));
+  if (domain && was!.host === "github") return ownDomain(domain, was!, [], look, out);
+  let key: HostKey = was && was.host !== "github" ? was.host : "cloudflare";
   /** Can this computer run the host's tool? */
   const ready = (): boolean => {
     const [big = 0, small = 0] = out.node.split(".").map(Number), need = HOSTS[key].node;
@@ -112,33 +120,40 @@ export async function publish(dir: string, args: string[], build: (dir: string) 
     say(`  Get it free from nodejs.org, then run ${teal("npx glide publish")} again.`);
     return false;
   };
-  if ((was || (to && !mine)) && !mine) { if (to) key = to as HostKey; if (!ready()) return 1; }
+  const stays = was?.host === "github" && !to; // already there, and not asked to move
+  if ((was || to) && !mine && to !== "github" && !stays) { if (to) key = to as HostKey; if (!ready()) return 1; }
 
   // 1. The finished app
   if (!domain && await build(dir)) return 1;
   if (mine) return byHand(look);
-  if (was && key !== was.host) {
+  if (stays) return onGitHub();
+  const next = to === "github" ? to : key;
+  if (was && next !== was.host) {
     say();
-    say(`${teal("◈")} Your app is on ${HOSTS[was.host].name} now, at https://${was.address}`);
-    say(`  On ${HOSTS[key].name} it gets a new address. The old one stays online, with the app as it is today, until you delete it there.`);
+    say(`${teal("◈")} Your app is on ${nameOf(was.host)} now, at https://${was.address}`);
+    say(`  On ${nameOf(next)} it gets a new address. The old one stays online, with the app as it is today, until you delete it there.`);
     const yes = args.includes("--yes") ? "yes" : await out.ask("  Type yes to go ahead: ");
     if (!/^\s*y(es)?\s*$/i.test(yes ?? "")) { say("Nothing changed. Your app is still where it was."); return 1; }
     was = null;
-  } else if (!was) {
+    if (to === "github") return onGitHub();
+  } else if (to === "github") return onGitHub();
+  else if (!was) {
     say();
     say(`${teal("◈")} Now let's put it online, so anyone with its address can open it.`);
     if (!to) {
       say(`  Pick the company that keeps it online. You get a free account there, in your own name.`);
       say();
       KEYS.forEach((k, i) => say(`  ${i + 1}. ${HOSTS[k].name.padEnd(14)}${HOSTS[k].free}`));
-      say(`  4. ${"Do it myself".padEnd(14)}Glide makes the files. You put them on any web host.`);
+      say(`  4. ${"GitHub".padEnd(14)}Free, for personal apps. Everyone can read your code.`);
+      say(`  5. ${"Do it myself".padEnd(14)}Glide makes the files. You put them on any web host.`);
       say();
       const answer = args.includes("--yes") ? "1" : await out.ask(`  Type a number and press Enter. Just Enter picks 1. `);
       if (answer === null) { say(red("Nothing went online. Type npx glide publish in your own terminal, so you can answer.")); return 1; }
       const said = answer.trim().toLowerCase() || "1";
-      if (said === "4") return byHand(look);
+      if (said === "4" || said === "github") return onGitHub();
+      if (said === "5") return byHand(look);
       const pick = KEYS[Number(said) - 1] ?? KEYS.find((k) => k === said);
-      if (!pick) { say(red("Nothing went online. Run it again and type 1, 2, 3 or 4.")); return 1; }
+      if (!pick) { say(red("Nothing went online. Run it again and type a number from 1 to 5.")); return 1; }
       key = pick;
       if (!ready()) return 1;
     }
@@ -315,10 +330,10 @@ function appName(dir: string): string {
 /** Their own domain: only they can change it, so say exactly what to press and what to type, and check it. */
 async function ownDomain(domain: string, was: Saved, has: string[], { say, teal, amber }: Look, out: Outside): Promise<number> {
   const again = `npx glide publish ${domain}`;
-  const name = HOSTS[was.host].name;
+  const name = nameOf(was.host);
   // Vercel's tool doesn't list an app's domains, so there the address itself is the check.
-  if (has.includes(domain) || was.host === "vercel") {
-    if (await out.answers(domain)) { say(`${teal("◈")} ${was.host === "vercel" ? `https://${domain} opens. Is it your app? Then you're` : `Your app is at ${teal(`https://${domain}`)}. All`} done.`); return 0; }
+  if (has.includes(domain) || was.host === "vercel" || was.host === "github") {
+    if (await out.answers(domain)) { say(`${teal("◈")} ${was.host === "vercel" || was.host === "github" ? `https://${domain} opens. Is it your app? Then you're` : `Your app is at ${teal(`https://${domain}`)}. All`} done.`); return 0; }
   }
   if (has.includes(domain)) {
     say(amber(`${domain} is on your app, but it doesn't open yet.`));
@@ -335,6 +350,16 @@ async function ownDomain(domain: string, was: Saved, has: string[], { say, teal,
     say(`  2. Press Add Domain, type ${teal(domain)}, and add it.`);
     say(`  3. ${name} shows a line with a Type, a Name and a Value. Go to the site where you bought it, find DNS, and add that line.`);
     say();
+    say(`  Then check it with ${teal(again)}`);
+    return 0;
+  }
+  if (was.host === "github") {
+    const owner = was.address.split(".")[0]!;
+    say(`  1. Open https://github.com/${owner}/${was.name}/settings/pages`);
+    say(`  2. Under Custom domain, type ${teal(domain)}, and press Save.`);
+    line("  3. ");
+    say();
+    say(`  Then open https://github.com/${owner}/${was.name}/actions/workflows/glide.yml and press Run workflow, so your app learns its new address.`);
     say(`  Then check it with ${teal(again)}`);
     return 0;
   }
@@ -361,9 +386,11 @@ async function ownDomain(domain: string, was: Saved, has: string[], { say, teal,
   function line(step = "  ") {
     const pad = " ".repeat(step.length);
     const host = domain.split(".");
-    const whole = wholeDomain(domain); // only Netlify gets here with one: this is the number its guide gives
+    const whole = wholeDomain(domain); // only Netlify and GitHub get here with one: these are the numbers their guides give
     const name = host.slice(0, wholeDomain(host.slice(-3).join(".")) && host.length > 3 ? -3 : -2).join(".");
-    say(`${step}Go to the site where you bought it, find DNS, and add this line:`);
-    say(whole ? `${pad}Type ${teal("A")}   Name ${teal("@")}   Value ${teal("75.2.60.5")}` : `${pad}Type ${teal("CNAME")}   Name ${teal(name)}   Value ${teal(was.address)}`);
+    const numbers = was.host === "github" ? ["185.199.108.153", "185.199.109.153", "185.199.110.153", "185.199.111.153"] : ["75.2.60.5"];
+    say(`${step}Go to the site where you bought it, find DNS, and add ${whole && numbers.length > 1 ? "these lines" : "this line"}:`);
+    if (whole) for (const n of numbers) say(`${pad}Type ${teal("A")}   Name ${teal("@")}   Value ${teal(n)}`);
+    else say(`${pad}Type ${teal("CNAME")}   Name ${teal(name)}   Value ${teal(was.address.split("/")[0]!)}`);
   }
 }

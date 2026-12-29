@@ -110,10 +110,12 @@ The guide for AI tools stays up to date: after you update Glide, `npm run dev` a
 | Cloudflare | Any app. The one we suggest |
 | Netlify | Up to 20 updates a month |
 | Vercel | Personal apps that don't make money |
+| GitHub | Personal apps, not a business. Everyone can read your code |
 | Do it myself | Glide makes the files in `dist/`, and you put them on any web host |
 
 - Know already? Name it: `npx glide publish netlify`. For the last one, `npx glide publish me`.
 - Your own domain: `npx glide publish www.mywater.com` says what to press and what to type, then checks it.
+- GitHub puts your app online again each time you send it a change. Glide writes the file it needs, `.github/workflows/glide.yml`, and says which buttons to press.
 - It needs Node 22.19 or newer for Cloudflare, 22.13 for Netlify and 22 for Vercel. It only runs when you type it: it sends the files in `dist/` to your own account, and nothing to us.
 
 ## What is in this repo

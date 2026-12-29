@@ -14,7 +14,7 @@ function world(o: { signedIn?: boolean; accounts?: string[]; sites?: Record<stri
   const out: Outside = {
     node: o.node ?? "24.0.0",
     ask: async () => { asked++; return o.answer === undefined ? "" : o.answer; },
-    leads: async () => o.leads ?? false, answers: async () => o.opens ?? false,
+    leads: async () => o.leads ?? false, wait: async () => {}, answers: async () => o.opens ?? false,
     tool: async (tool, args) => {
       const line = args.join(" "); ran.push(line); tools.add(tool.split("@")[0]!);
       for (const [k, v] of Object.entries(o.fail ?? {})) if (line.startsWith(k)) return { code: 1, out: "", err: "", ...v };
@@ -150,7 +150,7 @@ describe("glide publish on another web host", () => {
   it("asks where it goes, and says what each one costs", async () => {
     const w = world({ answer: "2", opens: true });
     expect(await w.go()).toBe(0);
-    for (const s of ["1. Cloudflare", "2. Netlify", "3. Vercel", "4. Do it myself", "20 updates a month", "don't make money"]) expect(w.said()).toContain(s);
+    for (const s of ["1. Cloudflare", "2. Netlify", "3. Vercel", "4. GitHub", "5. Do it myself", "20 updates a month", "don't make money"]) expect(w.said()).toContain(s);
     expect([...w.tools]).toEqual(["netlify-cli"]);
     expect(kept(w.dir)).toMatchObject({ host: "netlify", name: "my-water", address: "my-water.netlify.app", id: "id-my-water" });
     expect(w.said()).toContain("Your app is online: https://my-water.netlify.app");
@@ -160,7 +160,7 @@ describe("glide publish on another web host", () => {
   });
   it("a number that isn't there sends nothing", async () => {
     const w = world({ answer: "7" });
-    expect(await w.go()).toBe(1); expect(w.ran).toEqual([]); expect(w.said()).toContain("type 1, 2, 3 or 4");
+    expect(await w.go()).toBe(1); expect(w.ran).toEqual([]); expect(w.said()).toContain("type a number from 1 to 5");
   });
   it("Netlify: signs in, uses the name it gives, and says when only they can open it", async () => {
     const w = world({ signedIn: false, given: "my-water-9f2c" });
@@ -189,7 +189,7 @@ describe("glide publish on another web host", () => {
     await w.go(); expect(JSON.parse(readFileSync(join(w.dir, "dist", "vercel.json"), "utf8"))).toEqual({ cleanUrls: true });
   });
   it("do it myself: builds, says what to do, and touches nothing online", async () => {
-    for (const [w, a] of [[world({ answer: "4" }), []], [world({ node: "20.0.0" }), ["me"]]] as const) {
+    for (const [w, a] of [[world({ answer: "5" }), []], [world({ node: "20.0.0" }), ["me"]]] as const) {
       expect(await w.go(...a)).toBe(0);
       expect([w.builds(), w.ran, existsSync(join(w.dir, "publish.json"))]).toEqual([1, [], false]);
       expect(w.said()).toContain("index.html goes at the top");
@@ -218,5 +218,37 @@ describe("glide publish on another web host", () => {
     await n.go("mywater.com"); expect(n.said()).toContain("Type A   Name @   Value 75.2.60.5");
     const v = world({ answer: "3" }); await v.go(); await v.go("www.mywater.com"); expect(v.said()).toContain("Press Add Domain");
     expect(v.ran.some((r) => r.startsWith("deploy"))).toBe(false);
+  });
+});
+
+describe("glide publish github", () => {
+  const on = (dir: string, url: string) => { mkdirSync(join(dir, ".git"), { recursive: true }); writeFileSync(join(dir, ".git", "config"), `[core]\n\tbare = false\n[remote "origin"]\n\turl = ${url}\n\tfetch = x\n`); };
+  it("makes the file GitHub needs, keeps big and secret files home, and says what to press", async () => {
+    for (const [w, a] of [[world({ answer: "4" }), []], [world({ node: "20.0.0" }), ["github"]]] as const) {
+      writeFileSync(join(w.dir, ".gitignore"), "node_modules/");
+      expect(await w.go(...a)).toBe(1); // Enter pressed, but it isn't on GitHub yet
+      expect(readFileSync(join(w.dir, ".github/workflows/glide.yml"), "utf8")).toContain("GLIDE_FOLDER: ${{ steps.pages.outputs.base_path }}");
+      expect(readFileSync(join(w.dir, ".gitignore"), "utf8")).toBe("node_modules/\ndist\n.glide\n.env\n");
+      expect(w.said()).toContain("Everyone can read your app's code"); expect(w.said()).toContain("Add Local Repository"); expect(w.said()).toContain("can't see it on GitHub yet");
+      expect(w.ran).toEqual([]); expect(existsSync(join(w.dir, "publish.json"))).toBe(false);
+    }
+  });
+  it("on GitHub: gives the exact pages to open, and remembers the address", async () => {
+    const w = world(); on(w.dir, "https://github.com/Ada-L/water.git"); await w.go("github");
+    expect(w.said()).toContain("https://github.com/Ada-L/water/settings/pages"); expect(w.said()).toContain("/actions/workflows/glide.yml"); expect(w.said()).toContain("isn't online yet");
+    expect(JSON.parse(readFileSync(join(w.dir, "publish.json"), "utf8"))).toEqual({ host: "github", name: "water", address: "ada-l.github.io/water" });
+    await w.go("mywater.com"); expect(w.said()).toContain("Value 185.199.111.153"); await w.go("www.mywater.com"); expect(w.said()).toContain("Name www   Value ada-l.github.io");
+  });
+  it("already online: the same line says how to send a change; another host asks first", async () => {
+    const w = world({ opens: true, answer: "yes" }); on(w.dir, "git@github.com:ada/ada.github.io.git"); expect(await w.go("github")).toBe(0);
+    expect(w.said()).toContain("https://ada.github.io\n"); expect(await w.go()).toBe(0); expect(w.said()).toContain("Push origin"); expect(w.ran).toEqual([]);
+    expect(await w.go("netlify")).toBe(0); expect(w.said()).toContain("on GitHub now"); expect(JSON.parse(readFileSync(join(w.dir, "publish.json"), "utf8")).host).toBe("netlify");
+    await w.go("github"); expect(w.said()).toContain("On GitHub it gets a new address");
+  });
+  it("inside another project: says to move it, and changes nothing", async () => {
+    const w = world(); on(w.dir, "x"); const inner = join(w.dir, "app"); mkdirSync(inner); writeFileSync(join(inner, "app.glide"), "");
+    const words: string[] = []; const same = (s: string) => s;
+    expect(await publish(inner, ["github"], async () => 0, { say: (s = "") => { words.push(s); }, teal: same, red: same, amber: same }, { ...{} as Outside })).toBe(1);
+    expect(words.join()).toContain("Move your app's folder"); expect(existsSync(join(inner, ".github"))).toBe(false);
   });
 });

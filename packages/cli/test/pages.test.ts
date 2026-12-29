@@ -23,10 +23,10 @@ Screen(Snack[snack])
   Title(snack.name)
 `;
 const html = `<html><head>\n  <title>Snacks &#38; Co</title>\n  <link rel="icon" href="./logo.png">\n  <meta name="description" content="All the snacks.">\n</head>\n<body><div id="app"></div><script src="./assets/a.js"></script></body></html>`;
-const made = (settings: Record<string, string>, before: Record<string, string> = {}) => {
+const made = (settings: Record<string, string>, before: Record<string, string> = {}, folder?: string) => {
   const dist = mkdtempSync(join(tmpdir(), "glide-pages-"));
   for (const [f, t] of Object.entries({ "index.html": html, ...before })) writeFileSync(join(dist, f), t);
-  addPages(dist, pages(check(app).program!), settings);
+  addPages(dist, pages(check(app).program!), settings, folder);
   return { has: (f: string) => existsSync(join(dist, f)), read: (f: string) => readFileSync(join(dist, f), "utf8") };
 };
 const settings = { name: "Snacks & Co", address: "https://snacks.test/" };
@@ -58,6 +58,12 @@ describe("address: gives every screen a page", () => {
     const page = made(settings).read("404.html");
     expect(page).toContain("noindex");
     expect(page).toContain('src="/assets/a.js"');
+  });
+  it("in a folder of its web host, links and files are asked for from that folder", () => {
+    const { has, read } = made({ name: "Snacks" }, {}, "/water"); // GitHub: no address: needed
+    expect(read("404.html")).toContain('src="/water/assets/a.js"'); expect(has("sitemap.xml")).toBe(false);
+    const mine = made({ ...settings, address: "https://ada.test/water" });
+    expect(mine.read("404.html")).toContain('src="/water/assets/a.js"'); expect(mine.read("index.html")).toContain('href="/water/my-snacks"');
   });
   it("keeps your own files, and makes nothing without an address", () => {
     expect(made(settings, { "robots.txt": "mine" }).read("robots.txt")).toBe("mine");

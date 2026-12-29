@@ -142,10 +142,12 @@ import("virtual:glide-app").then((m) => $.start(document.getElementById("app"), 
   document.body.append(box);
 });
 ` : `${head}import app from "virtual:glide-app";
-$.start(document.getElementById("app"), app);
+// The code is in assets/, so the folder above it is where the app lives: "" at the top of an address, "/water" at name.github.io/water.
+const folder = new URL(import.meta.url).pathname.replace(/\\/assets\\/[^/]*$/, "");
+$.start(document.getElementById("app"), app, folder);
 $.offerInstall(app.settings); // install: off in app.glide turns this off
 // The offline copy is the whole app, so it waits until the page in front of the person has loaded.
-if ("serviceWorker" in navigator) $.whenReady(() => navigator.serviceWorker.register("./sw.js").catch(() => {})); // not ready yet: the next visit tries again
+if ("serviceWorker" in navigator) $.whenReady(() => navigator.serviceWorker.register(folder + "/sw.js").catch(() => {})); // not ready yet: the next visit tries again
 `);
   return dot;
 }
@@ -226,7 +228,7 @@ export async function build(dir: string): Promise<number> {
     rollupOptions: { output: { manualChunks: (id: string) => /[\\/](three|3d)[\\/]/.test(id) ? "glide-3d" : undefined } },
   } });
   addPwa(dist, settings);
-  addPages(dist, pages, settings); // after the offline list, which only needs the first page
+  addPages(dist, pages, settings, process.env.GLIDE_FOLDER); // after the offline list, which only needs the first page
   say(`${teal("◈")} Built ${settings.name || "your app"} in dist/. It can be installed, and it works offline.`);
   return 0;
 }

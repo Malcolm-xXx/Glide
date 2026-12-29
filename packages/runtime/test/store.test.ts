@@ -521,6 +521,18 @@ Screen(Home)
     expect(canonical.href).toBe("https://snacks.test/learn");
     app.stop(); canonical.remove(); history.replaceState(null, "", "/");
   });
+  it("in a folder of its web host, every address has the folder and the screens never see it", () => {
+    const host = document.createElement("div"); host.id = "app"; document.body.replaceChildren(host);
+    history.replaceState(null, "", "/water/learn");
+    const app = $.start(host, new Function("$", compile('name: "Water"\nNav(top, Home → /, Learn → /learn)\nScreen(Home)\n  Link("Go", to: "/learn")\nScreen(Learn)\n  Title("Hi")').code!)($), "/water");
+    expect(app.screen()).toBe("Learn"); // opened, or refreshed, on a screen of its own
+    const home = host.querySelector<HTMLElement>('.g-nav a[href="/water/"]')!;
+    home.click();
+    expect([app.screen(), location.pathname]).toEqual(["Home", "/water/"]);
+    host.querySelector<HTMLElement>(".g-link")!.click();
+    expect([app.screen(), location.pathname]).toEqual(["Learn", "/water/learn"]);
+    app.stop(); history.replaceState(null, "", "/");
+  });
   it("opening the email's sign-in link signs in, tidies the address, and a rejected sign-in signs out quietly", async () => {
     $.setFetch(async (url) => (url.endsWith("/auth/v1/user") ? { id: "u2", email: "kim@example.com" } : []));
     const host = document.createElement("div"); host.id = "app";
