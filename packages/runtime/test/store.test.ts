@@ -835,6 +835,21 @@ Screen(Home)
     expect(problems('Screen(Home)\n  Video("intro.mp4")')[0]).toContain("This Video has no description");
     expect(problems('icon: "logo.svg"\nabout: "Grow a plant"\nScreen(Home)')).toEqual(['error: Line 1: icon: needs a square picture ending in .png, like icon: "images/logo.png". 512 by 512 works on every phone.']);
   });
+  it("Video on a computer has a button that makes it bigger, then puts it back", () => {
+    const proto = HTMLElement.prototype as any, had = proto.showPopover, hadToggle = proto.togglePopover;
+    let open = false;
+    proto.showPopover = () => {};
+    proto.togglePopover = function () { open = !open; this.dispatchEvent(Object.assign(new Event("beforetoggle"), { newState: open ? "open" : "closed" })); };
+    try {
+      const { phone } = run('Screen(Home)\n  Video("intro.mp4", about: "A quick look")');
+      const b = phone.querySelector<HTMLButtonElement>(".g-video-box .g-video-size")!;
+      expect(phone.querySelector(".g-video-stage > video.g-video")).not.toBeNull();
+      const says = () => b.getAttribute("aria-label");
+      expect(says()).toBe("Make bigger");
+      b.click(); expect(says()).toBe("Make smaller");
+      b.click(); expect(says()).toBe("Make bigger");
+    } finally { proto.showPopover = had; proto.togglePopover = hadToggle; }
+  });
   it("an Image with no picture, or one that won't load, is an empty tile instead of a broken-picture mark", () => {
     const { phone, app } = run('pic is ""\nScreen(Home)\n  Image(pic, about: "Logo") {icon}\n  Button("Set") → pic is "https://x.example/a.png"');
     const img = phone.querySelector<HTMLImageElement>(".g-image")!;

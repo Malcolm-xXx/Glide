@@ -222,7 +222,7 @@ Stars(myStars, pick) → Save("ratings", app: app.id, stars: myStars) then: Toas
 
 Add `{tiles}` to set a Choice out as a grid of tiles, for picking from many: `Choice(kind, Games, Tools, Health, Money) {tiles}`.
 
-`Video("intro.mp4", about: "A quick look at the app")` plays a short video without sound, on a loop, only while it's on screen. If the phone asks for less motion, it waits for a tap on play.
+`Video("intro.mp4", about: "A quick look at the app")` plays a short video without sound, on a loop, only while it's on screen. If the phone asks for less motion, it waits for a tap on play. On a computer, the button in its corner makes it bigger; the same button, Esc or a click beside it puts it back.
 
 `Slides(every: 5)` with a Card for each slide indented under it shows one Card at a time, fading to the next every 5 seconds (6 without every:). Dots underneath show which slide it's on and jump to any of them. It waits while the mouse or the keyboard is on it, or the page is out of sight, and stays still on a phone that asks for less motion. A picture in each slide is the same height, so the slides don't jump. Flash wants at least two Cards, and warns below every: 3. `Slides(every: 4, at: page)` keeps the slide showing in `page` (1 for the first), so `Steps(page, "Find it", "Install", "Use it")` beside it lights up in time with the slides, and setting `page` moves them there. A phone on a slide fits the slide, and a picture alone in it is cut to the same height.
 

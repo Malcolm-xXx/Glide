@@ -330,6 +330,22 @@
 /* ── Store looks: app icons, side-by-side cards, tinted cards, pills, icon tiles ── */
 /* Image {icon}: a rounded app icon. It's sized in em, so {small} … {giant} scale it. */
 .g-video { display: block; width: 100%; max-height: 70vh; border-radius: calc(var(--g-radius-card) - 6px); background: var(--g-raised); object-fit: contain; }
+/* The button in a Video's corner opens it large over the page, and puts it back. */
+.g-video-box { width: 100%; }
+.g-video-stage { position: relative; }
+.g-video-stage:not(:popover-open) { display: block; inset: auto; width: 100%; height: auto; margin: 0; padding: 0; border: 0; background: none; color: inherit; overflow: visible; }
+.g-video-stage:popover-open { position: fixed; inset: 0; width: min(94vw, 90vh * var(--g-ratio, 1.78)); height: fit-content; margin: auto; padding: 0; border: 0; background: none; overflow: visible; }
+.g-video-stage:popover-open > .g-video { max-height: 90vh; }
+.g-video-stage > .g-video::-webkit-media-controls-fullscreen-button { display: none; } /* the corner button does this job */
+.g-video-stage::backdrop { background: rgb(0 0 0 / .78); }
+.g-video-size { position: absolute; top: 10px; right: 10px; width: 40px; height: 40px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 10px; background: rgb(0 0 0 / .55); color: #fff; cursor: pointer; }
+.g-video-size svg { width: 18px; height: 18px; }
+.g-video-size:hover { background: rgb(0 0 0 / .8); }
+.g-video-size:focus-visible { outline: none; box-shadow: var(--g-focus); }
+@media (prefers-reduced-motion: no-preference) {
+  .g-video-stage:popover-open { animation: g-video-open .22s ease-out; }
+  @keyframes g-video-open { from { opacity: 0; transform: scale(.94); } }
+}
 .g-image.g-icon {
   width: 3.5em; height: 3.5em; aspect-ratio: 1; flex: none; object-fit: cover;
   border-radius: 24%; box-shadow: 0 6px 16px rgba(0,0,0,.28), inset 0 0 0 1px rgba(255,255,255,.08);
@@ -565,6 +581,7 @@
 
 /* A Card {row} holding Cards sets them side by side, and stacks them on phones. */
 .g-across > .g-card, .g-across > .g-flip { flex: 1 1 300px; min-width: 0; }
+.g-across > [data-when] > .g-card:has(> .g-video-box, > .g-video) { flex: 1 1 300px; min-width: 0; } /* a Video that only some pages show still sits beside its words */
 .g-across > .g-card.g-phone { flex: 0 0 320px; }
 /* A Card {phone} holding just a picture shows it as the phone's screen, like a screenshot. */
 .g-card.g-phone:has(> .g-image:only-child) { padding: 38px 0 0; min-height: 0; overflow: hidden; background: #000; }
@@ -1185,6 +1202,10 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
 [data-layout="site"] #app .g-card.g-side .g-card.g-clear:has(> .g-title[style*="--g-huge"]) > .g-card.g-tinted::before, [data-layout="site"] #app .g-card.g-side .g-card.g-clear:has(> .g-title[style*="--g-huge"]) > .g-card.g-tinted::after { display: none; }
 [data-layout="site"] #app .g-card.g-side .g-card.g-clear:has(> .g-title[style*="--g-huge"]) > .g-card.g-tinted > .g-text { line-height: 1.55; }
 [data-layout="site"] #app .g-card.g-side .g-card.g-code { margin: 13px 0; padding: 14px 16px; border: 1px solid var(--s-line); }
+[data-layout="site"] #app .g-card.g-side .g-card:not(.g-clear) > .g-card.g-code { margin: 0 0 4px; }
+[data-layout="site"] #app .g-card.g-side li > .g-card:not(.g-drop, .g-code, .g-across) > .g-list > li > li { padding: 6px 0; }
+/* In a page with a menu, a Video beside a long list of steps stays in view as you read them. */
+@media (min-width: 900px) { [data-layout="site"] #app .g-card.g-side .g-across > [data-when] > .g-card:has(> .g-video-box, > .g-video) { position: sticky; top: 96px; align-self: flex-start; } }
 [data-layout="site"] #app .g-card.g-side .g-card.g-code .g-list.g-list.g-list.g-list.g-list { gap: 0; }
 [data-layout="site"] #app .g-card.g-side .g-card.g-code .g-text { font-size: 13px; line-height: 1.7; }
 [data-layout="site"] #app .g-card.g-side .g-card.g-drop:has(> .g-list) { padding: 0; gap: 0; border: 1px solid var(--s-line); border-radius: 12px; background: none; box-shadow: none; overflow: hidden; }

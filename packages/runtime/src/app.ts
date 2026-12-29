@@ -997,7 +997,9 @@ export function Image(src: Get<unknown>, about: Get<unknown> | undefined, lazy: 
   return e;
 }
 /** Video("intro.mp4", about: "…"): plays by itself, without sound and on a loop, only while it's on screen.
- *  If the phone asks for less motion it waits for a tap on play instead. */
+ *  If the phone asks for less motion it waits for a tap on play instead.
+ *  On a computer a button in the corner opens it large over the page; the button, Esc or a click beside it puts it back.
+ *  Touch screens keep the player's own full-screen button, which can also turn sideways. */
 export function Video(src: Get<unknown>, about: Get<unknown> | undefined, o: Opts) {
   const e = el("video", "g-video", o) as HTMLVideoElement;
   e.muted = true; e.loop = true; e.playsInline = true; e.controls = true; e.preload = "metadata";
@@ -1007,7 +1009,25 @@ export function Video(src: Get<unknown>, about: Get<unknown> | undefined, o: Opt
   if (!calm() && typeof IntersectionObserver === "function") {
     new IntersectionObserver(([x]) => { if (x?.isIntersecting) e.play()?.catch(() => {}); else e.pause(); }, { threshold: 0.5 }).observe(e);
   }
-  return e;
+  const stage = document.createElement("div");
+  if (typeof stage.showPopover !== "function" || (typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches)) return e;
+  e.setAttribute("controlslist", "nofullscreen");
+  const box = document.createElement("div"), b = document.createElement("button");
+  box.className = "g-video-box"; stage.className = "g-video-stage"; stage.popover = "auto";
+  b.type = "button"; b.className = "g-video-size";
+  const show = (big: boolean) => { b.innerHTML = big ? icons.smaller! : icons.bigger!; b.setAttribute("aria-label", big ? "Make smaller" : "Make bigger"); };
+  show(false);
+  b.addEventListener("keydown", (ev) => ev.stopPropagation()); // like the copy button: Enter doesn't also open a Card you can tap
+  b.addEventListener("click", (ev) => { ev.stopPropagation(); stage.togglePopover(); });
+  stage.addEventListener("beforetoggle", (ev) => {
+    const big = (ev as ToggleEvent).newState === "open";
+    // Its place on the page stays open, so nothing below it moves.
+    box.style.height = big ? `${box.offsetHeight}px` : "";
+    if (big) stage.style.setProperty("--g-ratio", String(e.videoWidth / e.videoHeight || 16 / 9));
+    show(big);
+  });
+  stage.append(e, b); box.append(stage);
+  return box;
 }
 /** Model("models/gem.glb", about: "…") {spin}: a 3D model you can turn with a finger. */
 export function Model(src: Get<unknown>, about: Get<unknown> | undefined, spin: boolean, o: Opts) {
