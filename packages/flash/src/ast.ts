@@ -58,9 +58,10 @@ export type Style = Ref | NumberLit | Color | TextLit | NamedArg;
 // ── Values ───────────────────────────────────────────────────
 export interface TextLit extends Pos { kind: "Text"; value: string }
 export interface NumberLit extends Pos { kind: "Number"; value: number; unit?: string; raw: string }
-export interface Color extends Pos { kind: "Color"; value: string }
+/** `amount` holds the 70% of `{teal 70%}`, `{#00C9A7 70%}` and `{bold 40%}`: how strong. */
+export interface Color extends Pos { kind: "Color"; value: string; amount?: NumberLit }
 /** A name: `count`, `app.name`, `Home`, `placeholder.png`. `with` holds `[value]`. */
-export interface Ref extends Pos { kind: "Ref"; path: string[]; with?: Expr }
+export interface Ref extends Pos { kind: "Ref"; path: string[]; with?: Expr; amount?: NumberLit }
 /** Text joined by sitting side by side: `"You tapped " count " times"` */
 export interface Join extends Pos { kind: "Join"; parts: Expr[] }
 /** `name | "friend"`: use the right side if the left is missing */

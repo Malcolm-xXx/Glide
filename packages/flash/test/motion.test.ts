@@ -29,7 +29,7 @@ describe("Motion: mistakes in plain English", () => {
   it("a misspelled hover word suggests the right one", () =>
     expect(all('Card {hover: lfit}\n  Title("A")')).toEqual([`error: Line 1: I don't know "hover:" with "lfit". Did you mean lift? Use lift, glow or none.`]));
   it("an unknown { } setting lists the ones there are", () =>
-    expect(all('Card {wobble: lift}\n  Title("A")')[0]).toContain("Use animate:, hover:, tap: or on:"));
+    expect(all('Card {wobble: lift}\n  Title("A")')[0]).toContain("Use size:, space:, move:, animate:, hover:, tap: or on:"));
   it("on: scroll without an animation explains why", () =>
     expect(all('Text("Hi") {on: scroll}')).toEqual([`error: Line 1: on: scroll says when an animation plays, so it needs one. Write {animate: fade, on: scroll}.`]));
   it("flip on something that isn't a Card is a friendly note", () =>

@@ -220,7 +220,7 @@ A Sheet closes by itself after a Button in it is tapped.
 | Lists | `List(each app in apps)` with the row's parts indented under it, then `Otherwise` |
 | Found on Google | `address: "https://example.com"` in `app.glide`, then `Screen(Learn, title: "Learn to cook", about: "Ten short lessons.")`: plain words only |
 
-**Looks, inside `{ }`:** `small normal large huge giant`, `bold`, `teal amber red blue purple coral green pink gray white black`, a color like `#7C5CFF`, `ghost` for an outlined button, `money`, `clock`, `animate: fade`. A number is a size. There is no CSS: spacing, light and dark themes, and wide screens are done for you.
+**Looks, inside `{ }`:** `small normal large huge giant`, `bold`, `teal amber red blue purple coral green pink gray white black`, a color like `#7C5CFF`, `ghost` for an outlined button, `money`, `clock`, `animate: fade`. `size: 30` or `size: 150%` (100% is normal words), a softer color `teal 70%`, less thick `bold 40%`, `left` `center` `right` (on a Card, for everything inside it), `space: 20` for room around a part, `move: left 20` for a small nudge. Never write a number alone, like `{30}`. There is no CSS: gaps between parts, light and dark themes, and wide screens are done for you.
 
 **After `→`:** `/screen`, `back`, `value is …`, `Toast("Saved")`, `Sheet`, `Add`, `Change`, `Delete`, `Notify("Water", "Time for a glass", in: "30 minutes")`.
 
@@ -266,7 +266,7 @@ Set up the value first, like `place is empty` or `note is ""`. If Glide says a p
 | `else` | a second line: `Text("Sign in first") if not signedIn` |
 | `items is ["a", "b"]` | `remember items is empty`, or `Data("items.json")` |
 | `Button("Add", onClick: …)` | `Button("Add") → count is count + 1` |
-| `{font-size: 20px}` | `{20}` or `{large}` |
+| `{font-size: 20px}` | `{size: 20}` or `{large}` |
 | `on is not on` | two Buttons, one `if on` and one `if not on`, or a `Toggle` |
 | `if a and (b or c)` | no `( )` in an `if`: see "More than one screen" for search with a category |
 | `<div>`, `import`, `function` | none of these exist in Glide |

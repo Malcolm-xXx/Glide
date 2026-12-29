@@ -21,6 +21,19 @@ describe("Code generator: Glide becomes plain JavaScript", () => {
     expect(code).toContain("$.only(apps(), (app) => $.has(");
     expect(code).toMatch(/true, \(\) => \[\s*\$\.Text\(\(\) => "No apps match"/);
   });
+  it("size:, percent, sides, space: and move: become looks", () => {
+    const look = (line: string) => compile(line).code ?? "";
+    expect(look('Text("a") {size: 30}')).toContain('"font-size":"30px"');
+    expect(look('Text("a") {size: 150%}')).toContain('"font-size":"24px"');
+    expect(look('Image("a.png", about: "a") {size: 50%}')).toContain('"width":"50%"');
+    expect(look('Image("a.png", about: "a") {icon, size: 30}')).toContain('"font-size":"30px"');
+    expect(look('Button("a") {teal 70%}')).toContain("color-mix(in srgb, var(--g-teal) 70%, transparent)");
+    expect(look('Button("a") {teal 100%}')).toBe(look('Button("a") {teal}'));
+    expect(look('Text("a") {bold 40%}')).toContain('"font-weight":"520"');
+    expect(look('Text("a") {right, space: 8}')).toContain('"margin-left":"auto","margin-right":"8px"');
+    expect(look('Text("a") {move: left 20, move: up 5}')).toContain('"translate":"-20px -5px"');
+    expect(look('Card {center}\n  Text("a")')).toContain("g-holds-center");
+  });
   it("{sign} makes a Badge a held-up sign, and warns on anything else", () => {
     const r = compile('Screen(Home)\n  Card {clear}\n    Badge("How it works") {sign}\n    Text("Hi") {sign}\n');
     expect(r.code).toContain('"g-sign"');

@@ -5,6 +5,12 @@
 import type * as A from "./ast";
 import { lex, type FlashError, type Token } from "./lexer";
 
+/** Words in { } that can be followed by how strong they are: {teal 70%}, {bold 40%}. */
+export const COLORS = ["teal", "amber", "red", "blue", "purple", "coral", "green", "pink", "gray", "white", "black"];
+const STRONG = new Set([...COLORS, "bold"]);
+/** Words in { } that need an answer after a colon, and one that shows how. */
+const ANSWERED: Record<string, string> = { size: "size: 30", space: "space: 20", move: "move: left 20" };
+
 export class ParseError extends Error {
   constructor(public readonly error: FlashError) {
     super(error.message);
@@ -430,8 +436,14 @@ class Parser {
       if (!t) this.fail(`This { on line ${open.line} is never closed. Add a } to finish it.`, open);
       if (this.sym(",")) this.fail(`There are two commas in a row here. Remove one.`, t);
       if (this.labelAhead()) out.push(this.named(false));
-      else if (t.type === "word" || t.type === "component") out.push(this.ref());
-      else if (t.type === "number" || t.type === "hex" || t.type === "string") out.push(this.primary() as A.Style);
+      else if (t.type === "word" && ANSWERED[t.value]) this.fail(`Put a colon after ${t.value} and say how much, like {${ANSWERED[t.value]}}.`, t);
+      else if (t.type === "word" || t.type === "component") {
+        const word = this.ref();
+        if (STRONG.has(word.path.join("."))) this.strength(word);
+        out.push(word);
+      }
+      else if (t.type === "hex") { const color = this.primary() as A.Color; this.strength(color); out.push(color); }
+      else if (t.type === "number" || t.type === "string") out.push(this.primary() as A.Style);
       else if (t.type === "symbol" && (t.value === ")" || t.value === "]"))
         this.fail(`I expected } to close the { from line ${open.line}, but found ${t.value}.`, t);
       else this.fail(`${show(t)} can't go inside { }. Use words like large, bold, teal or a color like #00C9A7.`, t);
@@ -440,6 +452,13 @@ class Parser {
     }
     this.next();
     return out;
+  }
+
+  /** The 70% of `{teal 70%}`. */
+  private strength(s: A.Ref | A.Color) {
+    if (!this.is("number")) return;
+    s.amount = this.primary() as A.NumberLit;
+    s.end = s.amount.end;
   }
 
   // ── Actions ──────────────────────────────────────────────

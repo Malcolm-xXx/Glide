@@ -4,7 +4,8 @@
 
 import type * as A from "./ast";
 import type { FlashError } from "./lexer";
-import { COMPONENTS } from "./parser";
+import { COMPONENTS, COLORS } from "./parser";
+export { COLORS };
 
 export interface Problem extends FlashError { level: "error" | "warning" }
 /** Where a value is set up: `count is 0`, `each app in apps`, or `Input(name)`. */
@@ -15,7 +16,9 @@ export interface CheckReport { problems: Problem[]; uses: Use[]; decls: Decl[] }
 
 // ── What Glide knows (spec sections 4, 5 and 8) ─────────────
 export const SIZES = ["small", "normal", "large", "huge", "giant"];
-export const COLORS = ["teal", "amber", "red", "blue", "purple", "coral", "green", "pink", "gray", "white", "black"];
+/** Where a part stands: {left}, {center} or {right}. On a Card, where everything inside it stands. */
+export const SIDES = ["left", "center", "right"];
+const SIDED = ["Text", "Title", "Badge", "Button", "Link", "Image", "Card", "Stars", "Choice", "Input"];
 /** 3D-looking motion, CSS only: lean toward the finger, turn over, float while scrolling. */
 export const MOTION_WORDS = ["tilt", "flip", "depth"];
 export const MODEL_WORDS = ["spin"];
@@ -30,7 +33,7 @@ export const MODEL_WORDS = ["spin"];
  *  {initials} makes a Badge of a name a round badge with its first letters, like "TA" for Tola Ade,
  *  {stay} keeps a Sheet open when a Button in it is tapped, for a step before the last ("Email me a code"). */
 export const LAYOUT_WORDS = ["icon", "row", "sticky", "clear", "round", "tiles", "whole", "code", "phone", "drop", "outline", "receipt", "popup", "columns", "orb", "story", "wide", "initials", "stay", "backdrop", "side", "live", "sign", "copy"];
-export const STYLE_WORDS = [...SIZES, ...COLORS, "bold", "ghost", "private", "money", "clock", "number", "tall", "ring", ...MOTION_WORDS, ...MODEL_WORDS, ...LAYOUT_WORDS];
+export const STYLE_WORDS = [...SIZES, ...COLORS, ...SIDES, "bold", "ghost", "private", "money", "clock", "number", "tall", "ring", ...MOTION_WORDS, ...MODEL_WORDS, ...LAYOUT_WORDS];
 export const ANIMATIONS = ["fade", "slide-up", "pop"];
 /** The word: settings inside { }, and the words each one takes. */
 export const MOTIONS: Record<string, string[]> = { animate: ANIMATIONS, hover: ["lift", "glow", "none"], tap: ["press", "none"], on: ["scroll"] };
@@ -211,8 +214,15 @@ export function validate(program: A.Program): CheckReport {
     from.forEach((x) => value(x, scope));
   };
   const unitMessage = (n: A.NumberLit) => n.unit === "px"
-    ? `Sizes don't use px. Write {${n.value}} or {large}.`
-    : `Sizes are plain numbers in Glide. Write {${n.value}} instead of {${n.raw}}.`;
+    ? `Sizes don't use px. Write {size: ${n.value}} or {large}.`
+    : n.unit === "%" ? `Say what the ${n.raw} is for, like {size: ${n.raw}}${n.value <= 100 ? `, {teal ${n.raw}} or {bold ${n.raw}}` : ""}.`
+    : `Sizes are plain numbers in Glide. Write {size: ${n.value}} instead of {${n.raw}}.`;
+  /** The 70% of {teal 70%}: a percent from 1 to 100. */
+  const amount = (word: string, n: A.NumberLit | undefined) => {
+    if (!n) return;
+    if (n.unit !== "%") report("error", n, `Did you mean {${word} ${n.value}%}? With a comma, {${word}, size: ${n.value}} sets the size too.`);
+    else if (n.value < 1 || n.value > 100) report("error", n, `${word} goes from 1% to 100%, and 100% is ${word === "bold" ? "as thick as bold gets" : "the full color"}. Write {${word}} for all of it, or less, like {${word} 70%}.`);
+  };
 
   /** `Home → /` or `Saved apps → /saved`: the words before → are a label, not values. */
   const isLabel = (e: A.Expr): boolean => e.kind === "Ref" ? true : e.kind === "Join" && e.parts.every((p) => p.kind === "Ref");
@@ -232,11 +242,34 @@ export function validate(program: A.Program): CheckReport {
     if (it.condition) condition(it.condition, scope);
   };
 
+  /** {size: 30}, {size: 150%}, {space: 20} and {move: left 20} */
+  const measure = (s: A.NamedArg) => {
+    const v = s.value;
+    if (s.name === "move") {
+      const [way, by] = v.kind === "Join" && v.parts.length === 2 ? v.parts : [v, undefined];
+      const to = way?.kind === "Ref" ? way.path.join(".") : "";
+      if (!["left", "right", "up", "down"].includes(to)) report("error", v, `move: needs a way and how far: left, right, up or down, like {move: left 20}.`);
+      else if (by?.kind !== "Number" || by.value <= 0 || by.value > 500) report("error", v, `Say how far to move it, from 1 to 500, like {move: ${to} 20}.`);
+      else if (by.unit) report("error", by, `How far to move is a plain number. Write {move: ${to} ${by.value}}.`);
+      return;
+    }
+    const word = v.kind === "Ref" ? v.path.join(".") : "";
+    if (s.name === "size" && SIZES.includes(word)) return report("error", s, `${word} already says it's a size. Write {${word}}.`);
+    if (v.kind !== "Number") return report("error", v, s.name === "size" ? `size: needs a number, like {size: 30}, or a percent of normal words, like {size: 150%}.` : `space: needs a number, like {space: 20}.`);
+    if (s.name === "space") {
+      if (v.unit) report("error", v, `space: is a plain number. Write {space: ${v.value}}.`);
+      else if (v.value > 200) report("error", v, `That's too much room for a phone. space: goes from 0 to 200, like {space: 20}.`);
+    } else if (v.unit && v.unit !== "%") report("error", v, v.unit === "px" ? `Sizes don't use px. Write {size: ${v.value}}.` : `size: takes a number or a percent. Write {size: ${v.value}} or {size: 150%}.`);
+    else if (v.unit ? v.value < 10 || v.value > 1000 : v.value < 1 || v.value > 1000) report("error", v, v.unit ? `size: goes from 10% to 1000%, and 100% is normal words.` : `size: goes from 1 to 1000. Normal words are 16.`);
+  };
+
   const style = (c: A.Call, s: A.Style, scope: Map<string, Decl>) => {
     switch (s.kind) {
       case "Ref": {
         const word = s.path.join(".");
         if (STYLE_WORDS.includes(word)) {
+          amount(word, s.amount);
+          if (SIDES.includes(word) && !SIDED.includes(c.name)) report("warning", s, `${word} puts words, a Button or a picture on one side, so it does nothing on ${c.name}.${COMPONENTS.has(c.name) ? ` Put it on a Card {${word}} around it.` : ""}`);
           if (word === "number" && c.name !== "Input") report("warning", s, `number gives an Input the number keys, so it does nothing on ${c.name}.`);
           if (word === "tall" && c.name !== "Input") report("warning", s, `tall gives an Input room for many lines, so it does nothing on ${c.name}.`);
           if (word === "ring" && c.name !== "Meter") report("warning", s, `ring makes a Meter round, so it does nothing on ${c.name}.`);
@@ -278,7 +311,7 @@ export function validate(program: A.Program): CheckReport {
         return;
       }
       case "Number": if (s.unit) report("error", s, unitMessage(s)); return;
-      case "Color": return;
+      case "Color": amount(s.value, s.amount); return;
       case "Text": report("error", s, `Style words go without quotes. Write {${s.value}}, not {"${s.value}"}.`); return;
       case "NamedArg": {
         const either = (xs: string[]) => xs.length > 1 ? `${xs.slice(0, -1).join(", ")} or ${xs[xs.length - 1]}` : xs.join("");
@@ -293,9 +326,10 @@ export function validate(program: A.Program): CheckReport {
           else if (!Number.isInteger(n) || n < 2 || n > 20) report("error", s.value, `board: needs how many squares go across, a whole number from 2 to 20, like Card {board: 3}.`);
           return;
         }
+        if (s.name === "size" || s.name === "space" || s.name === "move") return measure(s);
         const words = MOTIONS[s.name];
         if (!words) {
-          report("error", s, `I don't know "${s.name}:" inside { }.${mean(s.name, [...Object.keys(MOTIONS), "board"])} Use ${either(Object.keys(MOTIONS).map((k) => k + ":"))}, like {animate: fade} or {hover: lift}.`);
+          report("error", s, `I don't know "${s.name}:" inside { }.${mean(s.name, [...Object.keys(MOTIONS), "board", "size", "space", "move"])} Use ${either(["size", "space", "move", ...Object.keys(MOTIONS)].map((k) => k + ":"))}, like {size: 30} or {animate: fade}.`);
           return;
         }
         const v = s.value.kind === "Ref" ? s.value.path.join(".") : "";

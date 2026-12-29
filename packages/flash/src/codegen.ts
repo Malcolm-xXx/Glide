@@ -5,7 +5,7 @@
 import { pages } from "./pages";
 import type * as A from "./ast";
 import { COMPONENTS } from "./parser";
-import { SIZES, MOTION_WORDS, LAYOUT_WORDS, BUILT_IN, DOINGS, ACCOUNT, isTable } from "./validator";
+import { SIZES, SIDES, MOTION_WORDS, LAYOUT_WORDS, BUILT_IN, DOINGS, ACCOUNT, isTable } from "./validator";
 
 export interface CodegenOptions {
   /** "function": a function body taking the runtime as `$` (Sandbox runs this). "module": an ES module (the CLI writes this). */
@@ -203,18 +203,24 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
   // ── Looks ({ }) ───────────────────────────────────────────
   const opts = (c: { name?: string; line: number; styles?: A.Style[]; action?: A.Action }, extra: string[] = []) => {
     const cls: string[] = [], style: Record<string, string> = {};
-    const paint = (color: string) => {
-      if (c.name === "Button") { style.background = color; style.color = "#fff"; }
+    const text = c.name === "Text" || c.name === "Title" || c.name === "Link";
+    const paint = (color: string, amount?: number) => { // amount: the 70 of {teal 70%}
+      if (amount !== undefined && amount < 100) color = `color-mix(in srgb, ${color} ${amount}%, transparent)`;
+      if (c.name === "Button") { style.background = color; style.color = amount !== undefined && amount <= 70 ? "var(--g-text)" : "#fff"; } // a pale button takes the page's own ink
       else if (c.name === "Badge") style["--g-badge"] = style["--g-badge-text"] = color;
       else if (c.name === "Meter") style["--g-meter"] = color;
       else if (c.name === "Card") { style["--g-tint"] = color; cls.push("g-tinted"); } // a colored Card: tinted glass
       else style.color = color;
     };
+    let side = "", room = "", across = 0, down = 0;
+    const has = (word: string) => c.styles?.some((s) => s.kind === "Ref" && s.path.join(".") === word);
     for (const s of c.styles ?? []) {
       if (s.kind === "Ref") {
         const w = s.path.join(".");
         if (w === "small" && c.name === "Button") cls.push("g-compact"); // a compact pill, sized by its own look
         else if (SIZES.includes(w)) style["font-size"] = `var(--g-${w})`;
+        else if (SIDES.includes(w)) side = w;
+        else if (w === "bold" && s.amount) style["font-weight"] = String(400 + Math.round(s.amount.value * 3)); // 0% is normal, 100% is bold
         else if (w === "bold") cls.push("g-bold");
         else if (w === "money" || w === "clock") cls.push("g-figures");
         else if (w === "ghost") cls.push("g-ghost");
@@ -225,16 +231,37 @@ export function generate(program: A.Program, options: CodegenOptions = {}): stri
         else if (MOTION_WORDS.includes(w)) cls.push(`g-${w}`);
         else if (LAYOUT_WORDS.includes(w)) cls.push(`g-${w === "row" ? "across" : w}`);
         else if (w === "spin") { /* Model reads it itself */ }
+        else if (s.amount && s.amount.value < 100 && text) paint(w === "gray" ? "var(--g-muted)" : w === "teal" ? "var(--g-teal-ink, var(--g-teal))" : `color-mix(in srgb, var(--g-${w}) var(--g-ink), var(--g-ink-to))`, s.amount.value); // words keep the shade that reads well
         else if (w === "gray" && c.name !== "Button" && c.name !== "Badge" && c.name !== "Meter") cls.push("g-gray");
-        else if (w === "teal" && c.name === "Button") { /* teal is already the Button's color */ }
-        else paint(`var(--g-${w})`);
-      } else if (s.kind === "Color") paint(s.value);
+        else if (w === "teal" && c.name === "Button" && !(s.amount && s.amount.value < 100)) { /* teal is already the Button's color */ }
+        else paint(`var(--g-${w})`, s.amount?.value);
+      } else if (s.kind === "Color") paint(s.value, s.amount?.value);
       else if (s.kind === "Number") style["font-size"] = `${s.value}px`;
+      else if (s.kind === "NamedArg" && s.name === "size" && s.value.kind === "Number") {
+        const { value, unit } = s.value;
+        if (c.name === "Image" && !["icon", "round", "whole"].some((k) => has(k))) { style.width = unit ? `${value}%` : `${value}px`; style["max-width"] = "100%"; } // a picture: how wide
+        else style["font-size"] = `${unit ? Math.round(value * 16) / 100 : value}px`; // 100% is normal words
+      }
+      else if (s.kind === "NamedArg" && s.name === "space" && s.value.kind === "Number") room = `${s.value.value}px`;
+      else if (s.kind === "NamedArg" && s.name === "move" && s.value.kind === "Join") {
+        const [way, by] = s.value.parts, to = way?.kind === "Ref" ? way.path.join(".") : "", n = by?.kind === "Number" ? by.value : 0;
+        if (to === "left" || to === "right") across += to === "left" ? -n : n; else down += to === "up" ? -n : n;
+      }
       else if (s.kind === "NamedArg" && s.name === "board" && s.value.kind === "Number") { cls.push("g-board"); style["--g-board"] = String(s.value.value); }
       else if (s.kind === "NamedArg" && s.name === "down" && s.value.kind === "Number") style["--g-down"] = String(s.value.value); // Card {board: 3}
       else if (s.kind === "NamedArg" && s.value.kind === "Ref") {
         const v = s.value.path.join(".");
         cls.push(s.name === "animate" ? `g-animate-${v}` : s.name === "on" ? `g-on-${v}` : `g-${s.name}-${v}`);
+      }
+    }
+    if (across || down) style.translate = `${across}px ${down}px`;
+    if (room) { style.margin = room; style["max-width"] = `calc(100% - 2 * ${room})`; }
+    if (side && c.name === "Card") cls.push(`g-holds-${side}`); // a Card: everything in it stands there
+    else if (side) {
+      style["text-align"] = side;
+      if (c.name !== "Input") { // margins, so it works in a column and in a row
+        style["margin-left"] = side === "left" ? room || "0px" : "auto";
+        style["margin-right"] = side === "right" ? room || "0px" : "auto";
       }
     }
     const parts = [...extra];

@@ -34,6 +34,17 @@
   display: flex; flex-direction: column; gap: var(--g-space-3);
 }
 
+/* {left}, {center} and {right} on a Card: everything in it stands there. Cards and boxes inside keep their full width. */
+.g-card.g-holds-left { text-align: left; }
+.g-card.g-holds-center { text-align: center; }
+.g-card.g-holds-right { text-align: right; }
+.g-card.g-holds-left:not(.g-across) > :is(.g-button, .g-link, .g-badge, .g-stars, .g-icon, .g-round, .g-whole), .g-card.g-holds-left:not(.g-across) > [data-when] > :is(.g-button, .g-link, .g-badge, .g-stars, .g-icon, .g-round, .g-whole) { align-self: flex-start; margin-inline: 0 auto; }
+.g-card.g-holds-center:not(.g-across) > :is(.g-button, .g-link, .g-badge, .g-stars, .g-icon, .g-round, .g-whole), .g-card.g-holds-center:not(.g-across) > [data-when] > :is(.g-button, .g-link, .g-badge, .g-stars, .g-icon, .g-round, .g-whole) { align-self: center; margin-inline: auto; }
+.g-card.g-holds-right:not(.g-across) > :is(.g-button, .g-link, .g-badge, .g-stars, .g-icon, .g-round, .g-whole), .g-card.g-holds-right:not(.g-across) > [data-when] > :is(.g-button, .g-link, .g-badge, .g-stars, .g-icon, .g-round, .g-whole) { align-self: flex-end; margin-inline: auto 0; }
+.g-card.g-across.g-holds-left { justify-content: flex-start; }
+.g-card.g-across.g-holds-center { justify-content: center; }
+.g-card.g-across.g-holds-right { justify-content: flex-end; }
+
 /* Button: filled, ghost */
 .g-button {
   appearance: none; border: 0; cursor: pointer;
