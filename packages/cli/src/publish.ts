@@ -88,15 +88,20 @@ export async function publish(dir: string, args: string[], build: (dir: string) 
   const { say, teal, red, amber } = look;
   if (!existsSync(join(dir, "app.glide")) && !existsSync(join(dir, "screens"))) { say(red("This folder isn't a Glide app. Go into your app's folder first, then npx glide publish.")); return 1; }
 
-  const to = args.find((a) => a.startsWith("--to"))?.replace(/^--to=?/, "").toLowerCase();
+  // One plain word can follow: where it goes (netlify), or your own domain (mywater.com). A dot tells them apart.
+  const words = args.filter((a) => a !== "--yes").map((a) => a.toLowerCase());
+  if (words.length > 1) { say(red("One word at a time, like this: npx glide publish netlify. Then add your domain: npx glide publish mywater.com")); return 1; }
+  const asked = words[0]?.includes(".") ? words[0] : undefined, to = asked ? undefined : words[0];
   const mine = to === "me" || to === "myself";
-  if (to !== undefined && !mine && !KEYS.includes(to as HostKey)) { say(red(`Pick where it goes, like this: npx glide publish --to=netlify. You can write ${KEYS.join(", ")} or me.`)); return 1; }
-  const asked = args.find((a) => a.startsWith("--domain"));
-  const domain = asked?.replace(/^--domain=?/, "").toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "");
-  if (asked && !(domain && /^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z][a-z0-9-]*[a-z0-9]$/.test(domain))) { say(red("Write your domain after the equals sign, like this: npx glide publish --domain=mywater.com")); return 1; }
+  if (to !== undefined && !mine && !KEYS.includes(to as HostKey)) {
+    say(red(`I don't know "${to}". Write ${KEYS.join(", ")} or me, like this: npx glide publish netlify`));
+    say(`  Your own domain? Write all of it: ${teal("npx glide publish mywater.com")}`);
+    return 1;
+  }
+  const domain = asked?.replace(/^https?:\/\//, "").replace(/\/.*$/, "");
+  if (asked && !(domain && /^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z][a-z0-9-]*[a-z0-9]$/.test(domain))) { say(red("That domain doesn't look right. Write it like this: npx glide publish mywater.com")); return 1; }
   let was = saved(dir);
   if (domain && !was) { say(red("Put your app online first: npx glide publish. Then add your domain.")); return 1; }
-  if (domain && to) { say(red("One at a time: put your app online first, then add your domain.")); return 1; }
 
   let key: HostKey = was?.host ?? "cloudflare";
   /** Can this computer run the host's tool? */
@@ -282,7 +287,7 @@ export async function publish(dir: string, args: string[], build: (dir: string) 
   say(`  On your phone: open that address, then install it.`);
   say(`    Android: tap Install.  iPhone: tap Share, then Add to Home Screen.`);
   say(`  Changed something? Run ${teal("npx glide publish")} again. The address stays the same.`);
-  if (!own.length) say(`  Have your own domain? ${teal("npx glide publish --domain=mywater.com")}`);
+  if (!own.length) say(`  Have your own domain? ${teal("npx glide publish mywater.com")}`);
   say(`  Want people to find it? Open ${DROP}, tap Put your app in Drop, and paste the address.`);
   return 0;
 }
@@ -309,7 +314,7 @@ function appName(dir: string): string {
 
 /** Their own domain: only they can change it, so say exactly what to press and what to type, and check it. */
 async function ownDomain(domain: string, was: Saved, has: string[], { say, teal, amber }: Look, out: Outside): Promise<number> {
-  const again = `npx glide publish --domain=${domain}`;
+  const again = `npx glide publish ${domain}`;
   const name = HOSTS[was.host].name;
   // Vercel's tool doesn't list an app's domains, so there the address itself is the check.
   if (has.includes(domain) || was.host === "vercel") {

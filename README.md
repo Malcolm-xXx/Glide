@@ -112,8 +112,8 @@ The guide for AI tools stays up to date: after you update Glide, `npm run dev` a
 | Vercel | Personal apps that don't make money |
 | Do it myself | Glide makes the files in `dist/`, and you put them on any web host |
 
-- Know already? Name it: `npx glide publish --to=netlify`. For the last one, `--to=me`.
-- Your own domain: `npx glide publish --domain=www.mywater.com` says what to press and what to type, then checks it.
+- Know already? Name it: `npx glide publish netlify`. For the last one, `npx glide publish me`.
+- Your own domain: `npx glide publish www.mywater.com` says what to press and what to type, then checks it.
 - It needs Node 22.19 or newer for Cloudflare, 22.13 for Netlify and 22 for Vercel. It only runs when you type it: it sends the files in `dist/` to your own account, and nothing to us.
 
 ## What is in this repo

@@ -84,7 +84,7 @@ describe("glide publish", () => {
     expect(await w.go()).toBe(1);
     expect(w.ran).toEqual([]);
     expect(w.said()).toContain("nodejs.org");
-    expect(await world({ node: "22.18.0" }).go("--to=netlify")).toBe(0);
+    expect(await world({ node: "22.18.0" }).go("netlify")).toBe(0);
     expect(await world({ node: "22.19.0" }).go()).toBe(0);
   });
   it("no internet, an email to confirm, and anything else each get plain words", async () => {
@@ -102,9 +102,9 @@ describe("glide publish", () => {
     expect(w.ran).toEqual(["whoami --json", "login"]);
   });
   it("more than one account: asks which", async () => {
-    expect(await world({ accounts: ["Home", "Work"], answer: "9" }).go("--to=cloudflare")).toBe(1);
+    expect(await world({ accounts: ["Home", "Work"], answer: "9" }).go("cloudflare")).toBe(1);
     const w = world({ accounts: ["Home", "Work"], answer: "2" });
-    expect(await w.go("--to=cloudflare")).toBe(0);
+    expect(await w.go("cloudflare")).toBe(0);
     expect(process.env.CLOUDFLARE_ACCOUNT_ID).toBe("id2");
   });
   it("signed in to another account: says so and makes no second copy", async () => {
@@ -115,28 +115,28 @@ describe("glide publish", () => {
   });
 });
 
-describe("glide publish --domain", () => {
+describe("glide publish mywater.com", () => {
   it("wants the app online first, and a real domain", async () => {
     const w = world();
-    expect(await w.go("--domain=mywater.com")).toBe(1); expect(w.said()).toContain("online first");
-    for (const bad of ["--domain", "--domain=water", "--domain=a b.com", "--domain=x.com&dir"]) { expect(await w.go(bad)).toBe(1); expect(w.said()).toContain("--domain=mywater.com"); }
+    expect(await w.go("mywater.com")).toBe(1); expect(w.said()).toContain("online first");
+    for (const bad of ["water.", "a b.com", "x.com&dir"]) { expect(await w.go(bad)).toBe(1); expect(w.said()).toContain("glide publish mywater.com"); }
   });
   it("a www address: says the exact line to add", async () => {
     const w = world(); await w.go();
-    expect(await w.go("--domain=https://www.mywater.com.ng/")).toBe(0);
+    expect(await w.go("https://www.mywater.com.ng/")).toBe(0);
     expect(w.said()).toContain("Type CNAME   Name www   Value my-water-7ab.pages.dev");
     expect(w.ran.some((r) => r.includes("deploy"))).toBe(false);
   });
   it("a whole domain: nameservers, a word about email, and the easier way", async () => {
     const w = world(); await w.go();
-    await w.go("--domain=mywater.com");
+    await w.go("mywater.com");
     expect(w.said()).toContain("two nameservers"); expect(w.said()).toContain("www.mywater.com"); expect(w.said()).toContain("email");
   });
   it("run again, it checks", async () => {
     const w = world(); await w.go(); w.sites["my-water"] += ", www.mywater.com";
-    await w.go("--domain=www.mywater.com"); expect(w.said()).toContain("doesn't open yet"); expect(w.said()).toContain("CNAME");
+    await w.go("www.mywater.com"); expect(w.said()).toContain("doesn't open yet"); expect(w.said()).toContain("CNAME");
     const done = world({ opens: true }); await done.go(); done.sites["my-water"] += ", www.mywater.com";
-    await done.go("--domain=www.mywater.com"); expect(done.said()).toContain("All done");
+    await done.go("www.mywater.com"); expect(done.said()).toContain("All done");
   });
   it("names and domains", () => {
     expect([webName("My Water!"), webName("Café 24"), webName("💧"), webName("-a-")]).toEqual(["my-water", "cafe-24", "my-app", "a"]);
@@ -164,7 +164,7 @@ describe("glide publish on another web host", () => {
   });
   it("Netlify: signs in, uses the name it gives, and says when only they can open it", async () => {
     const w = world({ signedIn: false, given: "my-water-9f2c" });
-    expect(await w.go("--to=netlify")).toBe(0);
+    expect(await w.go("netlify")).toBe(0);
     expect(w.ran.map((r) => r.split(" ")[0])).toEqual(["api", "login", "api", "sites:list", "sites:create", "deploy"]);
     expect(kept(w.dir).address).toBe("my-water-9f2c.netlify.app");
     expect(w.said()).toContain("app.netlify.com/projects/my-water-9f2c and press Make public");
@@ -177,19 +177,19 @@ describe("glide publish on another web host", () => {
   });
   it("Vercel: never on top of another app, and keeps the address it is given", async () => {
     const w = world({ signedIn: false, sites: { "my-water": "" }, given: "my-water-2-ada.vercel.app", opens: true });
-    expect(await w.go("--to=vercel")).toBe(0);
+    expect(await w.go("vercel")).toBe(0);
     expect(w.ran.map((r) => r.split(" --")[0])).toEqual(["whoami", "login", "whoami", "project ls", "project create my-water-2", "deploy dist"]);
     expect(kept(w.dir)).toMatchObject({ host: "vercel", name: "my-water-2", address: "my-water-2-ada.vercel.app" });
     expect(w.said()).not.toContain("One more thing");
   });
   it("Vercel: is told how to find the app's other pages", async () => {
     const w = world(); mkdirSync(join(w.dir, "dist")); writeFileSync(join(w.dir, "dist", "index.html"), "");
-    await w.go("--to=vercel"); expect(existsSync(join(w.dir, "dist", "vercel.json"))).toBe(false);
+    await w.go("vercel"); expect(existsSync(join(w.dir, "dist", "vercel.json"))).toBe(false);
     writeFileSync(join(w.dir, "dist", "about.html"), "");
     await w.go(); expect(JSON.parse(readFileSync(join(w.dir, "dist", "vercel.json"), "utf8"))).toEqual({ cleanUrls: true });
   });
   it("do it myself: builds, says what to do, and touches nothing online", async () => {
-    for (const [w, a] of [[world({ answer: "4" }), []], [world({ node: "20.0.0" }), ["--to=me"]]] as const) {
+    for (const [w, a] of [[world({ answer: "4" }), []], [world({ node: "20.0.0" }), ["me"]]] as const) {
       expect(await w.go(...a)).toBe(0);
       expect([w.builds(), w.ran, existsSync(join(w.dir, "publish.json"))]).toEqual([1, [], false]);
       expect(w.said()).toContain("index.html goes at the top");
@@ -197,9 +197,9 @@ describe("glide publish on another web host", () => {
   });
   it("moving to another host asks first, and says the old address stays", async () => {
     const w = world(); await w.go();
-    expect(await w.go("--to=vercel")).toBe(1);
+    expect(await w.go("vercel")).toBe(1);
     expect(w.said()).toContain("The old one stays online"); expect(w.ran).toEqual([]); expect(kept(w.dir).host).toBe("cloudflare");
-    expect(await w.go("--to=vercel", "--yes")).toBe(0); expect(kept(w.dir).host).toBe("vercel");
+    expect(await w.go("vercel", "--yes")).toBe(0); expect(kept(w.dir).host).toBe("vercel");
   });
   it("an app from before there was a choice stays where it is", async () => {
     const w = world({ sites: { "my-water": "my-water.pages.dev" } });
@@ -207,15 +207,16 @@ describe("glide publish on another web host", () => {
     expect(await w.go()).toBe(0); expect([...w.tools]).toEqual(["wrangler"]); expect(w.asked()).toBe(0);
   });
   it("a host it doesn't know, and words that could harm a command line, go nowhere", async () => {
-    const w = world(); expect(await w.go("--to=mars")).toBe(1); expect(w.said()).toContain("--to=netlify"); expect(w.ran).toEqual([]);
+    const w = world(); expect(await w.go("mars")).toBe(1); expect(w.said()).toContain("glide publish netlify"); expect(w.ran).toEqual([]);
+    expect(await w.go("netlify", "mywater.com")).toBe(1); expect(w.said()).toContain("One word at a time"); expect(w.ran).toEqual([]);
     writeFileSync(join(w.dir, "publish.json"), '{"host":"netlify","name":"x","address":"x.netlify.app","id":"a & b"}');
     await w.go("--yes"); expect(w.ran.some((r) => r.includes("&"))).toBe(false);
   });
   it("own domains: each host's own steps", async () => {
-    const n = world({ answer: "2" }); await n.go(); await n.go("--domain=www.mywater.com");
+    const n = world({ answer: "2" }); await n.go(); await n.go("www.mywater.com");
     expect(n.said()).toContain("domain-management"); expect(n.said()).toContain("Type CNAME   Name www   Value my-water.netlify.app");
-    await n.go("--domain=mywater.com"); expect(n.said()).toContain("Type A   Name @   Value 75.2.60.5");
-    const v = world({ answer: "3" }); await v.go(); await v.go("--domain=www.mywater.com"); expect(v.said()).toContain("Press Add Domain");
+    await n.go("mywater.com"); expect(n.said()).toContain("Type A   Name @   Value 75.2.60.5");
+    const v = world({ answer: "3" }); await v.go(); await v.go("www.mywater.com"); expect(v.said()).toContain("Press Add Domain");
     expect(v.ran.some((r) => r.startsWith("deploy"))).toBe(false);
   });
 });
