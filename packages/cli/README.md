@@ -17,7 +17,7 @@ npx glide add confetti
 
 **New versions.** `npm run dev` tells you when a newer Glide is out, at most once a day for each app. It only asks npm for the latest version number: Glide sends nothing about you or your app, and never updates by itself. Your finished app never does this. To switch it off, set `GLIDE_UPDATES=off` on your computer.
 
-`npx glide publish` puts your app online, on your own free Cloudflare account, and gives you its address. Run it again to update the app. `npx glide publish --domain=www.mywater.com` helps you use your own domain. It needs Node 22.19 or newer.
+`npx glide publish` puts your app online and gives you its address. Pick Cloudflare, Netlify or Vercel, where you get your own free account, or let Glide make the files and put them on any web host yourself. Run it again to update the app. `npx glide publish --domain=www.mywater.com` helps you use your own domain. It needs Node 22.19 or newer for Cloudflare.
 
 Needs Node 20 or newer. [Read more](https://github.com/Malcolm-xXx/Glide#readme). MIT license.
 

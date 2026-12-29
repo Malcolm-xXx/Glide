@@ -1,23 +1,34 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { publish, webName, wholeDomain, type Outside, type Ran } from "../src/publish";
 
 const same = (s: string) => s;
-/** A pretend Cloudflare, so no test ever goes online. */
-function world(o: { signedIn?: boolean; accounts?: string[]; sites?: Record<string, string>; answer?: string | null; node?: string; fail?: Record<string, Partial<Ran>>; leads?: boolean; opens?: boolean } = {}) {
+/** Pretend web hosts, so no test ever goes online. */
+function world(o: { signedIn?: boolean; accounts?: string[]; sites?: Record<string, string>; answer?: string | null; node?: string; fail?: Record<string, Partial<Ran>>; leads?: boolean; opens?: boolean; given?: string } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "glide-publish-"));
   writeFileSync(join(dir, "app.glide"), 'name: "My Water"\n');
-  const sites = { ...o.sites }; const ran: string[] = []; const words: string[] = []; let signedIn = o.signedIn ?? true; let builds = 0; let asked = 0;
+  const sites = { ...o.sites }; const ran: string[] = []; const tools = new Set<string>(); const words: string[] = []; let signedIn = o.signedIn ?? true; let builds = 0; let asked = 0;
   const ok = (out = ""): Ran => ({ code: 0, out, err: "" });
   const out: Outside = {
     node: o.node ?? "24.0.0",
     ask: async () => { asked++; return o.answer === undefined ? "" : o.answer; },
     leads: async () => o.leads ?? false, answers: async () => o.opens ?? false,
-    tool: async (args) => {
-      const line = args.join(" "); ran.push(line);
+    tool: async (tool, args) => {
+      const line = args.join(" "); ran.push(line); tools.add(tool.split("@")[0]!);
       for (const [k, v] of Object.entries(o.fail ?? {})) if (line.startsWith(k)) return { code: 1, out: "", err: "", ...v };
+      if (tool.startsWith("netlify")) {
+        if (args[0] === "api") return signedIn ? ok(JSON.stringify((o.accounts ?? ["Me"]).map((name) => ({ slug: name.toLowerCase(), name })))) : { code: 1, out: "", err: " ›   JSONHTTPError: Unauthorized" };
+        if (args[0] === "sites:list") return ok(Object.keys(sites).length ? JSON.stringify(Object.entries(sites).map(([name, d]) => ({ id: `id-${name}`, name, custom_domain: d || null, domain_aliases: [] }))) : "");
+        if (args[0] === "sites:create") { const name = o.given ?? args[1]!.slice(7); sites[name] = ""; return ok(JSON.stringify({ id: `id-${name}`, name })); }
+      }
+      if (tool.startsWith("vercel")) {
+        if (args[0] === "whoami") return signedIn ? ok('{"username":"ada"}') : { code: 1, out: '{\n  "loggedIn": false\n}', err: "" };
+        if (args[1] === "ls") return ok(JSON.stringify({ projects: Object.keys(sites).map((name) => ({ name })) }));
+        if (args[1] === "create") { sites[args[2]!] = ""; return ok(); }
+        if (args[0] === "deploy") return ok(JSON.stringify({ url: "https://x.vercel.app", productionUrl: `https://${o.given ?? `${Object.keys(sites).at(-1)}.vercel.app`}` }));
+      }
       if (args[0] === "whoami") return signedIn ? ok(JSON.stringify({ loggedIn: true, accounts: (o.accounts ?? ["Me"]).map((name, i) => ({ id: `id${i + 1}`, name })) })) : { code: 1, out: '{"loggedIn":false}', err: "" };
       if (args[0] === "login") { signedIn = true; return ok(); }
       if (args[2] === "list") return ok(JSON.stringify(Object.entries(sites).map(([n, d]) => ({ "Project Name": n, "Project Domains": d }))));
@@ -27,7 +38,7 @@ function world(o: { signedIn?: boolean; accounts?: string[]; sites?: Record<stri
   };
   const go = async (...args: string[]) => { words.length = 0; ran.length = 0;
     return publish(dir, args, async () => { builds++; return 0; }, { say: (s = "") => { words.push(s); }, teal: same, red: same, amber: same }, out); };
-  return { dir, sites, ran, go, said: () => words.join("\n"), builds: () => builds, asked: () => asked };
+  return { dir, sites, ran, tools, go, said: () => words.join("\n"), builds: () => builds, asked: () => asked };
 }
 
 describe("glide publish", () => {
@@ -65,14 +76,15 @@ describe("glide publish", () => {
   });
   it("sends nothing when the app has a mistake", async () => {
     const w = world(); const ran: string[] = [];
-    const code = await publish(w.dir, [], async () => 1, { say: () => {}, teal: same, red: same, amber: same }, { node: "24.0.0", ask: async () => "", leads: async () => false, answers: async () => false, tool: async (a) => { ran.push(a[0]!); return { code: 0, out: "", err: "" }; } });
+    const code = await publish(w.dir, [], async () => 1, { say: () => {}, teal: same, red: same, amber: same }, { node: "24.0.0", ask: async () => "", leads: async () => false, answers: async () => false, tool: async (_, a) => { ran.push(a[0]!); return { code: 0, out: "", err: "" }; } });
     expect([code, ran]).toEqual([1, []]);
   });
-  it("says so when Node is too old, before it does anything", async () => {
+  it("says so when Node is too old for the host, before it sends anything", async () => {
     const w = world({ node: "22.18.0" });
     expect(await w.go()).toBe(1);
-    expect([w.builds(), w.ran]).toEqual([0, []]);
+    expect(w.ran).toEqual([]);
     expect(w.said()).toContain("nodejs.org");
+    expect(await world({ node: "22.18.0" }).go("--to=netlify")).toBe(0);
     expect(await world({ node: "22.19.0" }).go()).toBe(0);
   });
   it("no internet, an email to confirm, and anything else each get plain words", async () => {
@@ -90,9 +102,9 @@ describe("glide publish", () => {
     expect(w.ran).toEqual(["whoami --json", "login"]);
   });
   it("more than one account: asks which", async () => {
-    expect(await world({ accounts: ["Home", "Work"], answer: "9" }).go()).toBe(1);
+    expect(await world({ accounts: ["Home", "Work"], answer: "9" }).go("--to=cloudflare")).toBe(1);
     const w = world({ accounts: ["Home", "Work"], answer: "2" });
-    expect(await w.go()).toBe(0);
+    expect(await w.go("--to=cloudflare")).toBe(0);
     expect(process.env.CLOUDFLARE_ACCOUNT_ID).toBe("id2");
   });
   it("signed in to another account: says so and makes no second copy", async () => {
@@ -129,5 +141,81 @@ describe("glide publish --domain", () => {
   it("names and domains", () => {
     expect([webName("My Water!"), webName("Café 24"), webName("💧"), webName("-a-")]).toEqual(["my-water", "cafe-24", "my-app", "a"]);
     expect(["mywater.com", "mywater.com.ng", "www.mywater.com", "mywater.co.uk"].map(wholeDomain)).toEqual([true, true, false, true]);
+  });
+});
+
+describe("glide publish on another web host", () => {
+  const kept = (dir: string) => JSON.parse(readFileSync(join(dir, "publish.json"), "utf8"));
+
+  it("asks where it goes, and says what each one costs", async () => {
+    const w = world({ answer: "2", opens: true });
+    expect(await w.go()).toBe(0);
+    for (const s of ["1. Cloudflare", "2. Netlify", "3. Vercel", "4. Do it myself", "20 updates a month", "don't make money"]) expect(w.said()).toContain(s);
+    expect([...w.tools]).toEqual(["netlify-cli"]);
+    expect(kept(w.dir)).toMatchObject({ host: "netlify", name: "my-water", address: "my-water.netlify.app", id: "id-my-water" });
+    expect(w.said()).toContain("Your app is online: https://my-water.netlify.app");
+    await w.go();
+    expect(w.asked()).toBe(1);
+    expect(w.ran).toEqual(["api listAccountsForUser", "sites:list --json", "deploy --dir=dist --no-build --prod --site=id-my-water --message=glide-publish --json"]);
+  });
+  it("a number that isn't there sends nothing", async () => {
+    const w = world({ answer: "7" });
+    expect(await w.go()).toBe(1); expect(w.ran).toEqual([]); expect(w.said()).toContain("type 1, 2, 3 or 4");
+  });
+  it("Netlify: signs in, uses the name it gives, and says when only they can open it", async () => {
+    const w = world({ signedIn: false, given: "my-water-9f2c" });
+    expect(await w.go("--to=netlify")).toBe(0);
+    expect(w.ran.map((r) => r.split(" ")[0])).toEqual(["api", "login", "api", "sites:list", "sites:create", "deploy"]);
+    expect(kept(w.dir).address).toBe("my-water-9f2c.netlify.app");
+    expect(w.said()).toContain("app.netlify.com/projects/my-water-9f2c and press Make public");
+  });
+  it("Netlify: more than one account is asked about once", async () => {
+    const w = world({ accounts: ["Home", "Work"], answer: "2" });
+    await w.go();
+    expect(w.ran.some((r) => r.includes("--account-slug=work"))).toBe(true);
+    const before = w.asked(); await w.go(); expect(w.asked()).toBe(before);
+  });
+  it("Vercel: never on top of another app, and keeps the address it is given", async () => {
+    const w = world({ signedIn: false, sites: { "my-water": "" }, given: "my-water-2-ada.vercel.app", opens: true });
+    expect(await w.go("--to=vercel")).toBe(0);
+    expect(w.ran.map((r) => r.split(" --")[0])).toEqual(["whoami", "login", "whoami", "project ls", "project create my-water-2", "deploy dist"]);
+    expect(kept(w.dir)).toMatchObject({ host: "vercel", name: "my-water-2", address: "my-water-2-ada.vercel.app" });
+    expect(w.said()).not.toContain("One more thing");
+  });
+  it("Vercel: is told how to find the app's other pages", async () => {
+    const w = world(); mkdirSync(join(w.dir, "dist")); writeFileSync(join(w.dir, "dist", "index.html"), "");
+    await w.go("--to=vercel"); expect(existsSync(join(w.dir, "dist", "vercel.json"))).toBe(false);
+    writeFileSync(join(w.dir, "dist", "about.html"), "");
+    await w.go(); expect(JSON.parse(readFileSync(join(w.dir, "dist", "vercel.json"), "utf8"))).toEqual({ cleanUrls: true });
+  });
+  it("do it myself: builds, says what to do, and touches nothing online", async () => {
+    for (const [w, a] of [[world({ answer: "4" }), []], [world({ node: "20.0.0" }), ["--to=me"]]] as const) {
+      expect(await w.go(...a)).toBe(0);
+      expect([w.builds(), w.ran, existsSync(join(w.dir, "publish.json"))]).toEqual([1, [], false]);
+      expect(w.said()).toContain("index.html goes at the top");
+    }
+  });
+  it("moving to another host asks first, and says the old address stays", async () => {
+    const w = world(); await w.go();
+    expect(await w.go("--to=vercel")).toBe(1);
+    expect(w.said()).toContain("The old one stays online"); expect(w.ran).toEqual([]); expect(kept(w.dir).host).toBe("cloudflare");
+    expect(await w.go("--to=vercel", "--yes")).toBe(0); expect(kept(w.dir).host).toBe("vercel");
+  });
+  it("an app from before there was a choice stays where it is", async () => {
+    const w = world({ sites: { "my-water": "my-water.pages.dev" } });
+    writeFileSync(join(w.dir, "publish.json"), '{"name":"my-water","address":"my-water.pages.dev"}');
+    expect(await w.go()).toBe(0); expect([...w.tools]).toEqual(["wrangler"]); expect(w.asked()).toBe(0);
+  });
+  it("a host it doesn't know, and words that could harm a command line, go nowhere", async () => {
+    const w = world(); expect(await w.go("--to=mars")).toBe(1); expect(w.said()).toContain("--to=netlify"); expect(w.ran).toEqual([]);
+    writeFileSync(join(w.dir, "publish.json"), '{"host":"netlify","name":"x","address":"x.netlify.app","id":"a & b"}');
+    await w.go("--yes"); expect(w.ran.some((r) => r.includes("&"))).toBe(false);
+  });
+  it("own domains: each host's own steps", async () => {
+    const n = world({ answer: "2" }); await n.go(); await n.go("--domain=www.mywater.com");
+    expect(n.said()).toContain("domain-management"); expect(n.said()).toContain("Type CNAME   Name www   Value my-water.netlify.app");
+    await n.go("--domain=mywater.com"); expect(n.said()).toContain("Type A   Name @   Value 75.2.60.5");
+    const v = world({ answer: "3" }); await v.go(); await v.go("--domain=www.mywater.com"); expect(v.said()).toContain("Press Add Domain");
+    expect(v.ran.some((r) => r.startsWith("deploy"))).toBe(false);
   });
 });

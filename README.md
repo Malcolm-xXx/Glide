@@ -103,10 +103,18 @@ npx glide publish
 
 The guide for AI tools stays up to date: after you update Glide, `npm run dev` and `npm run build` update the guide too.
 
-**Put it online.** `npx glide publish` builds your app and puts it on Cloudflare's free plan. The first time, your browser opens so you can make a free account or sign in. After that, the same line updates the same address. It needs Node 22.19 or newer, and it only runs when you type it: it sends the files in `dist/` to your own Cloudflare account, and nothing to us.
+**Put it online.** `npx glide publish` builds your app, asks where it should live, and puts it there. The first time, your browser opens so you can make a free account or sign in. After that, the same line updates the same address.
 
+| Where | What its free plan is for |
+|---|---|
+| Cloudflare | Any app. The one we suggest |
+| Netlify | Up to 20 updates a month |
+| Vercel | Personal apps that don't make money |
+| Do it myself | Glide makes the files in `dist/`, and you put them on any web host |
+
+- Know already? Name it: `npx glide publish --to=netlify`. For the last one, `--to=me`.
 - Your own domain: `npx glide publish --domain=www.mywater.com` says what to press and what to type, then checks it.
-- Another web host: run `npm run build`, then copy the files in `dist/` there.
+- It needs Node 22.19 or newer for Cloudflare, 22.13 for Netlify and 22 for Vercel. It only runs when you type it: it sends the files in `dist/` to your own account, and nothing to us.
 
 ## What is in this repo
 

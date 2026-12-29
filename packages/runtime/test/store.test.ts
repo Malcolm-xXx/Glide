@@ -198,6 +198,10 @@ List(each x in things)
     b.click();
     expect(phone.querySelector(".g-screen .g-title")!.textContent).toBe("Learn");
   });
+  it("Card {code} colors a note, but not the --words of a terminal line", () => {
+    const { phone } = run('Card {code}\n  Text("npx glide publish --to=netlify")\n  Text("Title(water) -- how many")');
+    expect([...phone.querySelectorAll(".g-code-note")].map((b) => b.textContent)).toEqual(["-- how many"]);
+  });
   it("Card {code} colors a line with if when it shows up", async () => {
     const { phone } = run('shade is "Teal"\nScreen(Home)\n  Card {code}\n    Text("Screen(Store)")\n    Text("  Button(\\"Get\\") {teal}") if shade is "Teal"\n    Text("  Button(\\"Get\\") {blue}") if shade is "Blue"\n  Choice(shade, Teal, Blue)');
     [...phone.querySelectorAll<HTMLElement>(".g-pill")][1]!.click();

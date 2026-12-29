@@ -831,7 +831,7 @@ type Bit = [text: string, kind: string];
 function glideBits(text: string): Bit[] {
   const out: Bit[] = [];
   const bit = (s: string, kind = "") => { if (s) out.push([s, kind]); };
-  const re = /(^\s*[A-Z][A-Za-z]*(?=\s|$))|(--.*$)|("[^"]*"?|“[^”]*”?)|(\{[^}]*\}?)|(→|->)|([A-Z][A-Za-z]*(?=\())|(\b\d+(?:\.\d+)?\b)|([a-z]+:)|([A-Za-z]+)/g;
+  const re = /(^\s*[A-Z][A-Za-z]*(?=\s|$))|(--(?![a-z-]+=).*$)|("[^"]*"?|“[^”]*”?)|(\{[^}]*\}?)|(→|->)|([A-Z][A-Za-z]*(?=\())|(\b\d+(?:\.\d+)?\b)|([a-z]+:)|([A-Za-z]+)/g;
   let at = 0;
   for (const m of text.matchAll(re)) {
     if (m.index! > at) bit(text.slice(at, m.index));
