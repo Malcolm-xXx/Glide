@@ -143,7 +143,8 @@ import("virtual:glide-app").then((m) => $.start(document.getElementById("app"), 
 });
 ` : `${head}import app from "virtual:glide-app";
 // The code is in assets/, so the folder above it is where the app lives: "" at the top of an address, "/water" at name.github.io/water.
-const folder = new URL(import.meta.url).pathname.replace(/\\/assets\\/[^/]*$/, "");
+// Not in assets/? Then it's being worked on (this file is shared with glide run), and it is at the top.
+const folder = /^(.*)\\/assets\\/[^/]*$/.exec(new URL(import.meta.url).pathname)?.[1] ?? "";
 $.start(document.getElementById("app"), app, folder);
 $.offerInstall(app.settings); // install: off in app.glide turns this off
 // The offline copy is the whole app, so it waits until the page in front of the person has loaded.
