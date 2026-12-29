@@ -8,6 +8,7 @@ import { glide } from "./plugin";
 import { addPages } from "./pages";
 import { buildProject } from "./project";
 import { badName, checkPlugin, getShared, readPlugin, sharedPlugins, starterPlugin, takenOut } from "./plugins";
+import { publish } from "./publish";
 import { addPwa, COLORS, TRY_AGAIN } from "./pwa";
 
 /** The CLI's own folder (its code runs from src/, .cache/ or dist/, one level down). */
@@ -35,7 +36,7 @@ export const HELP = `${teal("◈ glide")}: if you can describe it, you can build
   glide add confetti    add a plugin to your app (glide add on its own lists them)
   glide plugin new wave start a plugin of your own
   glide ai              teach AI coding tools to write Glide in your app
-  glide publish         how to put your app in Drop
+  glide publish         put your app online, and get its address
 `;
 
 // ── create ───────────────────────────────────────────────────
@@ -141,10 +142,13 @@ import("virtual:glide-app").then((m) => $.start(document.getElementById("app"), 
   document.body.append(box);
 });
 ` : `${head}import app from "virtual:glide-app";
-$.start(document.getElementById("app"), app);
+// The code is in assets/, so the folder above it is where the app lives: "" at the top of an address, "/water" at name.github.io/water.
+// Not in assets/? Then it's being worked on (this file is shared with glide run), and it is at the top.
+const folder = /^(.*)\\/assets\\/[^/]*$/.exec(new URL(import.meta.url).pathname)?.[1] ?? "";
+$.start(document.getElementById("app"), app, folder);
 $.offerInstall(app.settings); // install: off in app.glide turns this off
 // The offline copy is the whole app, so it waits until the page in front of the person has loaded.
-if ("serviceWorker" in navigator) $.whenReady(() => navigator.serviceWorker.register("./sw.js").catch(() => {})); // not ready yet: the next visit tries again
+if ("serviceWorker" in navigator) $.whenReady(() => navigator.serviceWorker.register(folder + "/sw.js").catch(() => {})); // not ready yet: the next visit tries again
 `);
   return dot;
 }
@@ -225,7 +229,7 @@ export async function build(dir: string): Promise<number> {
     rollupOptions: { output: { manualChunks: (id: string) => /[\\/](three|3d)[\\/]/.test(id) ? "glide-3d" : undefined } },
   } });
   addPwa(dist, settings);
-  addPages(dist, pages, settings); // after the offline list, which only needs the first page
+  addPages(dist, pages, settings, process.env.GLIDE_FOLDER); // after the offline list, which only needs the first page
   say(`${teal("◈")} Built ${settings.name || "your app"} in dist/. It can be installed, and it works offline.`);
   return 0;
 }
@@ -367,15 +371,6 @@ export function ai(dir: string): number {
   return 0;
 }
 
-// ── publish ──────────────────────────────────────────────────
-export function publish(): number {
-  say(`${teal("◈")} Three steps put your app in Drop, the store for Glide apps:`);
-  say(`  1. ${teal("npm run build")} makes the finished app in dist/.`);
-  say(`  2. Put the files in dist/ on any web host. That gives your app an address.`);
-  say(`  3. Open https://drop.glidelang.dev, tap Put your app in Drop, and paste the address.`);
-  return 0;
-}
-
 export async function main(args: string[], cwd: string): Promise<number> {
   const [cmd, arg] = args;
   const port = Number(args.find((a) => a.startsWith("--port="))?.slice(7)) || undefined;
@@ -387,7 +382,7 @@ export async function main(args: string[], cwd: string): Promise<number> {
     case "add": return add(arg, cwd);
     case "plugin": return plugin(arg, args[2], cwd);
     case "ai": return ai(cwd);
-    case "publish": return publish();
+    case "publish": return publish(cwd, args.slice(1), build, { say, teal, red, amber });
     case undefined: case "help": case "--help": case "-h": say(HELP); return 0;
     default: say(red(`I don't know "glide ${cmd}".`)); say(HELP); return 1;
   }

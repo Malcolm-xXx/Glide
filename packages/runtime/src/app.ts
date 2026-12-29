@@ -831,7 +831,7 @@ type Bit = [text: string, kind: string];
 function glideBits(text: string): Bit[] {
   const out: Bit[] = [];
   const bit = (s: string, kind = "") => { if (s) out.push([s, kind]); };
-  const re = /(^\s*[A-Z][A-Za-z]*(?=\s|$))|(--.*$)|("[^"]*"?|“[^”]*”?)|(\{[^}]*\}?)|(→|->)|([A-Z][A-Za-z]*(?=\())|(\b\d+(?:\.\d+)?\b)|([a-z]+:)|([A-Za-z]+)/g;
+  const re = /(^\s*[A-Z][A-Za-z]*(?=\s|$))|(--(?![a-z-]+=).*$)|("[^"]*"?|“[^”]*”?)|(\{[^}]*\}?)|(→|->)|([A-Z][A-Za-z]*(?=\())|(\b\d+(?:\.\d+)?\b)|([a-z]+:)|([A-Za-z]+)/g;
   let at = 0;
   for (const m of text.matchAll(re)) {
     if (m.index! > at) bit(text.slice(at, m.index));
@@ -997,7 +997,9 @@ export function Image(src: Get<unknown>, about: Get<unknown> | undefined, lazy: 
   return e;
 }
 /** Video("intro.mp4", about: "…"): plays by itself, without sound and on a loop, only while it's on screen.
- *  If the phone asks for less motion it waits for a tap on play instead. */
+ *  If the phone asks for less motion it waits for a tap on play instead.
+ *  On a computer a button in the corner opens it large over the page; the button, Esc or a click beside it puts it back.
+ *  Touch screens keep the player's own full-screen button, which can also turn sideways. */
 export function Video(src: Get<unknown>, about: Get<unknown> | undefined, o: Opts) {
   const e = el("video", "g-video", o) as HTMLVideoElement;
   e.muted = true; e.loop = true; e.playsInline = true; e.controls = true; e.preload = "metadata";
@@ -1007,7 +1009,25 @@ export function Video(src: Get<unknown>, about: Get<unknown> | undefined, o: Opt
   if (!calm() && typeof IntersectionObserver === "function") {
     new IntersectionObserver(([x]) => { if (x?.isIntersecting) e.play()?.catch(() => {}); else e.pause(); }, { threshold: 0.5 }).observe(e);
   }
-  return e;
+  const stage = document.createElement("div");
+  if (typeof stage.showPopover !== "function" || (typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches)) return e;
+  e.setAttribute("controlslist", "nofullscreen");
+  const box = document.createElement("div"), b = document.createElement("button");
+  box.className = "g-video-box"; stage.className = "g-video-stage"; stage.popover = "auto";
+  b.type = "button"; b.className = "g-video-size";
+  const show = (big: boolean) => { b.innerHTML = big ? icons.smaller! : icons.bigger!; b.setAttribute("aria-label", big ? "Make smaller" : "Make bigger"); };
+  show(false);
+  b.addEventListener("keydown", (ev) => ev.stopPropagation()); // like the copy button: Enter doesn't also open a Card you can tap
+  b.addEventListener("click", (ev) => { ev.stopPropagation(); stage.togglePopover(); });
+  stage.addEventListener("beforetoggle", (ev) => {
+    const big = (ev as ToggleEvent).newState === "open";
+    // Its place on the page stays open, so nothing below it moves.
+    box.style.height = big ? `${box.offsetHeight}px` : "";
+    if (big) stage.style.setProperty("--g-ratio", String(e.videoWidth / e.videoHeight || 16 / 9));
+    show(big);
+  });
+  stage.append(e, b); box.append(stage);
+  return box;
 }
 /** Model("models/gem.glb", about: "…") {spin}: a 3D model you can turn with a finger. */
 export function Model(src: Get<unknown>, about: Get<unknown> | undefined, spin: boolean, o: Opts) {
@@ -1495,7 +1515,7 @@ export function each(source: unknown, items: Get<unknown>, build: (item: Get<unk
 // (Sandbox's gallery). go() and back() act on the app you last touched.
 interface Route { name: string; value?: unknown; path?: string }
 /** url: this is the app's own page (#app), so the address bar follows the screens (Sandbox's previews leave it alone). */
-interface Run { host: HTMLElement; route: Signal<Route>; history: Route[]; screens: Record<string, () => Node>; url?: boolean; within?: Record<string, string>; name?: string; titles?: Record<string, string> }
+interface Run { /** The folder the app lives in on its web host: "" at the top, "/water" at name.github.io/water. Paths inside the app never have it. */ folder?: string; host: HTMLElement; route: Signal<Route>; history: Route[]; screens: Record<string, () => Node>; url?: boolean; within?: Record<string, string>; name?: string; titles?: Record<string, string> }
 const none: Run = { host: null as unknown as HTMLElement, route: signal<Route>({ name: "" }), history: [], screens: {} };
 let active: Run = none;
 
@@ -1527,7 +1547,7 @@ export function back(app: Run = active) {
 /** Put a screen in the address bar, with its value, so refresh and the browser's Back find it again. */
 function putInBar(r: Route, how: "push" | "replace", app: Run) {
   const path = r.path ?? "/" + r.name.replace(/([a-z])([A-Z])/g, "$1-$2").toLowerCase();
-  const put = (state: Route) => how === "push" ? history.pushState(state, "", path) : history.replaceState(state, "", path);
+  const put = (state: Route) => how === "push" ? history.pushState(state, "", (app.folder ?? "") + path) : history.replaceState(state, "", (app.folder ?? "") + path);
   try { put(r); } catch { put({ name: r.name, path }); } // a value the browser can't keep: the screen alone
   nameTab(app);
 }
@@ -1539,7 +1559,7 @@ function nameTab(app: Run) {
   if (link) link.href = new URL(location.pathname, link.href).href;
 }
 /** Where a link inside the app points, so it can open in a new tab and search engines can follow it. A preview's links stay put. */
-const inApp = (path: string, app: Run) => app.url ? path : "#";
+const inApp = (path: string, app: Run) => app.url ? (app.folder ?? "") + path : "#";
 /** Ctrl, Cmd or Shift with a click: the person wants a new tab or window, so the browser does it. */
 const elsewhere = (e: MouseEvent, a: Element) => (e.ctrlKey || e.metaKey || e.shiftKey) && a.getAttribute("href") !== "#";
 // A screen keeps the row it was opened with (→ /detail[app]). When that row's table is read again (after
@@ -1637,9 +1657,9 @@ function missing(name: string, me: Run) {
 
 export interface App { stop(): void; go(path: string): void; screen(): string }
 /** Start an app inside `target`: show the first screen, and switch when → goes somewhere. */
-export function start(target: HTMLElement, app: { screens: Record<string, () => Node>; shared?: () => Node[]; first?: string; given?: string[]; settings?: Record<string, string>; within?: Record<string, string>; titles?: Record<string, string> }): App {
+export function start(target: HTMLElement, app: { screens: Record<string, () => Node>; shared?: () => Node[]; first?: string; given?: string[]; settings?: Record<string, string>; within?: Record<string, string>; titles?: Record<string, string> }, folder = ""): App {
   const url = target.id === "app" && typeof history !== "undefined" && typeof location !== "undefined";
-  const me: Run = { host: target, route: signal<Route>({ name: "" }), history: [], screens: app.screens, url, within: app.within, name: app.settings?.name, titles: app.titles };
+  const me: Run = { host: target, route: signal<Route>({ name: "" }), history: [], screens: app.screens, url, within: app.within, name: app.settings?.name, titles: app.titles, folder };
   resumeReminders();
   if (url && app.settings?.supabase && app.settings.supabaseKey) arrived(app.settings.supabase, app.settings.supabaseKey);
   // welcome: Welcome — shown instead of the first screen until someone leaves it once; the phone remembers.
@@ -1651,8 +1671,9 @@ export function start(target: HTMLElement, app: { screens: Record<string, () => 
     const saved = history.state as Route | null;
     if (saved?.name && saved.name === welcome && !greeting) return { name: home, path: "/" }; // Back after the welcome: it's done
     if (saved?.name && me.screens[saved.name] && (saved.value !== undefined || !app.given?.includes(saved.name))) return saved;
-    const name = screenFor(location.pathname, me);
-    return me.screens[name] && !app.given?.includes(name) ? { name, path: location.pathname } : { name: home, path: "/" };
+    const path = (folder && `${location.pathname}/`.startsWith(`${folder}/`) ? location.pathname.slice(folder.length) : location.pathname) || "/";
+    const name = screenFor(path, me);
+    return me.screens[name] && !app.given?.includes(name) ? { name, path } : { name: home, path: "/" };
   };
   const popped = () => { closeSheets(); me.history.pop(); me.route.set(fromUrl(app.first ?? screenFor("/", me))); nameTab(me); };
   const touch = () => { active = me; };

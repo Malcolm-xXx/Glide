@@ -34,6 +34,34 @@
   display: flex; flex-direction: column; gap: var(--g-space-3);
 }
 
+/* {left}, {center} and {right} on a Card: everything in it stands there. Cards and boxes inside keep their full width. */
+.g-card.g-holds-left { text-align: left; }
+.g-card.g-holds-center { text-align: center; }
+.g-card.g-holds-right { text-align: right; }
+.g-card.g-holds-left:not(.g-across) > :is(.g-button, .g-link, .g-badge, .g-stars, .g-icon, .g-round, .g-whole), .g-card.g-holds-left:not(.g-across) > [data-when] > :is(.g-button, .g-link, .g-badge, .g-stars, .g-icon, .g-round, .g-whole) { align-self: flex-start; margin-inline: 0 auto; }
+.g-card.g-holds-center:not(.g-across) > :is(.g-button, .g-link, .g-badge, .g-stars, .g-icon, .g-round, .g-whole), .g-card.g-holds-center:not(.g-across) > [data-when] > :is(.g-button, .g-link, .g-badge, .g-stars, .g-icon, .g-round, .g-whole) { align-self: center; margin-inline: auto; }
+.g-card.g-holds-right:not(.g-across) > :is(.g-button, .g-link, .g-badge, .g-stars, .g-icon, .g-round, .g-whole), .g-card.g-holds-right:not(.g-across) > [data-when] > :is(.g-button, .g-link, .g-badge, .g-stars, .g-icon, .g-round, .g-whole) { align-self: flex-end; margin-inline: auto 0; }
+.g-card.g-across.g-holds-left { justify-content: flex-start; }
+.g-card.g-across.g-holds-center { justify-content: center; }
+.g-card.g-across.g-holds-right { justify-content: flex-end; }
+
+/* {top right} and the other corners: pinned to a corner of its Card, or of the screen. Nothing makes room for it. */
+:where(.g-card, .g-sheet, .g-list > li):where(:has(> .g-corner, > [data-when] > .g-corner)) { position: relative; }
+.g-corner { position: absolute !important; z-index: 4; min-width: 0 !important; margin: 0; --g-edge-x: 12px; --g-edge-top: 12px; --g-edge-bottom: 12px; }
+.g-corner:not(.g-image) { width: max-content; max-width: calc(100% - 24px); }
+.g-image.g-corner:not(.g-icon, .g-round, .g-whole) { width: 96px; margin: 0; }
+.g-corner.g-at-top { top: var(--g-edge-top); }
+.g-corner.g-at-bottom { bottom: var(--g-edge-bottom); }
+.g-corner.g-at-left { left: var(--g-edge-x); }
+.g-corner.g-at-right { right: var(--g-edge-x); }
+.g-screen > .g-corner, .g-screen > [data-when] > .g-corner {
+  position: fixed !important; z-index: 9;
+  --g-edge-x: 16px; --g-edge-top: calc(16px + env(safe-area-inset-top)); --g-edge-bottom: calc(24px + env(safe-area-inset-bottom));
+}
+#app:has(> .g-nav:not(.g-nav-top)) .g-screen > .g-corner, #app:has(> .g-nav:not(.g-nav-top)) .g-screen > [data-when] > .g-corner { --g-edge-bottom: calc(100px + env(safe-area-inset-bottom)); }
+#app:has(> .g-nav.g-nav-top) .g-screen > .g-corner, #app:has(> .g-nav.g-nav-top) .g-screen > [data-when] > .g-corner { --g-edge-top: calc(92px + env(safe-area-inset-top)); }
+.g-run .g-screen > .g-corner, .g-run .g-screen > [data-when] > .g-corner { position: absolute !important; }
+
 /* Button: filled, ghost */
 .g-button {
   appearance: none; border: 0; cursor: pointer;
@@ -330,6 +358,22 @@
 /* ── Store looks: app icons, side-by-side cards, tinted cards, pills, icon tiles ── */
 /* Image {icon}: a rounded app icon. It's sized in em, so {small} … {giant} scale it. */
 .g-video { display: block; width: 100%; max-height: 70vh; border-radius: calc(var(--g-radius-card) - 6px); background: var(--g-raised); object-fit: contain; }
+/* The button in a Video's corner opens it large over the page, and puts it back. */
+.g-video-box { width: 100%; }
+.g-video-stage { position: relative; }
+.g-video-stage:not(:popover-open) { display: block; inset: auto; width: 100%; height: auto; margin: 0; padding: 0; border: 0; background: none; color: inherit; overflow: visible; }
+.g-video-stage:popover-open { position: fixed; inset: 0; width: min(94vw, 90vh * var(--g-ratio, 1.78)); height: fit-content; margin: auto; padding: 0; border: 0; background: none; overflow: visible; }
+.g-video-stage:popover-open > .g-video { max-height: 90vh; }
+.g-video-stage > .g-video::-webkit-media-controls-fullscreen-button { display: none; } /* the corner button does this job */
+.g-video-stage::backdrop { background: rgb(0 0 0 / .78); }
+.g-video-size { position: absolute; top: 10px; right: 10px; width: 40px; height: 40px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 10px; background: rgb(0 0 0 / .55); color: #fff; cursor: pointer; }
+.g-video-size svg { width: 18px; height: 18px; }
+.g-video-size:hover { background: rgb(0 0 0 / .8); }
+.g-video-size:focus-visible { outline: none; box-shadow: var(--g-focus); }
+@media (prefers-reduced-motion: no-preference) {
+  .g-video-stage:popover-open { animation: g-video-open .22s ease-out; }
+  @keyframes g-video-open { from { opacity: 0; transform: scale(.94); } }
+}
 .g-image.g-icon {
   width: 3.5em; height: 3.5em; aspect-ratio: 1; flex: none; object-fit: cover;
   border-radius: 24%; box-shadow: 0 6px 16px rgba(0,0,0,.28), inset 0 0 0 1px rgba(255,255,255,.08);
@@ -445,6 +489,8 @@
   /* a page with {columns} has two columns side by side, so it gets more room: 1024 wide, like the design's desktop pages */
   #app:has(> .g-nav:not(.g-nav-top)) .g-screen:has(> .g-card.g-columns, > [data-when] > .g-card.g-columns, > .g-list > li > .g-card > .g-card.g-columns, > .g-list > [data-each] > li > .g-card > .g-card.g-columns) { --g-page: 1024px; }
   #app .g-sticky { bottom: 24px; }
+  #app:has(> .g-nav:not(.g-nav-top)) .g-screen > .g-corner, #app:has(> .g-nav:not(.g-nav-top)) .g-screen > [data-when] > .g-corner { --g-edge-bottom: 24px; }
+  #app:has(> .g-nav:not(.g-nav-top)) .g-screen > .g-corner.g-at-left, #app:has(> .g-nav:not(.g-nav-top)) .g-screen > [data-when] > .g-corner.g-at-left { --g-edge-x: calc(var(--g-side) + 16px); }
   #app .g-button.g-sticky { align-self: center; min-width: 320px; }
   /* slides: two side by side instead of one big one */
   #app .g-list.g-swipe:not(.g-tiles) > li:not([data-each]), #app .g-list.g-swipe:not(.g-tiles) > [data-each] > li { flex-basis: calc(50% - var(--g-space-3)); scroll-snap-align: start; }
@@ -565,6 +611,7 @@
 
 /* A Card {row} holding Cards sets them side by side, and stacks them on phones. */
 .g-across > .g-card, .g-across > .g-flip { flex: 1 1 300px; min-width: 0; }
+.g-across > [data-when] > .g-card:has(> .g-video-box, > .g-video) { flex: 1 1 300px; min-width: 0; } /* a Video that only some pages show still sits beside its words */
 .g-across > .g-card.g-phone { flex: 0 0 320px; }
 /* A Card {phone} holding just a picture shows it as the phone's screen, like a screenshot. */
 .g-card.g-phone:has(> .g-image:only-child) { padding: 38px 0 0; min-height: 0; overflow: hidden; background: #000; }
@@ -1052,6 +1099,13 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
 [data-layout="site"] #app { --g-small: 13px; }
 [data-layout="site"] #app .g-card:not(.g-story) > .g-title[style*="--g-normal"] { line-height: 1.55; }
 [data-layout="site"] #app .g-card.g-across.g-clear:has(> .g-card:not(.g-clear)) { gap: 18px; align-items: center; }
+/* step cards with a Video or code in them start at the same height */
+[data-layout="site"] #app .g-card.g-across.g-clear:is(:has(> .g-card > .g-video-box), :has(> [data-when] > .g-card > .g-video-box), :has(> .g-card:not(.g-clear) > .g-code)) { align-items: flex-start; }
+[data-layout="site"] #app .g-card.g-across.g-clear:has(> .g-card:not(.g-clear) > .g-code) > .g-card.g-clear > .g-list:first-child > li:first-child, [data-layout="site"] #app .g-card.g-across.g-clear:has(> .g-card:not(.g-clear) > .g-code) > .g-card.g-clear > .g-list:first-child > li:first-child > li:first-child { padding-top: 0; }
+/* rows you can press in a Card {code} sit as close as lines of code */
+#app .g-card.g-code .g-card.g-across.g-clear { padding: 0 0 0 var(--g-space-4); min-height: 1.75em; border-radius: 0; font: inherit; }
+#app .g-card.g-code .g-card.g-across.g-clear { --g-teal-ink: #6fd6b7; --g-muted: #9a9caf; }
+#app .g-card.g-code .g-card.g-across.g-clear .g-text { font-size: inherit; line-height: inherit; }
 [data-layout="site"] #app .g-card:not(.g-clear, .g-phone, .g-story, .g-code, .g-across) { gap: 10px; }
 [data-layout="site"] #app .g-card.g-columns > .g-card.g-story:first-child > .g-title { font-size: 28px; max-width: none; }
 /* layout: site, measured part by part against Glide Studio's mockup:
@@ -1165,11 +1219,18 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
 [data-layout="site"] #app .g-card.g-side > :first-child > .g-text.g-text { --g-small: 12px; line-height: 1.55; margin: 10px 0 4px; }
 [data-layout="site"] #app .g-card.g-side .g-list > li > li { padding: 0; }
 [data-layout="site"] #app .g-card.g-side > .g-list.g-list.g-list.g-list { gap: 14px; }
-[data-layout="site"] #app .g-card.g-side > :first-child .g-list .g-card { padding: 7px 10px; border-radius: 10px 3px 10px 10px; border: 0; background: none; box-shadow: none; min-height: 0; }
-[data-layout="site"] #app .g-card.g-side > :first-child .g-list .g-card .g-text { font-size: 14px; font-weight: 600; line-height: 1.55; color: var(--g-muted); }
-[data-layout="site"] #app .g-card.g-side > :first-child .g-list .g-card.g-tinted { background: #00c9a7; }
+/* The pages in an open group: quiet names along one thin line, with the page being read marked on that line. */
+[data-layout="site"] #app .g-card.g-side > :first-child .g-list.g-list.g-list.g-list { gap: 0; margin: 2px 0 10px 6px; border-left: 1px solid var(--g-line); }
+[data-layout="site"] #app .g-card.g-side > :first-child .g-list li { padding: 0; border: 0; }
+[data-layout="site"] #app .g-card.g-side > :first-child .g-list .g-link { display: block; margin-left: -1px; padding: 6px 12px; border-left: 2px solid transparent; border-radius: 0; font-size: 14px; font-weight: 500; line-height: 1.5; color: var(--g-muted); }
+[data-layout="site"] #app .g-card.g-side > :first-child .g-list .g-link:hover { color: var(--g-text); border-left-color: var(--g-muted); text-decoration: none; }
+[data-layout="site"] #app .g-card.g-side > :first-child .g-list .g-link:focus-visible { color: var(--g-text); outline-offset: -2px; }
+[data-layout="site"] #app .g-card.g-side > :first-child .g-list .g-card { margin-left: -1px; padding: 6px 12px; border: 0; border-left: 2px solid transparent; border-radius: 0; background: none; box-shadow: none; min-height: 0; }
+[data-layout="site"] #app .g-card.g-side > :first-child .g-list .g-card .g-text { font-size: 14px; font-weight: 600; line-height: 1.5; color: var(--g-muted); }
+[data-layout="site"] #app .g-card.g-side > :first-child .g-list .g-card.g-tinted { border-left-color: #00c9a7; background: rgba(0, 201, 167, .1); }
 [data-layout="site"] #app .g-card.g-side > :first-child .g-list .g-card.g-tinted::before, [data-layout="site"] #app .g-card.g-side > :first-child .g-list .g-card.g-tinted::after { display: none; }
-[data-layout="site"] #app .g-card.g-side > :first-child .g-list .g-card.g-tinted .g-text { color: #07070b; }
+[data-layout="site"] #app .g-card.g-side > :first-child .g-list .g-card.g-tinted .g-text { color: var(--s-ink); }
+@media (max-width: 899px) { [data-layout="site"] #app .g-card.g-side > :first-child .g-list :is(.g-link, .g-card) { padding-block: 10px; } }
 [data-layout="site"] #app .g-card.g-side > :not(:first-child) .g-card.g-clear:has(> .g-title[style*="--g-huge"]) { gap: 12px; padding: 0; }
 [data-layout="site"] #app .g-card.g-side .g-card.g-clear:has(> .g-title[style*="--g-huge"]) > .g-text:first-child { --g-small: 13px; line-height: 20px; }
 [data-layout="site"] #app .g-card.g-side .g-card.g-clear:has(> .g-title[style*="--g-huge"]) > .g-title, [data-layout="site"] #app .g-card.g-side .g-card.g-clear:has(> .g-title[style*="--g-huge"]) > [data-when] > .g-title { line-height: 1.08; }
@@ -1178,6 +1239,10 @@ textarea.g-input.g-code { font-family: ui-monospace, "SF Mono", "JetBrains Mono"
 [data-layout="site"] #app .g-card.g-side .g-card.g-clear:has(> .g-title[style*="--g-huge"]) > .g-card.g-tinted::before, [data-layout="site"] #app .g-card.g-side .g-card.g-clear:has(> .g-title[style*="--g-huge"]) > .g-card.g-tinted::after { display: none; }
 [data-layout="site"] #app .g-card.g-side .g-card.g-clear:has(> .g-title[style*="--g-huge"]) > .g-card.g-tinted > .g-text { line-height: 1.55; }
 [data-layout="site"] #app .g-card.g-side .g-card.g-code { margin: 13px 0; padding: 14px 16px; border: 1px solid var(--s-line); }
+[data-layout="site"] #app .g-card.g-side .g-card:not(.g-clear) > .g-card.g-code { margin: 0 0 4px; }
+[data-layout="site"] #app .g-card.g-side li > .g-card:not(.g-drop, .g-code, .g-across) > .g-list > li > li { padding: 6px 0; }
+/* In a page with a menu, a Video beside a long list of steps stays in view as you read them. */
+@media (min-width: 900px) { [data-layout="site"] #app .g-card.g-side .g-across > [data-when] > .g-card:has(> .g-video-box, > .g-video) { position: sticky; top: 96px; align-self: flex-start; } }
 [data-layout="site"] #app .g-card.g-side .g-card.g-code .g-list.g-list.g-list.g-list.g-list { gap: 0; }
 [data-layout="site"] #app .g-card.g-side .g-card.g-code .g-text { font-size: 13px; line-height: 1.7; }
 [data-layout="site"] #app .g-card.g-side .g-card.g-drop:has(> .g-list) { padding: 0; gap: 0; border: 1px solid var(--s-line); border-radius: 12px; background: none; box-shadow: none; overflow: hidden; }

@@ -86,7 +86,7 @@ These are real apps, written in Glide. Try them in [Drop](https://drop.glidelang
 | `glide add confetti` | Adds a plugin to your app. `glide add` on its own lists them |
 | `glide plugin new wave` | Starts a plugin of your own. `glide plugin check wave` says if it's ready to share |
 | `glide ai` | Adds a guide that teaches AI coding tools to write Glide. New apps already have it |
-| `glide publish` | Tells you how to put your app in Drop |
+| `glide publish` | Puts your app online and gives you its address |
 
 Inside your app's folder, run them like this:
 
@@ -103,7 +103,20 @@ npx glide publish
 
 The guide for AI tools stays up to date: after you update Glide, `npm run dev` and `npm run build` update the guide too.
 
-`glide publish` shows the steps. It does not send anything. To put your app online, copy the files in `dist/` to any web host.
+**Put it online.** `npx glide publish` builds your app, asks where it should live, and puts it there. The first time, your browser opens so you can make a free account or sign in. After that, the same line updates the same address.
+
+| Where | What its free plan is for |
+|---|---|
+| Cloudflare | Any app. The one we suggest |
+| Netlify | Up to 20 updates a month |
+| Vercel | Personal apps that don't make money |
+| GitHub | Personal apps, not a business. Everyone can read your code |
+| Do it myself | Glide makes the files in `dist/`, and you put them on any web host |
+
+- Know already? Name it: `npx glide publish netlify`. For the last one, `npx glide publish me`.
+- Your own domain: `npx glide publish www.mywater.com` says what to press and what to type, then checks it.
+- GitHub puts your app online again each time you send it a change. Glide writes the file it needs, `.github/workflows/glide.yml`, and says which buttons to press.
+- It needs Node 22.19 or newer for Cloudflare, 22.13 for Netlify and 22 for Vercel. It only runs when you type it: it sends the files in `dist/` to your own account, and nothing to us.
 
 ## What is in this repo
 

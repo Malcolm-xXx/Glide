@@ -70,9 +70,17 @@ export const COMPONENT_HELP: Record<string, string> = {
 
 export const WORD_HELP: Record<string, string> = {
   ...Object.fromEntries(SIZES.map((s) => [s, `a text size: ${SIZE_PX[s]}${s === "huge" ? " (a Title grows to 40 on a wide window)" : ""}`])),
-  ...Object.fromEntries(COLORS.map((c) => [c, `the color ${c}`])),
+  ...Object.fromEntries(COLORS.map((c) => [c, `the color ${c}. A percent makes it softer: {${c} 70%}`])),
   ...Object.fromEntries(ANIMATIONS.map((a) => [a, `an animation: it appears with a ${a} motion`])),
-  bold: "thick text",
+  bold: "thick text. A percent makes it less thick: {bold 40%}",
+  size: "how big it is: a number, like {size: 30}, or a percent of normal words, like {size: 150%}. Normal is 16",
+  space: "empty room around it, on every side: {space: 20}",
+  move: "nudges it from where it stands: {move: left 20}. Also right, up and down",
+  top: "the top corner: {top left} or {top right} pins it to that corner of its Card, or of the screen. On a Nav, top puts the menu at the top",
+  bottom: "the bottom corner: {bottom left} or {bottom right} pins it to that corner of its Card, or of the screen. On a Nav, bottom puts the menu at the bottom",
+  left: "puts it on the left. On a Card, everything inside it",
+  center: "puts it in the middle. On a Card, everything inside it",
+  right: "puts it on the right. On a Card, everything inside it",
   ghost: "an outline-only Button",
   private: "an Input that shows dots instead of what's typed, like a PIN or a key",
   animate: "how it moves when it appears: fade, slide-up or pop",
@@ -136,7 +144,6 @@ export const WORD_HELP: Record<string, string> = {
   fallback: "fallback: what to show if this screen fails",
   about: "about: describes an Image, Video or Model for people who can't see it. In app.glide, about: is one or two lines about your app, shown when people install it",
   lazy: "lazy: load the picture only when it scrolls into view",
-  bottom: "put the Nav at the bottom", top: "put the Nav at the top",
   true: "yes", false: "no",
   name: "name: your app's name", theme: "theme: dark, light or auto", font: "font: your own font file", headings: "headings: a font file just for titles and big numbers, like headings: \"fonts/Display.woff2\"; everything else keeps font:", icon: "icon: your app's logo, a square .png (512 by 512), used on the home screen and in Drop",
   install: "install: auto offers to put your app on the home screen; off never asks. install[app] (Get in a store) keeps the app in My Apps and installs it right there where the browser can (Web Install API); elsewhere it opens its site with ?install and shows the steps",
@@ -151,7 +158,7 @@ export function explainToken(t: Token): string | undefined {
     case "keyword": return KEYWORD_HELP[t.value];
     case "component": return COMPONENT_HELP[t.value];
     case "word": return WORD_HELP[t.value];
-    case "number": return t.unit ? undefined : "a number (as a size, it's that many points)";
+    case "number": return t.unit === "%" ? "a percent: how much of the full color, of bold, or of normal words" : t.unit ? undefined : "a number";
     case "hex": return "a color, written as a hex code";
     case "string": return "text, shown exactly as written";
   }

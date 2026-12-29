@@ -1,3 +1,4 @@
 .glide
 dist
 node_modules
+.wrangler

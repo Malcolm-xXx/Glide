@@ -130,6 +130,8 @@ Trailing commas are fine.
 
 ## 4. How things look: `{ }`
 
+**When a word needs a colon.** A word that means nothing until it has an answer takes one: `size: 30`, `space: 20`, `move: left 20`. A word that already works by itself doesn't; a number after it says how much: `teal 70%`, `bold 40%`.
+
 The layout follows the width of the window, not the kind of device. On a wide window (900px and up) an app's bottom Nav becomes an opening dock: the phone's floating bar stood up on the left, a slim column of icons that slides open to show the names while you point at it (the arrow at its foot folds it into one menu icon at the top, and the app remembers), screens keep a comfortable width, slides show two at a time, a `huge` Title (a page's name) grows from 32 to 40, `tiles` show four across, and Buttons in Cards are sized to their words. Narrow the window and it becomes the phone layout again, where the bottom bar names each icon under it. Nothing to write: it's automatic.
 
 The address bar follows the screens: `/today` opens Today, refresh keeps you where you were (with the app you tapped), and the browser's Back button is the same as `→ back`. A screen that needs a value, like `Screen(App[app])`, opens the first screen when reached from a bare link.
@@ -138,7 +140,14 @@ The address bar follows the screens: `/today` opens Today, refresh keeps you whe
 | Write | Means |
 |---|---|
 | `small` `normal` `large` `huge` `giant` | text size 12 · 16 · 24 · 32 · 48 |
-| a number, e.g. `{20}` | that size (never write `px`; Flash will tell you) |
+| `size: 30` | an exact size (never write `px`; Flash will tell you). On an Image it is how wide the picture is. `{30}` alone still means the same, but `size:` says what the number is for |
+| `size: 150%` | a size next to normal words: 100% is 16, 200% is twice as big. On an Image, how much of the width it fills |
+| `teal 70%`, `#00C9A7 70%` | a softer color, from 1% to 100%. Works with every color, on words, Buttons, Badges, Meters and Cards |
+| `bold 40%` | a little thicker than normal; 100% is the same as `bold`. Some phones only have a few thicknesses, so close numbers can look the same there |
+| `left` `center` `right` | where a part stands: words, a Button, a Badge, a picture. On a Card, everything inside it stands there: `Card {center}` |
+| `top left` `top right` `bottom left` `bottom right` | pins a part to that corner: words, a Button, a Badge, a picture. Inside a Card, a corner of that Card, like `Badge("New") {top right}` over a picture. Straight on a Screen, a corner of the screen, and it stays there while the page scrolls, like a + button. Nothing makes room for it, so keep it small. `space: 20` moves it further from the edge |
+| `space: 20` | empty room around a part, on every side |
+| `move: left 20` | nudges a part from where it stands: `left`, `right`, `up` or `down`. Its neighbors don't move, so it can cover them or leave a small screen: use `left`, `center` or `right` first |
 | a color name: `teal amber red blue purple coral green pink gray white black` | text color (button color for Button, tinted glass for Card) |
 | a hex: `#00C9A7` | the same, exact color |
 | `bold` | thick text |
@@ -222,7 +231,7 @@ Stars(myStars, pick) → Save("ratings", app: app.id, stars: myStars) then: Toas
 
 Add `{tiles}` to set a Choice out as a grid of tiles, for picking from many: `Choice(kind, Games, Tools, Health, Money) {tiles}`.
 
-`Video("intro.mp4", about: "A quick look at the app")` plays a short video without sound, on a loop, only while it's on screen. If the phone asks for less motion, it waits for a tap on play.
+`Video("intro.mp4", about: "A quick look at the app")` plays a short video without sound, on a loop, only while it's on screen. If the phone asks for less motion, it waits for a tap on play. On a computer, the button in its corner makes it bigger; the same button, Esc or a click beside it puts it back.
 
 `Slides(every: 5)` with a Card for each slide indented under it shows one Card at a time, fading to the next every 5 seconds (6 without every:). Dots underneath show which slide it's on and jump to any of them. It waits while the mouse or the keyboard is on it, or the page is out of sight, and stays still on a phone that asks for less motion. A picture in each slide is the same height, so the slides don't jump. Flash wants at least two Cards, and warns below every: 3. `Slides(every: 4, at: page)` keeps the slide showing in `page` (1 for the first), so `Steps(page, "Find it", "Install", "Use it")` beside it lights up in time with the slides, and setting `page` moves them there. A phone on a slide fits the slide, and a picture alone in it is cut to the same height.
 
@@ -314,7 +323,7 @@ remember notes is empty
 note is ""
 
 Screen(Home)
-  Input("Write something", note)
+  Input(note, hint: "Write something")
   Button("Keep it") → Add(notes, text: note) then: note is "" if note is not ""
   List(each n in notes)
     Card {row}

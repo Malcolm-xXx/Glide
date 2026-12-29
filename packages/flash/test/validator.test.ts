@@ -46,9 +46,43 @@ describe("Validator: did you mean…?", () => {
   it("suggest stays quiet when nothing is close", () => expect(suggest("zebra", ["Button", "Title"])).toBeUndefined());
 });
 
+describe("Words with a number: size:, space:, move: and percent", () => {
+  const says = (looks: string, part = 'Text("Hi")') => all(`${part} {${looks}}`).join(" ");
+  it("the good ones, on their own and together", () => {
+    for (const ok of ["size: 30", "size: 150%", "teal 70%", "bold 40%", "#FF8800 50%", "left", "center", "right", "space: 20", "space: 0", "move: left 20", "move: left 20, move: up 5", "size: 30, teal 70%, center", "30"]) expect([ok, says(ok)]).toEqual([ok, ""]);
+  });
+  it("a forgotten colon or %", () => {
+    expect(says("size 30")).toContain("Put a colon after size and say how much, like {size: 30}.");
+    expect(says("move left 20")).toContain("{move: left 20}");
+    expect(says("teal 70")).toContain("Did you mean {teal 70%}?");
+    expect(says("bold 40")).toContain("Did you mean {bold 40%}?");
+    expect(says("150%")).toContain("Say what the 150% is for, like {size: 150%}.");
+  });
+  it("corners: two words, one place", () => {
+    for (const ok of ["top left", "top right", "bottom left", "bottom right, teal"]) expect([ok, says(ok)]).toEqual([ok, ""]);
+    expect(says("top")).toContain("Say which corner: {top left} or {top right}.");
+    expect(says("right top")).toContain("Say top first: {top right}.");
+    expect(says("top-right")).toContain("Did you mean top right?");
+    expect(says("top right, left")).toContain("Keep {top right} or {left}, not both.");
+    expect(all('Text("Hi") {top left, bottom right}')).toHaveLength(1);
+    expect(says("top left", "Meter(3, of: 5)")).toContain("Put it on a Card {top left} around it.");
+  });
+  it("answers that don't fit", () => {
+    expect(says("size: big")).toContain("size: needs a number");
+    expect(says("size: large")).toContain("Write {large}.");
+    expect(says("size: 24px")).toContain("Write {size: 24}.");
+    expect(says("size: 0")).toContain("from 1 to 1000");
+    expect(says("teal 120%")).toContain("teal goes from 1% to 100%");
+    expect(says("space: 20%")).toContain("Write {space: 20}.");
+    expect(says("move: 20")).toContain("left, right, up or down");
+    expect(says("move: left")).toContain("Say how far to move it");
+    expect(says("center", "Toggle(\"Dark\", on)")).toContain("center puts words, a Button or a picture on one side");
+  });
+});
+
 describe("Validator: sizes and styles", () => {
-  it("px is never needed", () => expect(one('Title("Hi") {24px}')).toBe("error: Line 1: Sizes don't use px. Write {24} or {large}."));
-  it("other units too", () => expect(one('Title("Hi") {2em}')).toBe("error: Line 1: Sizes are plain numbers in Glide. Write {2} instead of {2em}."));
+  it("px is never needed", () => expect(one('Title("Hi") {24px}')).toBe("error: Line 1: Sizes don't use px. Write {size: 24} or {large}."));
+  it("other units too", () => expect(one('Title("Hi") {2em}')).toBe("error: Line 1: Sizes are plain numbers in Glide. Write {size: 2} instead of {2em}."));
   it("plain numbers, colors and words are fine", () => expect(all('Title("Hi") {20, #00C9A7, teal, bold, huge}')).toEqual([]));
   it("style words go without quotes", () => expect(one('Title("Hi") {"bold"}')).toBe('error: Line 1: Style words go without quotes. Write {bold}, not {"bold"}.'));
   it("ghost only works on a Button", () => expect(one('Title("Hi") {ghost}')).toContain("ghost only changes how a Button looks"));

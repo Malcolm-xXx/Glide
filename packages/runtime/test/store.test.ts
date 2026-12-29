@@ -198,6 +198,10 @@ List(each x in things)
     b.click();
     expect(phone.querySelector(".g-screen .g-title")!.textContent).toBe("Learn");
   });
+  it("Card {code} colors a note, but not the --words of a terminal line", () => {
+    const { phone } = run('Card {code}\n  Text("npx glide publish --to=netlify")\n  Text("Title(water) -- how many")');
+    expect([...phone.querySelectorAll(".g-code-note")].map((b) => b.textContent)).toEqual(["-- how many"]);
+  });
   it("Card {code} colors a line with if when it shows up", async () => {
     const { phone } = run('shade is "Teal"\nScreen(Home)\n  Card {code}\n    Text("Screen(Store)")\n    Text("  Button(\\"Get\\") {teal}") if shade is "Teal"\n    Text("  Button(\\"Get\\") {blue}") if shade is "Blue"\n  Choice(shade, Teal, Blue)');
     [...phone.querySelectorAll<HTMLElement>(".g-pill")][1]!.click();
@@ -517,6 +521,18 @@ Screen(Home)
     expect(canonical.href).toBe("https://snacks.test/learn");
     app.stop(); canonical.remove(); history.replaceState(null, "", "/");
   });
+  it("in a folder of its web host, every address has the folder and the screens never see it", () => {
+    const host = document.createElement("div"); host.id = "app"; document.body.replaceChildren(host);
+    history.replaceState(null, "", "/water/learn");
+    const app = $.start(host, new Function("$", compile('name: "Water"\nNav(top, Home → /, Learn → /learn)\nScreen(Home)\n  Link("Go", to: "/learn")\nScreen(Learn)\n  Title("Hi")').code!)($), "/water");
+    expect(app.screen()).toBe("Learn"); // opened, or refreshed, on a screen of its own
+    const home = host.querySelector<HTMLElement>('.g-nav a[href="/water/"]')!;
+    home.click();
+    expect([app.screen(), location.pathname]).toEqual(["Home", "/water/"]);
+    host.querySelector<HTMLElement>(".g-link")!.click();
+    expect([app.screen(), location.pathname]).toEqual(["Learn", "/water/learn"]);
+    app.stop(); history.replaceState(null, "", "/");
+  });
   it("opening the email's sign-in link signs in, tidies the address, and a rejected sign-in signs out quietly", async () => {
     $.setFetch(async (url) => (url.endsWith("/auth/v1/user") ? { id: "u2", email: "kim@example.com" } : []));
     const host = document.createElement("div"); host.id = "app";
@@ -834,6 +850,21 @@ Screen(Home)
     expect(problems('Screen(Home)\n  Video("intro.gif", about: "x")')[0]).toContain("Video plays files ending in .mp4, .webm or .mov");
     expect(problems('Screen(Home)\n  Video("intro.mp4")')[0]).toContain("This Video has no description");
     expect(problems('icon: "logo.svg"\nabout: "Grow a plant"\nScreen(Home)')).toEqual(['error: Line 1: icon: needs a square picture ending in .png, like icon: "images/logo.png". 512 by 512 works on every phone.']);
+  });
+  it("Video on a computer has a button that makes it bigger, then puts it back", () => {
+    const proto = HTMLElement.prototype as any, had = proto.showPopover, hadToggle = proto.togglePopover;
+    let open = false;
+    proto.showPopover = () => {};
+    proto.togglePopover = function () { open = !open; this.dispatchEvent(Object.assign(new Event("beforetoggle"), { newState: open ? "open" : "closed" })); };
+    try {
+      const { phone } = run('Screen(Home)\n  Video("intro.mp4", about: "A quick look")');
+      const b = phone.querySelector<HTMLButtonElement>(".g-video-box .g-video-size")!;
+      expect(phone.querySelector(".g-video-stage > video.g-video")).not.toBeNull();
+      const says = () => b.getAttribute("aria-label");
+      expect(says()).toBe("Make bigger");
+      b.click(); expect(says()).toBe("Make smaller");
+      b.click(); expect(says()).toBe("Make bigger");
+    } finally { proto.showPopover = had; proto.togglePopover = hadToggle; }
   });
   it("an Image with no picture, or one that won't load, is an empty tile instead of a broken-picture mark", () => {
     const { phone, app } = run('pic is ""\nScreen(Home)\n  Image(pic, about: "Logo") {icon}\n  Button("Set") → pic is "https://x.example/a.png"');
