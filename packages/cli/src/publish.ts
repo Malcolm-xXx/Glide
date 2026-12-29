@@ -205,6 +205,7 @@ export async function publish(dir: string, args: string[], build: (dir: string) 
   let accounts = await who();
   if (accounts === "out") {
     say(`${teal("◈")} ${key === "vercel" ? "Pick how you want to sign in. Then your browser opens." : "Opening your browser. Make a free account or sign in, then press " + (key === "netlify" ? "Authorize." : "Allow.")}`);
+    say(`  No page? Copy the long https:// link that shows below, and open it in your browser.`);
     if ((await tool(["login"], true)).code) { say(red("You're not signed in yet, so nothing went online. Run npx glide publish to try again.")); return 1; }
     accounts = await who();
   }
@@ -295,7 +296,7 @@ export async function publish(dir: string, args: string[], build: (dir: string) 
   if (key !== "cloudflare" && !await out.answers(was!.address)) {
     say();
     say(amber(`  One more thing: it doesn't open for other people yet.`));
-    if (key === "netlify") say(`  New apps on Netlify can start private. Open https://app.netlify.com/projects/${was!.name} and press Make public.`);
+    if (key === "netlify") say(`  New apps on Netlify can start private. Open https://app.netlify.com/projects/${was!.name}, press the share button at the top, then Public.`);
     else say(`  Open https://vercel.com/dashboard, press ${was!.name}, then Settings, then Deployment Protection, and turn off Vercel Authentication.`);
   } else if (first) say(`  It's brand new, so give it a minute to wake up.`);
   say();

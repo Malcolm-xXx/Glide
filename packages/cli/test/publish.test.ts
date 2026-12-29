@@ -167,7 +167,7 @@ describe("glide publish on another web host", () => {
     expect(await w.go("netlify")).toBe(0);
     expect(w.ran.map((r) => r.split(" ")[0])).toEqual(["api", "login", "api", "sites:list", "sites:create", "deploy"]);
     expect(kept(w.dir).address).toBe("my-water-9f2c.netlify.app");
-    expect(w.said()).toContain("app.netlify.com/projects/my-water-9f2c and press Make public");
+    expect(w.said()).toContain("app.netlify.com/projects/my-water-9f2c, press the share button at the top, then Public");
   });
   it("Netlify: more than one account is asked about once", async () => {
     const w = world({ accounts: ["Home", "Work"], answer: "2" });
