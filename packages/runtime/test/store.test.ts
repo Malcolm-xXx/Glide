@@ -537,6 +537,7 @@ Screen(Home)
     $.setFetch(async (url) => (url.endsWith("/auth/v1/user") ? { id: "u2", email: "kim@example.com" } : []));
     const host = document.createElement("div"); host.id = "app";
     document.body.replaceChildren(host);
+    vi.stubGlobal("confirm", () => true);
     history.replaceState(null, "", "/#access_token=abc&refresh_token=r&expires_in=3600&type=magiclink");
     const code = compile('supabase: "https://abc.supabase.co"\nsupabaseKey: "sb_publishable_x"\nScreen(Home)\n  Text("Hi " me.email) if signedIn\n  Text("out") if not signedIn').code!;
     const app = $.start(host, new Function("$", code)($));

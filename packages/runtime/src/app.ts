@@ -380,6 +380,17 @@ export async function sendCode(base: string, key: string, email: unknown) {
     throw new Error("I couldn't send a code to that email. Check it and try again.");
   }
   codeFor = to;
+  try { keep?.setItem(ASKED, JSON.stringify({ to: to.toLowerCase(), at: Date.now() })); } catch { /* private window */ }
+}
+/** The email this device last asked to sign in with. A sign-in link for that email signs in; any other link asks first. */
+const ASKED = "glide-asked";
+function askedFor(email: string): boolean {
+  try {
+    const a = JSON.parse(keep?.getItem(ASKED) ?? "null") as { to?: unknown; at?: unknown } | null;
+    const same = !!email && a?.to === email.toLowerCase() && Date.now() - Number(a.at) < 86_400_000;
+    if (same) keep?.removeItem(ASKED);
+    return same;
+  } catch { return false; }
 }
 
 export async function signIn(base: string, key: string, code: unknown) {
@@ -417,10 +428,13 @@ function arrived(base: string, key: string) {
   }
   const access_token = hash.get("access_token")!;
   const expires_at = Number(hash.get("expires_at")) || Math.floor(Date.now() / 1000) + (Number(hash.get("expires_in")) || 3600);
-  holdSession({ access_token, refresh_token: hash.get("refresh_token") ?? "", expires_at, user: { id: "" } });
+  // Whose link is it? Someone else could have sent it, so nobody is signed in, or swapped, before that's known.
   fetcher(`${rest(base)}/auth/v1/user`, { headers: { apikey: key, Authorization: `Bearer ${access_token}` } })
-    .then((u) => { const s = session.peek(); if (s?.access_token === access_token) holdSession({ ...s, user: u as Session["user"] }); },
-      () => { holdSession(null); toast("That sign-in link didn't work. Ask for a new one."); });
+    .then((u) => {
+      const user = u as Session["user"], email = str(user?.email);
+      if (!askedFor(email) && !confirm(`Sign in as ${email || "someone new"}? Say no if you didn't ask for this.`)) return;
+      holdSession({ access_token, refresh_token: hash.get("refresh_token") ?? "", expires_at, user });
+    }, () => toast("That sign-in link didn't work. Ask for a new one."));
 }
 
 export async function signOut(base: string, key: string) {
